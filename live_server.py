@@ -23,6 +23,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_FILE = os.path.join(BASE_DIR, "live_market_data.json")
+SECTOR_CACHE_FILE = os.path.join(BASE_DIR, "sector_theme_cache.json")
 DEFAULT_PORT = 8090
 
 NAVER_BASE = "https://m.stock.naver.com"
@@ -196,6 +197,303 @@ def fetch_annual_revenue_info(code):
         return {"revenueEok": None, "revenueYear": None, "opProfitEok": None}
 
 
+# =============================================================================
+# 2-TIER PRACTICAL SECTOR & SUB-THEME ENGINE ([대표 섹터 · 세부 테마])
+# =============================================================================
+NOISE_THEME_KEYWORDS = (
+    "신규상장", "수출 규제", "품절주", "액면분할", "무상증자", "재평가", "배당", "지주사",
+    "기업인수목적", "스팩", "우선주", "밸류업", "코리아 밸류업",
+)
+
+
+def clean_sub_theme_name(raw_theme):
+    """Shorten verbose Naver theme names into crisp trading sub-tags (e.g. 'HBM(고대역폭메모리)' -> 'HBM')."""
+    t = str(raw_theme or "").strip()
+    replacements = {
+        "HBM(고대역폭메모리)": "HBM",
+        "CXL(컴퓨트익스프레스링크)": "CXL",
+        "유리 기판": "유리기판",
+        "온디바이스 AI": "온디바이스AI",
+        "반도체 기판(FC-BGA/PCB/MLB 등)": "반도체기판",
+        "반도체 재료/부품": "소재·부품",
+        "반도체 장비": "전·후공정장비",
+        "피지컬 AI/휴머노이드 로봇": "휴머노이드",
+        "로봇(산업용/협동로봇 등)": "협동·산업로봇",
+        "지능형로봇/인공지능(AI)": "지능형로봇",
+        "스마트팩토리(스마트공장)": "스마트팩토리",
+        "원자력발전": "SMR·원전",
+        "원자력발전소 해체": "원전해체",
+        "전력설비": "변압기·전력망",
+        "전선": "초고압전선",
+        "냉각시스템(액침냉각 등)": "액침냉각",
+        "전력저장장치(ESS)": "ESS",
+        "2차전지(전고체)": "전고체",
+        "2차전지(소재/부품)": "양극재·소재",
+        "2차전지(장비)": "전극·공정장비",
+        "2차전지(나트륨이온)": "나트륨배터리",
+        "2차전지(LFP/리튬인산철)": "LFP배터리",
+        "방위산업/전쟁 및 테러": "K-방산",
+        "우주항공산업(누리호/인공위성 등)": "우주항공·위성",
+        "스페이스X(SpaceX)": "스페이스X",
+        "드론(Drone)": "드론·UAM",
+        "조선기자재": "조선기자재",
+        "가상화폐(비트코인 등)": "비트코인·거래소",
+        "두나무(Dunamu)": "두나무·가상자산",
+        "스테이블코인": "스테이블코인",
+        "STO(토큰증권 발행)": "토큰증권(STO)",
+        "전자결제(전자화폐)": "전자결제",
+        "지역화폐": "디지털화폐",
+        "보안주(정보)": "정보보안",
+        "양자암호/양자컴퓨팅": "양자암호",
+        "광통신(광케이블/광섬유 등)": "광통신·AI네트워크",
+        "5G(5세대 이동통신)": "5G·통신장비",
+        "면역항암제": "면역항암",
+        "비만치료제": "비만치료제",
+        "유전자 치료제/분석": "유전자·세포치료",
+        "mRNA(메신저 리보핵산)": "mRNA·백신",
+        "의료AI": "의료AI",
+        "미용기기": "미용의료기기",
+        "화장품": "K-뷰티",
+        "자율주행차": "자율주행",
+        "전기차": "전기차부품",
+        "음원/음반": "K-팝·엔터",
+        "엔터테인먼트": "K-엔터",
+        "영상콘텐츠": "OTT·영상",
+        "모바일게임(스마트폰)": "모바일게임",
+        "게임": "게임",
+        "웹툰": "웹툰",
+    }
+    if t in replacements:
+        return replacements[t]
+    # Strip parenthetical suffixes if clean prefix exists
+    short = re.sub(r"\([^)]*\)", "", t).strip()
+    return short if len(short) >= 2 else t
+
+
+def build_or_load_sector_theme_catalog(force_rebuild=False):
+    """Build or load cached mapping: code -> {'industry': str, 'themes': [str, ...]} across all KRX stocks."""
+    if not force_rebuild and os.path.exists(SECTOR_CACHE_FILE):
+        try:
+            age_hours = (time.time() - os.path.getmtime(SECTOR_CACHE_FILE)) / 3600.0
+            if age_hours < 168:  # 7 days cache
+                with open(SECTOR_CACHE_FILE, "r", encoding="utf-8") as fp:
+                    cached = json.load(fp)
+                if isinstance(cached, dict) and len(cached) > 1500:
+                    return cached
+        except Exception:
+            pass
+
+    catalog = {}  # code -> {"industry": "", "themes": []}
+
+    # 1. Fetch all industry groups (~79)
+    ind_groups = []
+    try:
+        d = naver_get_json("/api/stocks/industry?page=1&pageSize=100")
+        ind_groups = d.get("groups") or []
+    except Exception:
+        pass
+
+    def _fetch_group_members(kind, no, name, total_cnt):
+        pages = max(1, math.ceil(int(total_cnt or 100) / 100))
+        codes = []
+        for p in range(1, pages + 1):
+            try:
+                res = naver_get_json(f"/api/stocks/{kind}/{no}?page={p}&pageSize=100")
+                for st in res.get("stocks") or []:
+                    c = str(st.get("itemCode") or "").strip().upper()
+                    if c:
+                        codes.append(c)
+            except Exception:
+                break
+        return kind, name, codes
+
+    # 2. Fetch all theme groups (~265)
+    theme_groups = []
+    for p in range(1, 5):
+        try:
+            d = naver_get_json(f"/api/stocks/theme?page={p}&pageSize=100")
+            gs = d.get("groups") or []
+            if not gs:
+                break
+            theme_groups.extend(gs)
+            if len(gs) < 100:
+                break
+        except Exception:
+            break
+
+    tasks = []
+    for g in ind_groups:
+        tasks.append(("industry", g.get("no"), g.get("name"), g.get("totalCount", 100)))
+    for g in theme_groups:
+        tname = str(g.get("name") or "")
+        if any(nk in tname for nk in NOISE_THEME_KEYWORDS):
+            continue
+        tasks.append(("theme", g.get("no"), tname, g.get("totalCount", 100)))
+
+    with ThreadPoolExecutor(max_workers=24) as ex:
+        futs = [ex.submit(_fetch_group_members, k, no, nm, tc) for k, no, nm, tc in tasks]
+        for f in as_completed(futs):
+            try:
+                kind, name, codes = f.result()
+                for c in codes:
+                    entry = catalog.setdefault(c, {"industry": "", "themes": []})
+                    if kind == "industry":
+                        entry["industry"] = name
+                    else:
+                        if name not in entry["themes"]:
+                            entry["themes"].append(name)
+            except Exception:
+                continue
+
+    try:
+        with open(SECTOR_CACHE_FILE, "w", encoding="utf-8") as fp:
+            json.dump(catalog, fp, ensure_ascii=False)
+    except Exception:
+        pass
+    return catalog
+
+
+def classify_2tier_sector(code, name, industry="", themes=None):
+    """
+    Classify any Korean stock into:
+      sectorMajor: 17 practical trading sectors (원전, 전력설비, 화장품, 자동차·부품, 가상자산·핀테크, 반도체 장비, 반도체, 로봇, 방산, 조선, 2차전지, 바이오, 웹툰·엔터, 소비재, AI·보안·통신, 건설·소재, 금융·지주)
+      sectorSub: Crisp sub-theme (e.g. HBM, 휴머노이드, SMR·원전, 변압기·전력망, K-뷰티, 스테이블코인)
+      label: "[sectorMajor · sectorSub]"
+    """
+    themes = themes or []
+    ind = str(industry or "").strip()
+    nm = str(name or "").strip()
+    joined_themes = " | ".join(themes)
+    all_text = f"{nm} | {ind} | {joined_themes}"
+
+    def _pick_sub(preferred_keywords, fallback):
+        for kw in preferred_keywords:
+            for th in themes:
+                if kw.lower() in th.lower():
+                    return clean_sub_theme_name(th)
+        if themes:
+            return clean_sub_theme_name(themes[0])
+        return fallback
+
+    # 0. Major IDM Semiconductor overrides (삼성전자, SK하이닉스, DB하이텍, 리노공업/파두/가온칩스 fabless)
+    if code in ("005930", "000660"):
+        return "반도체", "HBM·메모리", "반도체 · HBM·메모리"
+
+    # 1. 로봇 관련주 (Check early so robot companies classified under '기계' industry get '로봇'!)
+    if any(k in nm for k in ("로보", "로봇", "휴림", "뉴로메카", "티로보틱스", "유일로보틱스", "두산로보틱스", "레인보우")) or any(
+        "로봇" in th or "휴머노이드" in th for th in themes
+    ):
+        # Avoid false-positive if it's a huge conglomerate like LG전자/현대차/삼성전자
+        if ind not in ("자동차", "전자제품", "반도체와반도체장비", "조선", "우주항공과국방") or "로보" in nm or "로봇" in nm:
+            sub = _pick_sub(["휴머노이드", "피지컬", "로봇", "스마트팩토리"], "협동·산업로봇")
+            return "로봇", sub, f"로봇 · {sub}"
+
+    # 2. 화장품 관련주 (Separated from 소비재!)
+    if ind == "화장품" or any(k in nm for k in ("코스맥스", "한국콜마", "에이피알", "실리콘투", "아모레", "토니모리", "마녀공장", "브이티", "클리오", "코스메카", "파마리서치", "클래시스")):
+        sub = _pick_sub(["미용기기", "화장품", "면세점"], "K-뷰티·ODM")
+        return "화장품", sub, f"화장품 · {sub}"
+
+    # 3. 가상자산 · 핀테크 관련주
+    if any(k in joined_themes for k in ("가상화폐", "두나무", "스테이블코인", "STO(토큰증권", "블록체인")) or any(
+        k in nm for k in ("우리기술투자", "한화투자증권", "다날", "갤럭시아머니트리", "핑거", "헥토파이낸셜", "카카오페이")
+    ):
+        if ind in ("창업투자", "증권", "IT서비스", "소프트웨어", "기타금융") or any(k in nm for k in ("다날", "핑거", "헥토", "페이")):
+            sub = _pick_sub(["스테이블코인", "두나무", "가상화폐", "STO", "전자결제", "지역화폐"], "가상자산·결제")
+            return "가상자산·핀테크", sub, f"가상자산·핀테크 · {sub}"
+
+    # 4. 원전 관련주 (Separated from 전력설비!)
+    if any(k in nm for k in ("두산에너빌리티", "한전기술", "한전KPS", "보성파워텍", "우진", "비에이치아이", "오르비텍", "우리기술")) or (
+        any("원자력" in th or "원전" in th or "핵융합" in th for th in themes)
+        and ind in ("기계", "전기장비", "건설", "에너지장비및서비스", "전기유틸리티")
+        and not any(k in nm for k in ("일렉트릭", "대한전선", "LS ", "효성중공업", "제룡전기", "산일전기", "일진전기"))
+    ):
+        sub = _pick_sub(["원자력발전", "핵융합", "해체", "가스터빈"], "SMR·원전주기")
+        return "원전", sub, f"원전 · {sub}"
+
+    # 5. 전력설비 관련주 (변압기·전선·배전·액침냉각)
+    if any(k in nm for k in ("일렉트릭", "대한전선", "효성중공업", "제룡전기", "산일전기", "일진전기", "가온전선", "LS에코에너지", "대원전선", "피앤씨테크")) or (
+        ind == "전기장비" or any(th in ("전력설비", "전선") for th in themes)
+    ):
+        if "2차전지" not in joined_themes or any(th in ("전력설비", "전선") for th in themes):
+            sub = _pick_sub(["전선", "전력설비", "액침냉각", "ESS", "초전도체"], "변압기·전력망")
+            return "전력설비", sub, f"전력설비 · {sub}"
+
+    # 6. 조선 관련주
+    if ind == "조선" or any("조선" in th for th in themes) or any(k in nm for k in ("조선", "한화오션", "삼성중공업", "HD현대중공업", "HD현대미포", "한화엔진", "성광벤드", "태광")):
+        sub = _pick_sub(["조선기자재", "LNG", "해운"], "대형조선·선박" if ind == "조선" else "조선기자재")
+        return "조선", sub, f"조선 · {sub}"
+
+    # 7. 방산 · 우주항공 관련주
+    if ind == "우주항공과국방" or any(k in joined_themes for k in ("방위산업", "우주항공산업", "스페이스X")) or any(
+        k in nm for k in ("한화에어로", "현대로템", "LIG넥스원", "한국항공우주", "한화시스템", "풍산", "쎄트렉아이", "컨텍", "이노스페이스", "루미르")
+    ):
+        sub = _pick_sub(["스페이스X", "우주항공", "방위산업", "드론"], "K-방산·우주")
+        return "방산·우주항공", sub, f"방산·우주항공 · {sub}"
+
+    # 8. 반도체 vs 반도체 장비·소부장 (Strict separation!)
+    if ind in ("반도체와반도체장비", "디스플레이장비및부품", "전자장비와기기") or any("반도체" in th or "HBM" in th or "CXL" in th or "유리 기판" in th for th in themes):
+        is_fabless_or_chip = any(th in ("시스템반도체", "뉴로모픽 반도체", "전력반도체") for th in themes) and not any(
+            th in ("반도체 장비", "반도체 재료/부품", "반도체 기판(FC-BGA/PCB/MLB 등)") for th in themes
+        )
+        if is_fabless_or_chip or any(k in nm for k in ("DB하이텍", "파두", "가온칩스", "에이직랜드", "오픈엣지", "칩스앤미디어", "텔레칩스", "제주반도체", "네패스")):
+            sub = _pick_sub(["HBM", "온디바이스", "CXL", "뉴로모픽", "전력반도체", "시스템반도체", "퓨리오사"], "시스템·팹리스")
+            return "반도체", sub, f"반도체 · {sub}"
+        if any(th in ("반도체 장비", "반도체 재료/부품", "반도체 기판(FC-BGA/PCB/MLB 등)", "유리 기판", "HBM(고대역폭메모리)") for th in themes) or ind == "반도체와반도체장비":
+            sub = _pick_sub(["HBM", "유리 기판", "CXL", "반도체 기판", "반도체 장비", "반도체 재료/부품", "액침냉각", "MLCC"], "전·후공정 소부장")
+            return "반도체 장비", sub, f"반도체 장비 · {sub}"
+
+    # 9. 2차전지 관련주
+    if any("2차전지" in th or th in ("리튬", "폐배터리", "전기차 화재 방지(배터리 열폭주 등)") for th in themes) or any(
+        k in nm for k in ("에코프로", "엘앤에프", "포스코퓨처엠", "삼성SDI", "LG에너지솔루션", "엔켐", "코스모신소재", "레이크머티리얼즈", "피엔티", "씨아이에스")
+    ):
+        sub = _pick_sub(["전고체", "나트륨", "LFP", "리튬", "소재/부품", "장비", "ESS", "폐배터리"], "배터리·소재")
+        return "2차전지", sub, f"2차전지 · {sub}"
+
+    # 10. 바이오 · 제약 관련주
+    if ind in ("제약", "생물공학", "생명과학도구및서비스", "건강관리장비와용품", "건강관리기술", "건강관리업체및서비스") or any(
+        k in joined_themes for k in ("면역항암제", "비만치료제", "유전자", "줄기세포", "mRNA", "오가노이드", "의료AI", "치매", "바이오시밀러")
+    ) or any(k in nm for k in ("바이오", "제약", "약품", "테라퓨틱스", "파마", "셀트리온", "알테오젠", "리가켐", "펩트론", "삼천당", "에이비엘", "보로노이")):
+        sub = _pick_sub(["비만치료제", "면역항암제", "유전자", "오가노이드", "의료AI", "mRNA", "줄기세포", "치매"], ind if ind else "신약·바이오")
+        return "바이오·제약", sub, f"바이오·제약 · {sub}"
+
+    # 11. 자동차 · 부품 관련주
+    if ind in ("자동차", "자동차부품") or any(th in ("자율주행차", "리비안(RIVIAN)") for th in themes):
+        sub = _pick_sub(["자율주행", "전기차", "수소차", "하이브리드"], "완성차·부품")
+        return "자동차·부품", sub, f"자동차·부품 · {sub}"
+
+    # 12. 웹툰 · 콘텐츠 · 엔터 관련주
+    if ind in ("방송과엔터테인먼트", "게임엔터테인먼트", "양방향미디어와서비스", "광고", "출판") or any(
+        k in joined_themes for k in ("웹툰", "음원/음반", "엔터테인먼트", "영상콘텐츠", "게임", "캐릭터")
+    ) or any(k in nm for k in ("하이브", "에스엠", "JYP", "와이지", "스튜디오드래곤", "미스터블루", "와이랩", "엔씨소프트", "크래프톤", "펄어비스", "넷마블", "시프트업", "카카오", "NAVER")):
+        sub = _pick_sub(["웹툰", "음원/음반", "엔터테인먼트", "게임", "영상콘텐츠", "플랫폼"], ind if ind else "콘텐츠·미디어")
+        return "웹툰·콘텐츠·엔터", sub, f"웹툰·콘텐츠·엔터 · {sub}"
+
+    # 13. AI · 보안 · 통신 관련주
+    if ind in ("소프트웨어", "IT서비스", "통신장비", "무선통신서비스", "다각화된통신서비스", "핸드셋", "컴퓨터와주변기기") or any(
+        k in joined_themes for k in ("보안주", "양자암호", "광통신", "5G", "인공지능", "클라우드", "딥페이크")
+    ) or any(k in nm for k in ("안랩", "지니언스", "엑스게이트", "라온시큐어", "엘리스", "래블업", "대한광통신", "이스트소프트", "폴라리스", "마음AI", "솔트룩스")):
+        sub = _pick_sub(["양자암호", "보안주", "광통신", "5G", "온디바이스", "인공지능", "클라우드"], ind if ind else "AI·SW·통신")
+        return "AI·보안·통신", sub, f"AI·보안·통신 · {sub}"
+
+    # 14. 소비재 관련주 (음식료, 유통, 의류, 레저/여행, 가전)
+    if ind in ("식품", "음료", "담배", "식품과기본식료품소매", "백화점과일반상점", "전문소매", "인터넷과카탈로그소매", "섬유,의류,신발,호화품", "호텔,레스토랑,레저", "가정용품", "가정용기기와용품", "레저용장비와제품", "전자제품", "교육서비스"):
+        sub = _pick_sub(["음식료", "라면", "K-푸드", "카지노", "여행", "면세점", "패션", "의류"], ind)
+        return "소비재", sub, f"소비재 · {sub}"
+
+    # 15. 건설 · 플랜트 · 소재 관련주
+    if ind in ("건설", "건축자재", "건축제품", "철강", "비철금속", "화학", "석유와가스", "에너지장비및서비스", "기계", "종이와목재", "포장재", "전기유틸리티", "가스유틸리티"):
+        sub = _pick_sub(["재건", "우크라이나", "태양광", "풍력", "수소", "희토류", "구리", "귀금속", "석유", "LNG"], ind if ind else "산업재·소재")
+        return "건설·플랜트·소재", sub, f"건설·플랜트·소재 · {sub}"
+
+    # 16. 금융 · 지주 · 운송
+    if ind in ("은행", "증권", "생명보험", "손해보험", "카드", "창업투자", "기타금융", "복합기업", "항공사", "해운사", "항공화물운송과물류", "도로와철도운송", "운송인프라"):
+        sub = _pick_sub(["증권", "은행", "보험", "창투", "항공", "해운", "물류"], ind if ind else "금융·지주·운송")
+        return "금융·지주·운송", sub, f"금융·지주·운송 · {sub}"
+
+    sub = _pick_sub([], ind if ind else "일반주")
+    return "기타 주도주", sub, f"기타 주도주 · {sub}"
+
+
 def fetch_all_market_common_stocks():
     """Fetch 100% of listed KOSPI and KOSDAQ COMMON stocks (excluding ETF/ETN/SPAC/PREF)."""
     markets = ["KOSPI", "KOSDAQ"]
@@ -270,6 +568,7 @@ def collect_live_dataset():
                 raise RuntimeError("코스피 지수 데이터를 불러오지 못했습니다.")
 
             all_common, mkt_counts = fetch_all_market_common_stocks()
+            sector_catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
             total_universe = len(all_common)
             _fetch_status.update({
                 "progress": 10,
@@ -359,13 +658,23 @@ def collect_live_dataset():
                         if cand["code"] == "005930":
                             samsung_rows = {b["date"]: b for b in series}
                         op_p = fin.get("opProfitEok")
+                        cat_info = sector_catalog.get(cand["code"], {})
+                        s_major, s_sub, s_label = classify_2tier_sector(
+                            cand["code"],
+                            cand["name"],
+                            cat_info.get("industry", ""),
+                            cat_info.get("themes", []),
+                        )
                         stocks.append({
                             "code": cand["code"],
                             "name": cand["name"],
                             "market": cand["market"],
                             "type": cand["type"],
-                            "sector": cand["sector"],
-                            "group": cand["group"],
+                            "sector": s_label,
+                            "sectorMajor": s_major,
+                            "sectorSub": s_sub,
+                            "themes": (cat_info.get("themes") or [])[:5],
+                            "group": s_major,
                             "revenueEok": fin.get("revenueEok"),
                             "revenueYear": fin.get("revenueYear"),
                             "opProfitEok": op_p,
@@ -440,13 +749,21 @@ def fetch_single_stock_on_demand(code):
         raise ValueError(f"{code} ({name}) 일봉 데이터를 찾을 수 없습니다.")
 
     op_p = fin.get("opProfitEok")
+    sector_catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
+    cat_info = sector_catalog.get(code, {})
+    s_major, s_sub, s_label = classify_2tier_sector(
+        code, name, cat_info.get("industry", ""), cat_info.get("themes", [])
+    )
     stock_obj = {
         "code": code,
         "name": name,
         "market": market,
         "type": sec_type,
-        "sector": market,
-        "group": "직접조회",
+        "sector": s_label,
+        "sectorMajor": s_major,
+        "sectorSub": s_sub,
+        "themes": (cat_info.get("themes") or [])[:5],
+        "group": s_major,
         "revenueEok": fin.get("revenueEok"),
         "revenueYear": fin.get("revenueYear"),
         "opProfitEok": op_p,
@@ -556,8 +873,35 @@ def enrich_cached_revenues():
     return ds
 
 
+def enrich_cached_sectors():
+    """Fast-enrich existing live_market_data.json with 2-tier [sectorMajor · sectorSub] labels."""
+    if not os.path.exists(CACHE_FILE):
+        return collect_live_dataset()
+    catalog = build_or_load_sector_theme_catalog(force_rebuild=True)
+    with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+        ds = json.load(fp)
+    for st in ds.get("stocks", []):
+        cat_info = catalog.get(st["code"], {})
+        s_major, s_sub, s_label = classify_2tier_sector(
+            st["code"], st["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
+        )
+        st["sector"] = s_label
+        st["sectorMajor"] = s_major
+        st["sectorSub"] = s_sub
+        st["themes"] = (cat_info.get("themes") or [])[:5]
+        st["group"] = s_major
+    with open(CACHE_FILE, "w", encoding="utf-8") as fp:
+        json.dump(ds, fp, ensure_ascii=False)
+    return ds
+
+
 def main():
     import sys
+    if "--enrich-sectors" in sys.argv:
+        t0 = time.time()
+        ds = enrich_cached_sectors()
+        print(f"[OK] Enriched 2-tier sectors for {len(ds['stocks'])} stocks in {time.time()-t0:.1f}s")
+        return
     if "--enrich-finance" in sys.argv:
         t0 = time.time()
         ds = enrich_cached_revenues()

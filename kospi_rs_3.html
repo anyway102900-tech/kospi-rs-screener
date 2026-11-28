@@ -449,17 +449,22 @@
             <!-- Search Input + Direct 6-digit Stock Code Fetch + Timing Quick Filter Chips -->
             <div class="flex items-center gap-1.5">
               <div class="relative flex-1">
-                <input id="input-stock-search" type="text" placeholder="종목명 또는 6자리 코드 (예: 267260)" class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-3 pr-7 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-rose-500 focus:outline-none" />
+                <input id="input-stock-search" type="text" placeholder="종목명 · 코드 · 섹터/테마 검색 (예: HBM, 로봇, 원전)" class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-3 pr-7 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-rose-500 focus:outline-none" />
                 <button id="btn-clear-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white">✕</button>
               </div>
               <button id="btn-fetch-single-code" type="button" class="shrink-0 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/25 active:scale-95 transition" title="검색창에 입력한 6자리 종목코드의 실제 1년 일봉을 즉시 불러옵니다">+ 코드추가</button>
             </div>
 
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]" id="timing-filter-group">
-              <button type="button" data-tfilter="ALL" class="tfilter-btn shrink-0 rounded-full border border-rose-500/50 bg-rose-500/20 px-2.5 py-0.5 font-semibold text-rose-200">전체</button>
+              <button type="button" data-tfilter="ALL" class="tfilter-btn shrink-0 rounded-full border border-rose-500/50 bg-rose-500/20 px-2.5 py-0.5 font-semibold text-rose-200">전체 타점</button>
               <button type="button" data-tfilter="BUY_ZONE" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🎯 매수타점 진입</button>
               <button type="button" data-tfilter="TODAY_BREAKOUT" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">▲ 당일 장대양봉</button>
               <button type="button" data-tfilter="WAIT_PULLBACK" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">⏳ 눌림대기</button>
+            </div>
+
+            <!-- Dynamic 2-Tier Sector Filter Chips -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 text-[11px]" id="sector-filter-group">
+              <!-- Populated dynamically by JS -->
             </div>
           </div>
 
@@ -1153,6 +1158,7 @@
       showUnmatched: false,
       searchQuery: '',
       timingFilter: 'ALL',
+      sectorFilter: 'ALL',
       sortBy: 'buyPriority',
       shadeDownDays: true,
       showBuySignals: true,
@@ -1708,14 +1714,16 @@
       const sectorStrongCount = {};
       const groupStrongCount = {};
       evaluated.forEach((st) => {
+        const sMaj = st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '기타');
+        st.sectorMajor = sMaj;
         if (st.type === 'COMMON' && st.alpha > 0) {
-          sectorStrongCount[st.sector] = (sectorStrongCount[st.sector] || 0) + 1;
+          sectorStrongCount[sMaj] = (sectorStrongCount[sMaj] || 0) + 1;
           if (st.group) groupStrongCount[st.group] = (groupStrongCount[st.group] || 0) + 1;
         }
       });
 
       evaluated.forEach((st) => {
-        st.sectorPeers = sectorStrongCount[st.sector] || 1;
+        st.sectorPeers = sectorStrongCount[st.sectorMajor] || 1;
         st.groupPeers = st.group ? (groupStrongCount[st.group] || 1) : 1;
       });
 
@@ -2112,17 +2120,79 @@
       });
     }
 
+    function getSectorBadgeCls(sectorMajor) {
+      const m = String(sectorMajor || '');
+      if (m.includes('반도체 장비')) return 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200';
+      if (m.includes('반도체')) return 'border-sky-400/45 bg-sky-500/15 text-sky-200';
+      if (m.includes('로봇')) return 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200';
+      if (m.includes('원전')) return 'border-amber-400/50 bg-amber-500/15 text-amber-200';
+      if (m.includes('전력설비')) return 'border-orange-400/50 bg-orange-500/15 text-orange-200';
+      if (m.includes('방산')) return 'border-rose-400/45 bg-rose-500/15 text-rose-200';
+      if (m.includes('조선')) return 'border-blue-400/45 bg-blue-500/15 text-blue-200';
+      if (m.includes('2차전지')) return 'border-lime-400/45 bg-lime-500/15 text-lime-200';
+      if (m.includes('바이오')) return 'border-indigo-400/50 bg-indigo-500/15 text-indigo-200';
+      if (m.includes('화장품')) return 'border-pink-400/50 bg-pink-500/15 text-pink-200';
+      if (m.includes('자동차')) return 'border-teal-400/45 bg-teal-500/15 text-teal-200';
+      if (m.includes('가상자산')) return 'border-purple-400/50 bg-purple-500/15 text-purple-200';
+      if (m.includes('웹툰') || m.includes('엔터')) return 'border-fuchsia-400/45 bg-fuchsia-500/15 text-fuchsia-200';
+      if (m.includes('AI') || m.includes('보안')) return 'border-violet-400/50 bg-violet-500/15 text-violet-200';
+      if (m.includes('소비재')) return 'border-yellow-400/40 bg-yellow-500/15 text-yellow-200';
+      return 'border-slate-600 bg-slate-800/80 text-slate-200';
+    }
+
     function renderApp(scrollToDetailOnMobile = false) {
       const reg = renderMarketRegime();
       document.getElementById('journal-badge-count').textContent = String(state.journal.length);
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
+      const basePool = state.showUnmatched ? evaluated : matchedList;
 
-      // Apply search query + timing quick filter
+      // Build Sector Filter Chips from current pool
+      const poolSectorCounts = {};
+      basePool.forEach((st) => {
+        const sm = st.sectorMajor || '기타';
+        poolSectorCounts[sm] = (poolSectorCounts[sm] || 0) + 1;
+      });
+      if (state.sectorFilter !== 'ALL' && !poolSectorCounts[state.sectorFilter]) {
+        state.sectorFilter = 'ALL';
+      }
+      const sortedSectorEntries = Object.entries(poolSectorCounts).sort((a, b) => b[1] - a[1]);
+      const sectorBar = document.getElementById('sector-filter-group');
+      if (sectorBar) {
+        const chipsHtml = [
+          `<button type="button" data-sfilter="ALL" class="sfilter-btn shrink-0 rounded-md border px-2 py-0.5 font-semibold transition ${
+            state.sectorFilter === 'ALL'
+              ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
+              : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
+          }">전체 섹터 (${basePool.length})</button>`
+        ].concat(
+          sortedSectorEntries.map(([sName, cnt]) => {
+            const active = state.sectorFilter === sName;
+            return `<button type="button" data-sfilter="${sName}" class="sfilter-btn shrink-0 rounded-md border px-2 py-0.5 font-medium transition ${
+              active
+                ? 'border-sky-400/70 bg-sky-500/25 text-sky-100 font-bold'
+                : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700 hover:text-white'
+            }">${sName} <span class="tabular-nums opacity-80">${cnt}</span></button>`;
+          })
+        );
+        sectorBar.innerHTML = chipsHtml.join('');
+        sectorBar.querySelectorAll('.sfilter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.sectorFilter = btn.getAttribute('data-sfilter') || 'ALL';
+            renderApp();
+          });
+        });
+      }
+
+      // Apply search query (name, code, 2-tier sector, or raw themes!) + timing + sector filter
       const q = state.searchQuery.trim().toLowerCase();
-      let visibleList = (state.showUnmatched ? evaluated : matchedList).filter((st) => {
-        if (q && !st.name.toLowerCase().includes(q) && !st.code.toLowerCase().includes(q)) return false;
+      let visibleList = basePool.filter((st) => {
+        if (q) {
+          const hay = `${st.name} ${st.code} ${st.sector || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (state.sectorFilter !== 'ALL' && st.sectorMajor !== state.sectorFilter) return false;
         if (state.timingFilter === 'BUY_ZONE') return st.buyTimingCode === 'BUY_ZONE' || st.buyTimingCode === 'PULLBACK_WATCH';
         if (state.timingFilter === 'TODAY_BREAKOUT') return st.daysSinceBreakout === 0 && st.hasValidBreakout;
         if (state.timingFilter === 'WAIT_PULLBACK') return st.buyTimingCode === 'WAIT_PULLBACK' || st.buyTimingCode === 'TODAY_BREAKOUT' || st.buyTimingCode === 'TODAY_EARLY';
@@ -2161,10 +2231,13 @@
         : `${state.period === 480 ? '2년' : state.period + '일'} RS 비교 기준`;
 
       const sectorCounts = {};
-      matchedList.forEach((m) => { sectorCounts[m.sector] = (sectorCounts[m.sector] || 0) + 1; });
-      const topSector = Object.entries(sectorCounts).sort((a, b) => b[1] - a[1])[0];
-      document.getElementById('kpi-sector-leader').textContent = topSector
-        ? `주도: ${topSector[0]} (${topSector[1]}종목)`
+      matchedList.forEach((m) => {
+        const sm = m.sectorMajor || m.sector || '기타';
+        sectorCounts[sm] = (sectorCounts[sm] || 0) + 1;
+      });
+      const topSectors = Object.entries(sectorCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      document.getElementById('kpi-sector-leader').textContent = topSectors.length > 0
+        ? `주도: ${topSectors.map(([k, v]) => `${k}(${v})`).join(' · ')}`
         : '조건 충족 종목 없음';
 
       // Stock List Render
@@ -2216,6 +2289,10 @@
             ? `<span class="tabular-nums rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium ${st.revenueEok >= 5000 ? 'text-sky-300' : 'text-amber-300'}">매출 ${fmtRevShort(st.revenueEok)} (${fmtNum(st.effectiveMinValue)}억기준)</span>`
             : '';
 
+          const sectorChip = st.sector
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
+            : '';
+
           const boNote = `기준봉 ${fmtNum(Math.round(st.refTradingValue))}억`;
 
           return `
@@ -2226,6 +2303,9 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
+                    ${sectorChip}
+                  </div>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
                     ${searchDateTag}${revBadge}${journalTag}${statusTag}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -2274,7 +2354,17 @@
       const isSnap = Boolean(state.dataset.isSnapshot);
       document.getElementById('detail-name').textContent = st.name;
       document.getElementById('detail-code').textContent = st.code;
-      document.getElementById('detail-market').textContent = `${st.market} · ${st.sector || '일반주'}`;
+      const dmEl = document.getElementById('detail-market');
+      dmEl.textContent = `${st.market} · [${st.sector || '일반주'}]`;
+      dmEl.className = `rounded border px-2 py-0.5 text-[11px] font-bold ${getSectorBadgeCls(st.sectorMajor)}`;
+
+      const subEl = document.getElementById('detail-subtitle');
+      if (subEl) {
+        const extraThemes = Array.isArray(st.themes) && st.themes.length > 0
+          ? `연관 테마: ${st.themes.join(' · ')}`
+          : '현재가 · 기준봉 정보 · 직전 박스권 상단 눌림 매수타점 진단';
+        subEl.textContent = extraThemes;
+      }
 
       const stageEl = document.getElementById('detail-stage-badge');
       stageEl.textContent = st.stageLabel;
@@ -2382,7 +2472,7 @@
 
       document.getElementById('metric-rs').textContent = `${st.rsScore}점`;
       document.getElementById('metric-sector-sync').textContent =
-        `${st.sector} 강세 ${st.sectorPeers}종목`;
+        `${st.sectorMajor || st.sector} 동반강세 ${st.sectorPeers}종목`;
 
       const alphaEl = document.getElementById('metric-alpha');
       alphaEl.textContent = `${st.alpha >= 0 ? '+' : ''}${st.alpha.toFixed(1)}%p`;
