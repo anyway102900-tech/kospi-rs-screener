@@ -202,7 +202,7 @@ def fetch_annual_revenue_info(code):
 # =============================================================================
 NOISE_THEME_KEYWORDS = (
     "신규상장", "수출 규제", "품절주", "액면분할", "무상증자", "재평가", "배당", "지주사",
-    "기업인수목적", "스팩", "우선주", "밸류업", "코리아 밸류업",
+    "기업인수목적", "스팩", "우선주", "밸류업", "코리아 밸류업", "갤럭시", "아이폰",
 )
 
 
@@ -375,9 +375,23 @@ def classify_2tier_sector(code, name, industry="", themes=None):
             return clean_sub_theme_name(themes[0])
         return fallback
 
-    # 0. Major IDM Semiconductor overrides (삼성전자, SK하이닉스, DB하이텍, 리노공업/파두/가온칩스 fabless)
+    # 0. Major IDM Semiconductor & Pure Auto OEM overrides
     if code in ("005930", "000660"):
         return "반도체", "HBM·메모리", "반도체 · HBM·메모리"
+    if ind in ("자동차", "자동차부품") or code in ("005380", "000270", "012330"):
+        sub = _pick_sub(["자율주행", "휴머노이드", "로봇", "전기차", "수소차", "하이브리드"], "완성차·전장부품")
+        return "자동차·부품", sub, f"자동차·부품 · {sub}"
+    if ind == "반도체와반도체장비" or "반도체" in nm or code in ("042700", "036930", "403870", "058470", "009150"):
+        is_fabless = any(th in ("시스템반도체", "뉴로모픽 반도체", "전력반도체") for th in themes) and not any(
+            th in ("반도체 장비", "반도체 재료/부품", "반도체 기판(FC-BGA/PCB/MLB 등)") for th in themes
+        )
+        if is_fabless or any(k in nm for k in ("DB하이텍", "파두", "가온칩스", "에이직랜드", "오픈엣지", "칩스앤미디어", "텔레칩스", "제주반도체")):
+            sub = _pick_sub(["HBM", "온디바이스", "CXL", "뉴로모픽", "전력반도체", "시스템반도체", "퓨리오사"], "시스템·팹리스")
+            return "반도체", sub, f"반도체 · {sub}"
+        sub = _pick_sub(["HBM", "유리 기판", "CXL", "반도체 기판", "반도체 장비", "반도체 재료/부품", "액침냉각", "MLCC"], "전·후공정 소부장")
+        return "반도체 장비", sub, f"반도체 장비 · {sub}"
+    if code == "402340":
+        return "금융·지주·운송", "반도체·ICT지주", "금융·지주·운송 · 반도체·ICT지주"
 
     # 1. 로봇 관련주 (Check early so robot companies classified under '기계' industry get '로봇'!)
     if any(k in nm for k in ("로보", "로봇", "휴림", "뉴로메카", "티로보틱스", "유일로보틱스", "두산로보틱스", "레인보우")) or any(
@@ -407,7 +421,9 @@ def classify_2tier_sector(code, name, industry="", themes=None):
         and ind in ("기계", "전기장비", "건설", "에너지장비및서비스", "전기유틸리티")
         and not any(k in nm for k in ("일렉트릭", "대한전선", "LS ", "효성중공업", "제룡전기", "산일전기", "일진전기"))
     ):
-        sub = _pick_sub(["원자력발전", "핵융합", "해체", "가스터빈"], "SMR·원전주기")
+        sub = _pick_sub(["원자력발전", "핵융합", "가스터빈"], "SMR·원전주기")
+        if code == "034020":
+            sub = "SMR·대형원전"
         return "원전", sub, f"원전 · {sub}"
 
     # 5. 전력설비 관련주 (변압기·전선·배전·액침냉각)
@@ -877,7 +893,7 @@ def enrich_cached_sectors():
     """Fast-enrich existing live_market_data.json with 2-tier [sectorMajor · sectorSub] labels."""
     if not os.path.exists(CACHE_FILE):
         return collect_live_dataset()
-    catalog = build_or_load_sector_theme_catalog(force_rebuild=True)
+    catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
     with open(CACHE_FILE, "r", encoding="utf-8") as fp:
         ds = json.load(fp)
     for st in ds.get("stocks", []):
