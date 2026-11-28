@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 Thumbs.db
 sector_theme_cache.json
+yearly_candles_cache.json

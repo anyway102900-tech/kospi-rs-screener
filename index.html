@@ -79,18 +79,22 @@
           </div>
         </div>
 
-        <nav class="grid grid-cols-4 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 md:flex md:items-center" role="tablist">
-          <button id="tab-btn-screener" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md bg-rose-600 px-2 py-1.5 text-[11px] font-semibold text-white transition sm:px-3 sm:text-xs" data-tab="screener">
+        <nav class="grid grid-cols-5 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 md:flex md:items-center" role="tablist">
+          <button id="tab-btn-screener" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md bg-rose-600 px-1.5 py-1.5 text-[11px] font-semibold text-white transition sm:px-3 sm:text-xs" data-tab="screener">
             <span>검색·타점</span>
           </button>
-          <button id="tab-btn-journal" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="journal">
+          <button id="tab-btn-yearly" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="yearly">
+            <span>연봉 포착</span>
+            <span id="yearly-badge-count" class="tabular-nums rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-bold text-amber-300">0</span>
+          </button>
+          <button id="tab-btn-journal" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="journal">
             <span>매매일지</span>
             <span id="journal-badge-count" class="tabular-nums rounded-full bg-slate-800 px-1.5 py-0.2 text-[10px] font-bold text-rose-300">0</span>
           </button>
-          <button id="tab-btn-import" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="import">
+          <button id="tab-btn-import" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="import">
             <span>데이터 업로드</span>
           </button>
-          <button id="tab-btn-kiwoom" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="kiwoom">
+          <button id="tab-btn-kiwoom" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="kiwoom">
             <span>키움·KRX 가이드</span>
           </button>
         </nav>
@@ -668,6 +672,190 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- TAB 1B: SEPARATE YEARLY BREAKOUT & LONG-TERM 10-MA SCANNER          -->
+    <!-- =================================================================== -->
+    <section id="view-yearly" class="hidden space-y-4">
+      <!-- Top Intro & Simple Condition Summary -->
+      <div class="rounded-xl border border-amber-500/30 bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-3.5 sm:p-4 shadow-md">
+        <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md bg-amber-500 px-2 py-0.5 text-xs font-extrabold text-slate-950">연봉 전용 검색기</span>
+              <h2 class="text-sm sm:text-base font-extrabold text-white">별도 연봉 포착종목 리스트 (5년 전고점 몸통돌파 · 3년+ 침체 후 10이평선 돌파)</h2>
+            </div>
+            <p class="mt-1 text-xs text-slate-300">
+              기존 일봉 포착 리스트와 별개로 <strong>코스피·코스닥 보통주 전 종목</strong>의 연봉을 전수 검사합니다. <strong>최소 거래대금 제한 없음</strong> · <strong>올해 양봉 필수</strong> · <strong>🅰 5년 전고점(꼬리포함) 몸통 돌파(윗꼬리 제외)</strong> 또는 <strong>🅱 3년 이상 연봉 10 이동평균선 아래 체류 후 올해 양봉으로 10선 위에 안착한 종목</strong>을 포착합니다.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs">
+              <label for="select-yearly-market" class="text-[11px] font-medium text-slate-400">시장</label>
+              <select id="select-yearly-market" class="bg-transparent text-xs font-semibold text-slate-200 focus:outline-none">
+                <option value="ALL" selected>전체 (KOSPI+KOSDAQ)</option>
+                <option value="KOSPI">코스피 (KOSPI)</option>
+                <option value="KOSDAQ">코스닥 (KOSDAQ)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs" title="🅰 5년 전고점 돌파 종목 판정 시 윗꼬리가 긴 종목을 제외합니다">
+              <label for="select-yearly-wick" class="text-[11px] font-medium text-slate-400">🅰 전고점 윗꼬리</label>
+              <select id="select-yearly-wick" class="bg-transparent text-xs font-semibold text-amber-300 focus:outline-none">
+                <option value="10">초엄격 제외 (≤10% · 고점밀착)</option>
+                <option value="20" selected>윗꼬리 제외 (≤20% · 꽉찬양봉)</option>
+                <option value="30">윗꼬리 완화 (≤30%)</option>
+                <option value="100">윗꼬리 무관 (5년돌파 전체)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yearly KPI Summary Strip -->
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-3.5">
+          <div class="text-[11px] sm:text-xs text-slate-400">연봉 포착 종목 합계</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="ykpi-total-matched" class="tabular-nums text-xl sm:text-2xl font-bold text-white">0</span>
+            <span id="ykpi-universe-count" class="text-xs text-slate-400">/ 2,567 보통주</span>
+          </div>
+          <div class="mt-1 text-[10px] sm:text-[11px] text-slate-500">거래대금 제한 없음 · 특수주 제외</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/35 bg-amber-500/5 p-3 sm:p-3.5">
+          <div class="text-[11px] sm:text-xs font-semibold text-amber-300">⭐ A+B 동시 충족 (최강)</div>
+          <div id="ykpi-both-count" class="tabular-nums mt-1 text-xl sm:text-2xl font-bold text-amber-300">0종목</div>
+          <div class="mt-1 text-[10px] sm:text-[11px] text-slate-400">5년 전고점 + 장기 10선 동시 돌파</div>
+        </div>
+        <div class="rounded-xl border border-emerald-500/30 bg-slate-900/70 p-3 sm:p-3.5">
+          <div class="text-[11px] sm:text-xs font-semibold text-emerald-300">🅰 5년 전고점 몸통돌파</div>
+          <div id="ykpi-conda-count" class="tabular-nums mt-1 text-xl sm:text-2xl font-bold text-emerald-400">0종목</div>
+          <div class="mt-1 text-[10px] sm:text-[11px] text-slate-400">5년 꼬리 최고가 돌파 · 윗꼬리 제외</div>
+        </div>
+        <div class="rounded-xl border border-sky-500/30 bg-slate-900/70 p-3 sm:p-3.5">
+          <div class="text-[11px] sm:text-xs font-semibold text-sky-300">🅱 장기 10이평선 돌파</div>
+          <div id="ykpi-condb-count" class="tabular-nums mt-1 text-xl sm:text-2xl font-bold text-sky-400">0종목</div>
+          <div class="mt-1 text-[10px] sm:text-[11px] text-slate-400">3년+ 10선 아래 → 올해 양봉 안착</div>
+        </div>
+      </div>
+
+      <!-- Main Split: Yearly Stock List + Kiwoom-Style Yearly Candle Chart -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <!-- LEFT: Yearly Stock List -->
+        <div id="yearly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
+          <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-white">연봉 포착종목 리스트</h3>
+              <select id="select-yearly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-amber-500 focus:outline-none">
+                <option value="PRIORITY" selected>동시충족 · 유형 우선순</option>
+                <option value="BODY_GAIN">올해 양봉 몸통 상승률순</option>
+                <option value="BELOW_YEARS">10선 아래 장기체류 연수순</option>
+                <option value="BREAKOUT_PCT">5년 전고점 돌파율순</option>
+                <option value="VOL_RATIO">연간 거래량 급증순</option>
+              </select>
+            </div>
+
+            <!-- Search Input + Direct 6-digit Yearly Chart Lookup -->
+            <div class="flex items-center gap-1.5">
+              <div class="relative flex-1">
+                <input id="input-yearly-search" type="text" placeholder="종목명 · 코드 · 섹터 검색 (예: 화장품, 건설, 044820)" class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-3 pr-7 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-amber-500 focus:outline-none" />
+                <button id="btn-clear-yearly-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white">✕</button>
+              </div>
+              <button id="btn-fetch-yearly-code" type="button" class="shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25 active:scale-95 transition" title="6자리 종목코드를 입력해 해당 종목의 실제 연봉 차트를 바로 조회합니다">+ 연봉조회</button>
+            </div>
+
+            <!-- Pattern Filter Chips (ALL / BOTH / A / B) -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]" id="yearly-type-filter-group">
+              <button type="button" data-yfilter="ALL" class="yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200">전체 포착</button>
+              <button type="button" data-yfilter="BOTH" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">⭐ A+B 동시충족</button>
+              <button type="button" data-yfilter="CONDA" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🅰 5년 전고점 돌파</button>
+              <button type="button" data-yfilter="CONDB" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🅱 10선 돌파 (3년+)</button>
+            </div>
+
+            <!-- Yearly Sector Filter Chips -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 text-[11px]" id="yearly-sector-filter-group">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <div id="yearly-list-container" class="custom-scroll max-h-[440px] sm:max-h-[560px] lg:max-h-[740px] divide-y divide-slate-800/80 overflow-y-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- RIGHT: Kiwoom-Style Yearly Candlestick + MA5 / MA10 Chart & Breakdown -->
+        <div id="yearly-detail-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
+            <!-- Detail Header -->
+            <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <h3 id="ydetail-name" class="text-base sm:text-lg font-extrabold text-white">종목을 선택하세요</h3>
+                  <span id="ydetail-code" class="tabular-nums rounded bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-300">-</span>
+                  <span id="ydetail-sector" class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-200">-</span>
+                  <span id="ydetail-badge" class="rounded px-2 py-0.5 text-[11px] font-bold"></span>
+                </div>
+                <p id="ydetail-subtitle" class="mt-1 text-xs text-slate-400">키움 영웅문 스타일 연봉 차트 (종가 단순 5 · 10 이동평균선 &amp; 5년 전고점 기준선)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-yearly-back-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
+                <button id="btn-yearly-add-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
+                  <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
+                  <span>매매일지 지정</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 Key Yearly Metrics Box -->
+            <div class="mb-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+              <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5">
+                <div class="text-[10px] text-slate-400">올해 연봉 현재가 / 시가</div>
+                <div id="ymetric-cur-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
+                <div id="ymetric-body-gain" class="tabular-nums text-[10px] font-semibold text-rose-400">-</div>
+              </div>
+              <div class="rounded-lg border border-blue-500/35 bg-blue-500/10 p-2.5">
+                <div class="text-[10px] font-semibold text-blue-300">🅰 직전 5년 최고가 (꼬리포함)</div>
+                <div id="ymetric-prev5-high" class="tabular-nums mt-0.5 text-sm font-extrabold text-blue-200">-</div>
+                <div id="ymetric-prev5-sub" class="tabular-nums text-[10px] text-blue-300/90">-</div>
+              </div>
+              <div class="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5">
+                <div class="text-[10px] font-semibold text-rose-300">🅱 연봉 10 이동평균선 (빨간선)</div>
+                <div id="ymetric-ma10" class="tabular-nums mt-0.5 text-sm font-extrabold text-rose-200">-</div>
+                <div id="ymetric-ma10-sub" class="tabular-nums text-[10px] text-rose-300/90">-</div>
+              </div>
+              <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5">
+                <div class="text-[10px] text-slate-400">연간 거래량 / 올해 고가</div>
+                <div id="ymetric-vol" class="tabular-nums mt-0.5 text-sm font-bold text-amber-300">-</div>
+                <div id="ymetric-wick" class="tabular-nums text-[10px] text-slate-400">-</div>
+              </div>
+            </div>
+
+            <!-- Kiwoom HTS Style Yearly Candlestick + MA5/MA10 Canvas -->
+            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="font-bold text-slate-200">연봉 차트 · 종가 단순</span>
+                  <span class="flex items-center gap-1 font-bold text-sky-400"><span class="h-0.5 w-3.5 bg-sky-400"></span>5선</span>
+                  <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>10선</span>
+                  <span class="flex items-center gap-1 text-blue-300"><span class="h-0.5 w-3.5 border-t border-dashed border-blue-400"></span>5년 전고점 기준선</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
+                </div>
+                <span id="ychart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다</span>
+              </div>
+
+              <div class="relative h-[340px] sm:h-[390px] w-full">
+                <canvas id="yearlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
+              </div>
+            </div>
+
+            <!-- Plain-Korean Explanation Box for Selected Stock -->
+            <div id="ydetail-verdict-box" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
+              -
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- TAB 2: 3-MONTH VERIFICATION JOURNAL & R:R CALCULATOR                -->
     <!-- =================================================================== -->
     <section id="view-journal" class="hidden space-y-4 sm:space-y-5">
@@ -1112,7 +1300,47 @@
         };
       });
 
-      return { dates, kospi, samsung, hasSamsung: true, hasKospi: true, isSnapshot: false, stocks, isDemo: true };
+      const yearlyStocks = [
+        {
+          code: '044820', name: '코스맥스비티아이', market: 'KOSPI', type: 'COMMON',
+          sector: '화장품 · K-뷰티·ODM', sectorMajor: '화장품', sectorSub: 'K-뷰티·ODM', themes: ['화장품'],
+          year: 2026, open: 13570, high: 29150, low: 11810, close: 25000, volume: 8222852,
+          bodyGainPct: 84.2, yoyGainPct: 84.2, upperWickPct: 23.9, dropFromHighPct: 14.2,
+          prev5High: 24900, prev5BodyHigh: 18250, prev5Count: 5, breakoutPct: 0.4,
+          ma5: 13346, ma10: 16378, aboveMa10Pct: 52.6, belowMa10Years: 8, volRatioPct: 188.7,
+          condABase: true, condB: true, listedYears: 25,
+          bars: [
+            [2014, 44900, 68500, 39200, 49800, 18500000], [2015, 44900, 109500, 44100, 68800, 7200000],
+            [2016, 69500, 80100, 29400, 36800, 6900000], [2017, 37100, 41900, 23200, 33500, 7400000],
+            [2018, 33600, 45600, 15400, 19800, 6800000], [2019, 19900, 26500, 11800, 13400, 5600000],
+            [2020, 13400, 27600, 9100, 17800, 9500000], [2021, 18250, 21550, 12450, 13600, 6808797],
+            [2022, 13600, 14550, 7150, 8870, 4644265], [2023, 8870, 11490, 8070, 10630, 2560349],
+            [2024, 10620, 10620, 8250, 8660, 1643125], [2025, 8610, 24900, 8370, 13570, 6133779],
+            [2026, 13570, 29150, 11810, 25000, 8222852]
+          ],
+          allClosesForMa: [12000, 15000, 19000, 24000, 31000, 42000, 49800, 68800, 36800, 33500, 19800, 13400, 17800, 13600, 8870, 10630, 8660, 13570, 25000]
+        },
+        {
+          code: '012750', name: '에스원', market: 'KOSPI', type: 'COMMON',
+          sector: 'AI·보안·통신 · 정보보안', sectorMajor: 'AI·보안·통신', sectorSub: '정보보안', themes: ['보안주(정보)'],
+          year: 2026, open: 66900, high: 107600, low: 66500, close: 101900, volume: 11240000,
+          bodyGainPct: 52.3, yoyGainPct: 52.3, upperWickPct: 14.0, dropFromHighPct: 5.3,
+          prev5High: 89800, prev5BodyHigh: 85100, prev5Count: 5, breakoutPct: 13.5,
+          ma5: 71800, ma10: 81260, aboveMa10Pct: 25.4, belowMa10Years: 5, volRatioPct: 162.4,
+          condABase: true, condB: true, listedYears: 25,
+          bars: [
+            [2016, 98000, 112000, 84000, 88700, 8100000], [2017, 88700, 109000, 85000, 107000, 7500000],
+            [2018, 106500, 108500, 87000, 101000, 6900000], [2019, 100500, 107500, 91000, 95300, 6400000],
+            [2020, 95000, 102000, 72000, 85100, 8200000], [2021, 85100, 89800, 71200, 74200, 7300000],
+            [2022, 74300, 77200, 56300, 59500, 6800000], [2023, 59500, 64200, 53500, 60100, 6100000],
+            [2024, 60000, 64800, 53800, 59000, 6500000], [2025, 59100, 71200, 56900, 66900, 7900000],
+            [2026, 66900, 107600, 66500, 101900, 11240000]
+          ],
+          allClosesForMa: [72000, 76000, 88700, 107000, 101000, 95300, 85100, 74200, 59500, 60100, 59000, 66900, 101900]
+        }
+      ];
+
+      return { dates, kospi, samsung, hasSamsung: true, hasKospi: true, isSnapshot: false, stocks, yearlyStocks, yearlyScannedTotal: 2567, isDemo: true };
     }
 
     // =========================================================================
@@ -1163,6 +1391,13 @@
       shadeDownDays: true,
       showBuySignals: true,
       selectedCode: null,
+      yearlyMarket: 'ALL',
+      yearlyWickLimit: 20,
+      yearlyTypeFilter: 'ALL',
+      yearlySectorFilter: 'ALL',
+      yearlySearchQuery: '',
+      yearlySortBy: 'PRIORITY',
+      selectedYearlyCode: null,
       activeTab: 'screener',
       journal: loadSavedJournal(),
       totalCapitalManwon: 5000,
@@ -1849,6 +2084,7 @@
           syncRegimePeriodButtons();
           renderMarketRegime();
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
 
@@ -2143,6 +2379,7 @@
     function renderApp(scrollToDetailOnMobile = false) {
       const reg = renderMarketRegime();
       document.getElementById('journal-badge-count').textContent = String(state.journal.length);
+      updateYearlyBadgeCount();
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
@@ -2181,6 +2418,7 @@
           btn.addEventListener('click', () => {
             state.sectorFilter = btn.getAttribute('data-sfilter') || 'ALL';
             renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
           });
         });
       }
@@ -2259,6 +2497,7 @@
           state.timingFilter = 'ALL';
           document.getElementById('check-show-unmatched').checked = true;
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         });
       } else {
         container.innerHTML = visibleList.map((st) => {
@@ -3124,6 +3363,7 @@
         state.journal = state.journal.filter((x) => x.id !== el.dataset.jid);
         saveJournal(state.journal);
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         showToast('매매일지에서 삭제했습니다.');
       }));
     }
@@ -3793,18 +4033,538 @@
     }
 
     // =========================================================================
+    // 8B. SEPARATE YEARLY BREAKOUT & LONG-TERM 10-MA ENGINE & KIWOOM CHART
+    // =========================================================================
+    let yearlyHoverState = { bars: [], hitBoxes: [], item: null };
+
+    function evaluateYearlyList() {
+      const rawList = Array.isArray(state.dataset.yearlyStocks) ? state.dataset.yearlyStocks : [];
+      return rawList.map((ys) => {
+        const isYangbong = ys.close > ys.open;
+        const passA = Boolean(isYangbong && ys.condABase && ys.upperWickPct <= state.yearlyWickLimit);
+        const passB = Boolean(isYangbong && ys.condB);
+        const isBoth = passA && passB;
+        const matched = passA || passB || Boolean(ys.isCustomLookup);
+
+        let badgeText = '조건 미충족 (직접조회)';
+        let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
+        let priority = 0;
+        if (isBoth) {
+          badgeText = `⭐ 동시충족 (5년고점 + ${ys.belowMa10Years}년 10선돌파)`;
+          badgeCls = 'border-amber-400/70 bg-amber-500/25 text-amber-200';
+          priority = 300 + ys.bodyGainPct;
+        } else if (passA) {
+          badgeText = '🅰 5년 전고점 몸통돌파';
+          badgeCls = 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200';
+          priority = 200 + ys.bodyGainPct;
+        } else if (passB) {
+          badgeText = `🅱 ${ys.belowMa10Years}년 만에 10선 돌파`;
+          badgeCls = 'border-sky-400/60 bg-sky-500/20 text-sky-200';
+          priority = 100 + ys.belowMa10Years * 3 + ys.bodyGainPct * 0.2;
+        }
+
+        return {
+          ...ys,
+          sectorMajor: ys.sectorMajor || (ys.sector ? String(ys.sector).split('·')[0].trim() : '기타'),
+          passA,
+          passB,
+          isBoth,
+          matched,
+          badgeText,
+          badgeCls,
+          priority
+        };
+      }).filter((ys) => ys.type === 'COMMON' || ys.isCustomLookup);
+    }
+
+    function updateYearlyBadgeCount() {
+      const allEv = evaluateYearlyList().filter((x) => x.passA || x.passB);
+      const badge = document.getElementById('yearly-badge-count');
+      if (badge) badge.textContent = String(allEv.length);
+    }
+
+    function renderYearlyTab(scrollToDetailOnMobile = false) {
+      updateYearlyBadgeCount();
+      const allEvaluated = evaluateYearlyList();
+      const marketFiltered = allEvaluated.filter((x) => {
+        if (!x.matched) return false;
+        if (state.yearlyMarket !== 'ALL' && x.market !== state.yearlyMarket) return false;
+        return true;
+      });
+
+      const pureMatched = marketFiltered.filter((x) => x.passA || x.passB);
+      const bothCount = pureMatched.filter((x) => x.isBoth).length;
+      const condACount = pureMatched.filter((x) => x.passA).length;
+      const condBCount = pureMatched.filter((x) => x.passB).length;
+      const scannedTot = state.dataset.yearlyScannedTotal || state.dataset.scannedTotal || pureMatched.length;
+
+      document.getElementById('ykpi-total-matched').textContent = fmtNum(pureMatched.length);
+      document.getElementById('ykpi-universe-count').textContent = `/ ${fmtNum(scannedTot)} 보통주`;
+      document.getElementById('ykpi-both-count').textContent = `${bothCount}종목`;
+      document.getElementById('ykpi-conda-count').textContent = `${condACount}종목`;
+      document.getElementById('ykpi-condb-count').textContent = `${condBCount}종목`;
+
+      // Type Filter before Sector Counts so sector chips match selected pattern
+      const typePool = marketFiltered.filter((x) => {
+        if (x.isCustomLookup) return true;
+        if (state.yearlyTypeFilter === 'BOTH') return x.isBoth;
+        if (state.yearlyTypeFilter === 'CONDA') return x.passA;
+        if (state.yearlyTypeFilter === 'CONDB') return x.passB;
+        return true;
+      });
+
+      const secCounts = {};
+      typePool.forEach((st) => {
+        const sm = st.sectorMajor || '기타';
+        secCounts[sm] = (secCounts[sm] || 0) + 1;
+      });
+      if (state.yearlySectorFilter !== 'ALL' && !secCounts[state.yearlySectorFilter]) {
+        state.yearlySectorFilter = 'ALL';
+      }
+      const secBar = document.getElementById('yearly-sector-filter-group');
+      if (secBar) {
+        const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]);
+        secBar.innerHTML = [
+          `<button type="button" data-ysfilter="ALL" class="ysfilter-btn shrink-0 rounded-md border px-2 py-0.5 font-semibold transition ${
+            state.yearlySectorFilter === 'ALL'
+              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
+              : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
+          }">전체 섹터 (${typePool.length})</button>`
+        ].concat(
+          sortedSec.map(([sName, cnt]) => {
+            const active = state.yearlySectorFilter === sName;
+            return `<button type="button" data-ysfilter="${sName}" class="ysfilter-btn shrink-0 rounded-md border px-2 py-0.5 font-medium transition ${
+              active
+                ? 'border-amber-400/70 bg-amber-500/25 text-amber-100 font-bold'
+                : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700 hover:text-white'
+            }">${sName} <span class="tabular-nums opacity-80">${cnt}</span></button>`;
+          })
+        ).join('');
+
+        secBar.querySelectorAll('.ysfilter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.yearlySectorFilter = btn.getAttribute('data-ysfilter') || 'ALL';
+            renderYearlyTab();
+          });
+        });
+      }
+
+      const q = state.yearlySearchQuery.trim().toLowerCase();
+      const visible = typePool.filter((st) => {
+        if (state.yearlySectorFilter !== 'ALL' && st.sectorMajor !== state.yearlySectorFilter) return false;
+        if (q) {
+          const hay = `${st.name} ${st.code} ${st.sector || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      visible.sort((a, b) => {
+        if (Boolean(a.isCustomLookup) !== Boolean(b.isCustomLookup)) return a.isCustomLookup ? -1 : 1;
+        if (state.yearlySortBy === 'BODY_GAIN') return b.bodyGainPct - a.bodyGainPct;
+        if (state.yearlySortBy === 'BELOW_YEARS') return (b.belowMa10Years - a.belowMa10Years) || (b.bodyGainPct - a.bodyGainPct);
+        if (state.yearlySortBy === 'BREAKOUT_PCT') return (b.breakoutPct - a.breakoutPct) || (b.bodyGainPct - a.bodyGainPct);
+        if (state.yearlySortBy === 'VOL_RATIO') return b.volRatioPct - a.volRatioPct;
+        return b.priority - a.priority;
+      });
+
+      if (!visible.some((x) => x.code === state.selectedYearlyCode)) {
+        state.selectedYearlyCode = visible[0]?.code || null;
+      }
+
+      const listEl = document.getElementById('yearly-list-container');
+      if (visible.length === 0) {
+        listEl.innerHTML = `
+          <div class="space-y-2.5 p-6 text-center">
+            <p class="text-sm font-semibold text-slate-200">선택한 연봉 조건에 해당하는 종목이 없습니다.</p>
+            <p class="text-xs text-slate-400">상단 <strong>🅰 전고점 윗꼬리</strong> 옵션을 완화하거나 유형 필터를 [전체 포착]으로 변경해 보세요.</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = visible.map((st) => {
+          const isSel = st.code === state.selectedYearlyCode;
+          const isJournaled = state.journal.some((j) => j.code === st.code);
+          const rowCls = isSel
+            ? 'bg-amber-500/10 border-l-4 border-l-amber-400'
+            : 'hover:bg-slate-800/60 border-l-4 border-l-transparent';
+          const badgeMarket = st.market === 'KOSPI'
+            ? 'bg-sky-500/15 text-sky-300'
+            : 'bg-violet-500/15 text-violet-300';
+          const sectorChip = st.sector
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
+            : '';
+          const journalChip = isJournaled
+            ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
+            : '';
+
+          const subLine1 = st.passA
+            ? `<span>5년고점 <strong class="tabular-nums text-blue-300">${fmtNum(st.prev5High)}원</strong> 돌파(${fmtPct(st.breakoutPct)})</span>`
+            : `<span>5년고점 <strong class="tabular-nums text-slate-300">${fmtNum(st.prev5High)}원</strong></span>`;
+          const subLine2 = st.ma10
+            ? `<span>10이평 <strong class="tabular-nums text-rose-300">${fmtNum(st.ma10)}원</strong>${st.belowMa10Years >= 3 ? ` (${st.belowMa10Years}년침체탈출)` : ''}</span>`
+            : `<span>상장 ${st.listedYears}년차 (10선 미생성)</span>`;
+
+          return `
+            <button type="button" data-ycode="${st.code}" class="yearly-row w-full px-3.5 py-3 text-left transition ${rowCls}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-bold text-white">${st.name}</span>
+                    <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
+                    ${sectorChip}${journalChip}
+                  </div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
+                    <span class="tabular-nums text-[10px] text-slate-400">윗꼬리 ${st.upperWickPct.toFixed(0)}%</span>
+                  </div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400">
+                    ${subLine1}
+                    ${subLine2}
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="tabular-nums text-sm font-extrabold text-white">${fmtNum(st.close)}원</div>
+                  <div class="tabular-nums mt-0.5 text-xs font-bold ${st.bodyGainPct >= 0 ? 'text-rose-400' : 'text-sky-400'}">
+                    양봉 ${fmtPct(st.bodyGainPct)}
+                  </div>
+                  <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">거래량 ${Math.round(st.volRatioPct)}%</div>
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.yearly-row').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedYearlyCode = btn.getAttribute('data-ycode');
+            renderYearlyTab(true);
+          });
+        });
+      }
+
+      const sel = visible.find((x) => x.code === state.selectedYearlyCode) || visible[0];
+      if (sel) {
+        renderYearlyDetail(sel);
+        if (scrollToDetailOnMobile && window.innerWidth < 1024) {
+          document.getElementById('yearly-detail-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    function renderYearlyDetail(st) {
+      document.getElementById('ydetail-name').textContent = st.name;
+      document.getElementById('ydetail-code').textContent = st.code;
+      const secEl = document.getElementById('ydetail-sector');
+      secEl.textContent = `${st.market} · [${st.sector || '일반주'}]`;
+      secEl.className = `rounded border px-2 py-0.5 text-[11px] font-bold ${getSectorBadgeCls(st.sectorMajor)}`;
+
+      const bEl = document.getElementById('ydetail-badge');
+      bEl.textContent = st.badgeText;
+      bEl.className = `rounded border px-2 py-0.5 text-[11px] font-extrabold ${st.badgeCls}`;
+
+      const subEl = document.getElementById('ydetail-subtitle');
+      subEl.textContent = (st.themes && st.themes.length > 0)
+        ? `연관 테마: ${st.themes.join(' · ')} · 상장 ${st.listedYears}개 연봉`
+        : `키움 영웅문 스타일 연봉 차트 · 상장 ${st.listedYears}개 연봉`;
+
+      const addBtn = document.getElementById('btn-yearly-add-journal');
+      const isAlready = state.journal.some((j) => j.code === st.code);
+      addBtn.innerHTML = isAlready
+        ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
+        : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      document.getElementById('ymetric-cur-price').textContent = `${fmtNum(st.close)}원`;
+      document.getElementById('ymetric-body-gain').textContent = `시가 ${fmtNum(st.open)}원 → 몸통 ${fmtPct(st.bodyGainPct)}`;
+
+      document.getElementById('ymetric-prev5-high').textContent = st.prev5High > 0 ? `${fmtNum(st.prev5High)}원` : '-';
+      document.getElementById('ymetric-prev5-sub').textContent = st.condABase
+        ? `몸통 돌파 완료 (${fmtPct(st.breakoutPct)}) · 몸통고점 ${fmtNum(st.prev5BodyHigh)}원`
+        : `전고점 대비 ${fmtPct(st.breakoutPct)} (미돌파)`;
+
+      document.getElementById('ymetric-ma10').textContent = st.ma10 ? `${fmtNum(st.ma10)}원` : '미생성 (10년 미만)';
+      document.getElementById('ymetric-ma10-sub').textContent = st.ma10
+        ? (st.condB
+          ? `직전 ${st.belowMa10Years}년 연속 10선 아래 → 올해 +${st.aboveMa10Pct.toFixed(1)}% 돌파!`
+          : `10선 대비 ${fmtPct(st.aboveMa10Pct || 0)} (연속침체 ${st.belowMa10Years}년)`)
+        : `상장 ${st.listedYears}년차 종목`;
+
+      document.getElementById('ymetric-vol').textContent = `5년 평균 대비 ${Math.round(st.volRatioPct)}%`;
+      document.getElementById('ymetric-wick').textContent = `고가 ${fmtNum(st.high)}원 (윗꼬리 ${st.upperWickPct.toFixed(1)}%)`;
+
+      const vBox = document.getElementById('ydetail-verdict-box');
+      const lines = [];
+      if (st.passA) {
+        lines.push(`• <strong class="text-emerald-300">[🅰 5년 전고점 몸통돌파]</strong> 직전 ${st.prev5Count}개년 최고가(꼬리 포함 <strong class="tabular-nums">${fmtNum(st.prev5High)}원</strong>, 몸통 최고가 <strong class="tabular-nums">${fmtNum(st.prev5BodyHigh)}원</strong>)를 올해 양봉 몸통(<strong class="tabular-nums">${fmtNum(st.close)}원</strong>)으로 완전히 넘어섰으며, 윗꼬리 비중도 ${st.upperWickPct.toFixed(1)}%로 짧게 유지 중입니다.`);
+      }
+      if (st.passB) {
+        lines.push(`• <strong class="text-sky-300">[🅱 장기 10 이동평균선 돌파]</strong> 직전 <strong>${st.belowMa10Years}년 연속</strong>으로 연봉 종가가 빨간 10 이동평균선을 넘지 못하다가, 올해 양봉(<strong class="tabular-nums">${fmtPct(st.bodyGainPct)}</strong>)으로 10선(<strong class="tabular-nums">${fmtNum(st.ma10)}원</strong>) 위에 강하게 안착했습니다.`);
+      }
+      if (!st.passA && !st.passB) {
+        lines.push(`• 직접 조회한 종목입니다. 올해 시가 ${fmtNum(st.open)}원 → 현재가 ${fmtNum(st.close)}원 (${st.close > st.open ? '양봉' : '음봉'}, 윗꼬리 ${st.upperWickPct.toFixed(1)}%).`);
+      }
+      vBox.innerHTML = lines.join('<br/>');
+
+      drawKiwoomYearlyChart(st);
+    }
+
+    function drawKiwoomYearlyChart(st, hoverIdx = -1) {
+      const canvas = document.getElementById('yearlyCandleCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const cssW = Math.max(300, rect.width || 640);
+      const cssH = Math.max(260, rect.height || 360);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const bars = Array.isArray(st.bars) ? st.bars : [];
+      if (bars.length === 0) {
+        ctx.restore();
+        return;
+      }
+
+      const allCloses = Array.isArray(st.allClosesForMa) && st.allClosesForMa.length >= bars.length
+        ? st.allClosesForMa
+        : bars.map((b) => b[4]);
+      const offsetMa = allCloses.length - bars.length;
+
+      const ma5Arr = bars.map((_, i) => {
+        const g = offsetMa + i;
+        if (g < 4) return null;
+        let sum = 0;
+        for (let k = g - 4; k <= g; k++) sum += allCloses[k];
+        return sum / 5;
+      });
+      const ma10Arr = bars.map((_, i) => {
+        const g = offsetMa + i;
+        if (g < 9) return null;
+        let sum = 0;
+        for (let k = g - 9; k <= g; k++) sum += allCloses[k];
+        return sum / 10;
+      });
+
+      const padL = 12;
+      const padR = 68;
+      const padT = 18;
+      const padB = 26;
+      const gapMid = 12;
+      const priceH = Math.round((cssH - padT - padB - gapMid) * 0.74);
+      const volTop = padT + priceH + gapMid;
+      const volH = (cssH - padB) - volTop;
+      const plotW = cssW - padL - padR;
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      let maxV = 1;
+      bars.forEach((b, i) => {
+        minP = Math.min(minP, b[3]);
+        maxP = Math.max(maxP, b[2]);
+        if (ma5Arr[i] !== null) { minP = Math.min(minP, ma5Arr[i]); maxP = Math.max(maxP, ma5Arr[i]); }
+        if (ma10Arr[i] !== null) { minP = Math.min(minP, ma10Arr[i]); maxP = Math.max(maxP, ma10Arr[i]); }
+        maxV = Math.max(maxV, b[5] || 0);
+      });
+      if (st.prev5High > 0) maxP = Math.max(maxP, st.prev5High);
+      const padP = Math.max(10, (maxP - minP) * 0.08);
+      minP = Math.max(0, minP - padP * 0.6);
+      maxP = maxP + padP;
+
+      const yPrice = (p) => padT + priceH - ((p - minP) / Math.max(1, maxP - minP)) * priceH;
+      const yVol = (v) => volTop + volH - ((v || 0) / maxV) * volH;
+
+      // Grid lines & right-axis price ticks (Kiwoom right-side price scale!)
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px Inter, "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const ticks = 5;
+      for (let t = 0; t <= ticks; t++) {
+        const val = minP + ((maxP - minP) * t) / ticks;
+        const y = yPrice(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(fmtNum(Math.round(val)), padL + plotW + 6, y);
+      }
+
+      // Divider between Price & Volume panes
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.6)';
+      ctx.beginPath();
+      ctx.moveTo(padL, volTop - gapMid / 2);
+      ctx.lineTo(padL + plotW, volTop - gapMid / 2);
+      ctx.stroke();
+
+      // Blue Horizontal 5-Year Prior High Line (exact Kiwoom blue reference line!)
+      if (st.prev5High > 0 && st.prev5High >= minP && st.prev5High <= maxP) {
+        const yh = yPrice(st.prev5High);
+        ctx.save();
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padL, yh);
+        ctx.lineTo(padL + plotW, yh);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#1d4ed8';
+        const lbl = `5년고점 ${fmtNum(st.prev5High)}`;
+        const lw = ctx.measureText(lbl).width + 8;
+        ctx.fillRect(padL + 4, Math.max(padT + 2, yh - 15), lw, 14);
+        ctx.fillStyle = '#dbeafe';
+        ctx.font = '600 10px Inter, "Malgun Gothic", sans-serif';
+        ctx.fillText(lbl, padL + 8, Math.max(padT + 9, yh - 8));
+        ctx.restore();
+      }
+
+      const step = plotW / bars.length;
+      const bodyW = Math.max(8, Math.min(34, step * 0.64));
+      const hitBoxes = [];
+
+      // Candles & Volume Bars (Red #ef4444 Yangbong, Blue #2563eb Eumbong — Kiwoom Standard!)
+      bars.forEach((b, i) => {
+        const [yr, o, h, l, c, v] = b;
+        const cx = padL + step * i + step / 2;
+        const isUp = c >= o;
+        const color = isUp ? '#ef4444' : '#2563eb';
+
+        // Highlight hovered column
+        if (i === hoverIdx) {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.09)';
+          ctx.fillRect(cx - step / 2, padT, step, cssH - padT - padB);
+        }
+
+        // Wick
+        const yH = yPrice(h);
+        const yL = yPrice(l);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, yH);
+        ctx.lineTo(cx, yL);
+        ctx.stroke();
+
+        // Body
+        const yO = yPrice(o);
+        const yC = yPrice(c);
+        const bTop = Math.min(yO, yC);
+        const bHeight = Math.max(2, Math.abs(yC - yO));
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - bodyW / 2, bTop, bodyW, bHeight);
+
+        // Volume bar
+        const vy = yVol(v);
+        ctx.fillStyle = isUp ? 'rgba(239, 68, 68, 0.85)' : 'rgba(37, 99, 235, 0.85)';
+        ctx.fillRect(cx - bodyW / 2, vy, bodyW, Math.max(1.5, volTop + volH - vy));
+
+        // Year X-axis label
+        ctx.fillStyle = i === bars.length - 1 ? '#fde047' : '#94a3b8';
+        ctx.font = i === bars.length - 1 ? '700 10px Inter, sans-serif' : '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        if (bars.length <= 12 || i % 2 === (bars.length - 1) % 2 || i === bars.length - 1) {
+          ctx.fillText(String(yr), cx, cssH - 11);
+        }
+
+        hitBoxes.push({ xLeft: cx - step / 2, xRight: cx + step / 2, idx: i, bar: b, ma5: ma5Arr[i], ma10: ma10Arr[i] });
+      });
+
+      // Draw MA5 (Sky/Blue line) & MA10 (Bold Red line, matching Kiwoom's 종가 단순 5 / 10!)
+      const drawMaLine = (arr, stroke, width) => {
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        let started = false;
+        arr.forEach((val, i) => {
+          if (val === null) return;
+          const cx = padL + step * i + step / 2;
+          const cy = yPrice(val);
+          if (!started) { ctx.moveTo(cx, cy); started = true; }
+          else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawMaLine(ma5Arr, '#38bdf8', 1.8);
+      drawMaLine(ma10Arr, '#fb7185', 2.6);
+
+      // Right-axis current price tag (Kiwoom red price box!)
+      const lastY = yPrice(st.close);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(padL + plotW + 2, lastY - 9, padR - 4, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(fmtNum(st.close), padL + plotW + 5, lastY + 0.5);
+
+      yearlyHoverState = { bars, hitBoxes, item: st };
+      ctx.restore();
+    }
+
+    async function fetchYearlySingleCode() {
+      if (window.location.protocol === 'file:') {
+        showToast('종목코드 직접 연봉 조회는 [실행_주도주검색기.bat]으로 실행했을 때 동작합니다.', true);
+        return;
+      }
+      const inputEl = document.getElementById('input-yearly-search');
+      let raw = (inputEl?.value || '').trim().toUpperCase();
+      if (!/^[0-9A-Z]{6}$/.test(raw)) {
+        raw = (window.prompt('실제 연봉 차트를 조회할 6자리 종목코드를 입력하세요 (예: 028050, 044820)') || '').trim().toUpperCase();
+      }
+      if (!/^[0-9A-Z]{6}$/.test(raw)) {
+        if (raw) showToast('6자리 종목코드를 입력해 주세요.', true);
+        return;
+      }
+
+      const btn = document.getElementById('btn-fetch-yearly-code');
+      if (btn) { btn.disabled = true; btn.textContent = '조회중...'; }
+      try {
+        const res = await fetch(`/api/yearly-stock?code=${encodeURIComponent(raw)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '연봉 조회 실패');
+        const ys = data.yearlyStock;
+        if (!Array.isArray(state.dataset.yearlyStocks)) state.dataset.yearlyStocks = [];
+        state.dataset.yearlyStocks = state.dataset.yearlyStocks.filter((x) => x.code !== ys.code);
+        state.dataset.yearlyStocks.unshift(ys);
+        state.selectedYearlyCode = ys.code;
+        state.yearlySearchQuery = '';
+        state.yearlySectorFilter = 'ALL';
+        if (inputEl) inputEl.value = '';
+        document.getElementById('btn-clear-yearly-search')?.classList.add('hidden');
+        renderYearlyTab(true);
+        showToast(`${ys.name}(${ys.code}) 연봉 차트(${ys.listedYears}개년)를 불러왔습니다.`);
+      } catch (err) {
+        showToast(err.message || '연봉 데이터 조회 실패 (로컬 서버 실행 시 사용 가능)', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '+ 연봉조회'; }
+      }
+    }
+
+    // =========================================================================
     // 9. EVENT BINDINGS & SCENARIO JUMPERS
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ['screener', 'journal', 'import', 'kiwoom'].forEach((t) => {
+      ['screener', 'yearly', 'journal', 'import', 'kiwoom'].forEach((t) => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`tab-btn-${t}`);
         btn.className = t === tabName
-          ? 'tab-btn flex items-center justify-center gap-1 rounded-md bg-rose-600 px-2 py-1.5 text-[11px] font-semibold text-white transition sm:px-3 sm:text-xs'
-          : 'tab-btn flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs';
+          ? 'tab-btn flex items-center justify-center gap-1 rounded-md bg-rose-600 px-1.5 py-1.5 text-[11px] font-semibold text-white transition sm:px-3 sm:text-xs'
+          : 'tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs';
       });
       if (tabName === 'screener') renderApp();
+      if (tabName === 'yearly') renderYearlyTab();
       if (tabName === 'journal') renderJournalTab();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -3824,6 +4584,7 @@
         state.refDateIdx = dates.length - 1;
         populateRefDateDropdown();
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         showToast(`최신 기준일(${dates[state.refDateIdx]})로 이동했습니다.`);
         return;
       }
@@ -3836,6 +4597,7 @@
           state.refDateIdx = i;
           populateRefDateDropdown();
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
           showToast(`${dates[i]} [${suit.shortLabel}] (코스피 ${fmtPct(kd)} · 삼성 ${fmtPct(sd)}) 일자로 이동했습니다.`);
           return;
         }
@@ -3858,11 +4620,13 @@
         state.regimeAnchorOffset = 0;
         state.manualRegime = null;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-breakout-mode').addEventListener('change', (e) => {
         state.breakoutMode = e.target.value;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.querySelectorAll('.btn-find-regime').forEach((btn) => {
@@ -3878,12 +4642,14 @@
         const sVal = Number(document.getElementById('input-manual-samsung').value);
         state.manualRegime = { kRet: Number.isFinite(kVal) ? kVal : 0, samRet: Number.isFinite(sVal) ? sVal : 0 };
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         const suit = classifyTradeSuitability(state.manualRegime.samRet, state.manualRegime.kRet);
         showToast(`수동 시황 적용 완료: ${suit.shortLabel}`);
       });
       document.getElementById('btn-clear-manual-regime').addEventListener('click', () => {
         state.manualRegime = null;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         showToast('실제 데이터 기반 자동 시황 판정으로 복원했습니다.');
       });
 
@@ -3902,6 +4668,7 @@
           state.regimeAnchorOffset = 0;
           syncRegimePeriodButtons();
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
 
@@ -3932,12 +4699,14 @@
         state.searchQuery = e.target.value;
         clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
       clearSearchBtn.addEventListener('click', () => {
         state.searchQuery = '';
         searchInput.value = '';
         clearSearchBtn.classList.add('hidden');
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.querySelectorAll('.tfilter-btn').forEach((btn) => {
@@ -3950,6 +4719,7 @@
               : 'tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';
           });
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
 
@@ -3963,6 +4733,7 @@
               : 'period-btn rounded-md border border-slate-700 bg-slate-900 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800';
           });
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
 
@@ -3980,6 +4751,7 @@
         if (revTierCheck) revTierCheck.checked = false;
         updateMinValLabel();
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       if (revTierCheck) {
@@ -3987,6 +4759,7 @@
           state.useRevenueTier = e.target.checked;
           updateMinValLabel();
           renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         });
       }
 
@@ -3995,61 +4768,73 @@
         state.minBody = Number(e.target.value);
         document.getElementById('label-min-body').textContent = `+${state.minBody.toFixed(1)}% 이상`;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-market').addEventListener('change', (e) => {
         state.market = e.target.value;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-wick').addEventListener('change', (e) => {
         state.maxUpperWick = Number(e.target.value);
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-box-window').addEventListener('change', (e) => {
         state.boxWindow = Number(e.target.value);
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-exclude-special').addEventListener('change', (e) => {
         state.excludeSpecial = e.target.checked;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-candle-mode')?.addEventListener('change', (e) => {
         state.candleMode = e.target.value;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-require-alpha').addEventListener('change', (e) => {
         state.requireAlpha = e.target.checked;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-require-support')?.addEventListener('change', (e) => {
         state.requireSupport = e.target.checked;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-show-unmatched').addEventListener('change', (e) => {
         state.showUnmatched = e.target.checked;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-sort').addEventListener('change', (e) => {
         state.sortBy = e.target.value;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-shade-down').addEventListener('change', (e) => {
         state.shadeDownDays = e.target.checked;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-show-buy-signals').addEventListener('change', (e) => {
         state.showBuySignals = e.target.checked;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       const applyPreset = (val, body, wick, useRevTier, msg) => {
@@ -4068,6 +4853,7 @@
         document.getElementById('select-wick').value = String(wick);
         document.getElementById('check-exclude-special').checked = true;
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         showToast(msg);
       };
 
@@ -4156,6 +4942,7 @@
         badge.className = 'shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300';
         document.getElementById('import-status-box').classList.add('hidden');
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         showToast('기본 시뮬레이션 샘플 데이터로 복원했습니다.');
       });
 
@@ -4168,6 +4955,94 @@
           '4. 매수타점: 기준봉 직전 20~60일 박스권 상단(1차 매수존) 눌림 지지 확인 후 분할매수, 기준봉 시가 이탈 시 손절'
         ].join('\n');
         copyTextFallback(summary, '영웅문4 · KRX 검색 조건 요약을 복사했습니다.');
+      });
+
+      // Yearly Scanner Tab Event Bindings
+      document.getElementById('select-yearly-market').addEventListener('change', (e) => {
+        state.yearlyMarket = e.target.value;
+        renderYearlyTab();
+      });
+      document.getElementById('select-yearly-wick').addEventListener('change', (e) => {
+        state.yearlyWickLimit = Number(e.target.value);
+        renderYearlyTab();
+      });
+      document.getElementById('select-yearly-sort').addEventListener('change', (e) => {
+        state.yearlySortBy = e.target.value;
+        renderYearlyTab();
+      });
+      document.querySelectorAll('.yfilter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.yearlyTypeFilter = btn.getAttribute('data-yfilter') || 'ALL';
+          document.querySelectorAll('.yfilter-btn').forEach((b) => {
+            const active = b.getAttribute('data-yfilter') === state.yearlyTypeFilter;
+            b.className = active
+              ? 'yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200'
+              : 'yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';
+          });
+          renderYearlyTab();
+        });
+      });
+
+      const ySearchInput = document.getElementById('input-yearly-search');
+      const yClearBtn = document.getElementById('btn-clear-yearly-search');
+      ySearchInput.addEventListener('input', (e) => {
+        state.yearlySearchQuery = e.target.value;
+        yClearBtn.classList.toggle('hidden', !state.yearlySearchQuery);
+        renderYearlyTab();
+      });
+      yClearBtn.addEventListener('click', () => {
+        state.yearlySearchQuery = '';
+        ySearchInput.value = '';
+        yClearBtn.classList.add('hidden');
+        renderYearlyTab();
+      });
+      document.getElementById('btn-fetch-yearly-code').addEventListener('click', fetchYearlySingleCode);
+      document.getElementById('btn-yearly-back-list').addEventListener('click', () => {
+        document.getElementById('yearly-list-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('btn-yearly-add-journal').addEventListener('click', () => {
+        const list = evaluateYearlyList();
+        const st = list.find((x) => x.code === state.selectedYearlyCode);
+        if (!st) return;
+        const supportPrice = st.passA && st.prev5High > 0 ? st.prev5High : (st.ma10 || st.open);
+        addStockToJournal({
+          code: st.code,
+          name: st.name,
+          market: st.market,
+          sector: `연봉포착 · ${st.sectorMajor || st.sector}`,
+          refDate: `${st.year}년봉`,
+          priorBoxHigh: supportPrice,
+          refStopPrice: Math.min(st.open, supportPrice),
+          lastClose: st.close,
+          buyTimingCode: 'WAIT_PULLBACK'
+        });
+      });
+
+      const yCanvas = document.getElementById('yearlyCandleCanvas');
+      yCanvas.addEventListener('mousemove', (e) => {
+        if (!yearlyHoverState.item || !yearlyHoverState.hitBoxes.length) return;
+        const r = yCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const hit = yearlyHoverState.hitBoxes.find((hb) => x >= hb.xLeft && x <= hb.xRight);
+        if (hit) {
+          const [yr, o, h, l, c, v] = hit.bar;
+          const bPct = o > 0 ? (((c - o) / o) * 100).toFixed(1) : '0.0';
+          const m5Txt = hit.ma5 !== null ? ` · 5선 ${fmtNum(Math.round(hit.ma5))}` : '';
+          const m10Txt = hit.ma10 !== null ? ` · 10선 ${fmtNum(Math.round(hit.ma10))}` : '';
+          document.getElementById('ychart-hover-readout').textContent =
+            `[${yr}년] 시 ${fmtNum(o)} · 고 ${fmtNum(h)} · 저 ${fmtNum(l)} · 종 ${fmtNum(c)} (${c >= o ? '+' : ''}${bPct}%)${m5Txt}${m10Txt} · 거래량 ${fmtNum(v)}주`;
+          drawKiwoomYearlyChart(yearlyHoverState.item, hit.idx);
+        }
+      });
+      yCanvas.addEventListener('mouseleave', () => {
+        if (!yearlyHoverState.item) return;
+        document.getElementById('ychart-hover-readout').textContent = '차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다';
+        drawKiwoomYearlyChart(yearlyHoverState.item, -1);
+      });
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'yearly' && yearlyHoverState.item) {
+          drawKiwoomYearlyChart(yearlyHoverState.item, -1);
+        }
       });
     }
 
@@ -4230,6 +5105,7 @@
         badge.className = 'shrink-0 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-300';
 
         renderApp();
+        if (state.activeTab === 'yearly') renderYearlyTab();
         if (forceRefresh) {
           showToast(
             isStaticHosted
