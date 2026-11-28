@@ -103,168 +103,121 @@
     <!-- TAB 1: SCREENER, MARKET REGIME & BUY TIMING                         -->
     <!-- =================================================================== -->
     <section id="view-screener" class="space-y-4">
-      <!-- STEP 1: Samsung Electronics vs KOSPI Market Regime Decision Panel -->
-      <div id="market-regime-bar" class="space-y-3 rounded-xl border border-slate-800 bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-3.5 sm:p-4 shadow-lg">
-        <!-- Header Row -->
-        <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+      <!-- STEP 1: Unified Trend & Market Suitability Panel (Compact & Zero-Contradiction) -->
+      <div id="market-regime-bar" class="space-y-2.5 rounded-xl border border-slate-800 bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-3 sm:p-4 shadow-lg">
+        <!-- Compact Top Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-2">
-              <span id="regime-dot" class="dot-pulse h-3 w-3 rounded-full bg-emerald-400"></span>
-              <span class="text-xs sm:text-sm font-bold text-white">1단계 시황 판정 (코스피 vs 삼성전자)</span>
-            </div>
-            <span id="regime-trade-suitability" class="rounded-full border border-emerald-400/60 bg-emerald-500/20 px-3 py-0.5 text-xs font-extrabold text-emerald-200">매매 적합 · 최상</span>
-            <span id="regime-score-pill" class="tabular-nums rounded-md border border-emerald-500/30 bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-emerald-300">시황 강도 0%</span>
+            <span id="regime-dot" class="dot-pulse h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+            <span class="text-xs sm:text-sm font-bold text-white">1단계 시장 큰 추세 &amp; 시황 신호등</span>
+            <span id="regime-trade-suitability" class="rounded-full border border-amber-400/60 bg-amber-500/20 px-2.5 py-0.5 text-xs font-extrabold text-amber-200">추세 분석 중</span>
           </div>
 
-          <!-- Period Controls & Quick Tools -->
-          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <div class="flex items-center overflow-x-auto no-scrollbar gap-0.5 rounded-lg border border-slate-800 bg-slate-950 p-0.5 text-[11px]" id="regime-period-group">
-              <button type="button" data-rperiod="1" class="rperiod-btn shrink-0 rounded px-2 py-1 font-semibold bg-rose-600 text-white transition">당일(1일)</button>
-              <button type="button" data-rperiod="5" class="rperiod-btn shrink-0 rounded px-2 py-1 font-medium text-slate-400 transition hover:text-white">5일</button>
-              <button type="button" data-rperiod="20" class="rperiod-btn shrink-0 rounded px-2 py-1 font-medium text-slate-400 transition hover:text-white">20일</button>
-              <button type="button" data-rperiod="60" class="rperiod-btn shrink-0 rounded px-2 py-1 font-medium text-slate-400 transition hover:text-white">60일</button>
-              <button type="button" data-rperiod="120" class="rperiod-btn shrink-0 rounded px-2 py-1 font-medium text-slate-400 transition hover:text-white">120일</button>
-              <button type="button" data-rperiod="SYNC" class="rperiod-btn shrink-0 rounded px-2 py-1 font-medium text-slate-400 transition hover:text-white">차트연동</button>
-            </div>
-            <button id="btn-toggle-manual-regime" type="button" class="rounded-md border border-slate-700 bg-slate-800/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-white" title="업로드 파일에 코스피나 삼성전자가 없을 때 직접 등락률 입력">시황 직접보정</button>
-            <button id="btn-toggle-regime-chart" type="button" class="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20">비교차트 접기</button>
-            <button id="btn-designate-samsung" type="button" class="rounded-md border border-slate-700 bg-slate-800/90 px-2.5 py-1 text-[11px] font-medium text-sky-300 transition hover:border-sky-500/50 hover:text-white">삼성전자 대안지정</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-toggle-regime-chart" type="button" class="rounded-md border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/25">📈 지수·삼성 추세차트 열기 ▾</button>
+            <button id="btn-toggle-manual-regime" type="button" class="rounded-md border border-slate-700 bg-slate-800/90 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-amber-400/50 hover:text-white">수동보정</button>
+            <button id="btn-designate-samsung" type="button" class="rounded-md border border-slate-700 bg-slate-800/90 px-2 py-1 text-[11px] font-medium text-slate-300 transition hover:border-sky-500/50 hover:text-white">삼성 대안지정</button>
           </div>
         </div>
 
-        <!-- Optional Manual Regime Override Bar (Helpful when uploading filtered stock-only CSV) -->
-        <div id="manual-regime-box" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div class="font-bold text-amber-200">시황 수동 시뮬레이션 / 보정 (당일·기준구간 직접 입력)</div>
-              <p class="mt-0.5 text-[11px] text-slate-300">키움 조건검색 결과만 업로드하여 삼성전자(005930)·코스피 데이터가 없거나, 특정 장중 시황을 즉시 테스트할 때 입력하세요.</p>
-            </div>
+        <!-- Optional Manual Regime Override Bar -->
+        <div id="manual-regime-box" class="hidden rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span class="text-[11px] text-amber-200">당일 시황 수동 시뮬레이션 (코스피·삼성전자 등락률 직접 입력)</span>
             <div class="flex flex-wrap items-center gap-2">
               <label class="flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1">
                 <span class="text-[11px] text-slate-400">코스피(%)</span>
-                <input id="input-manual-kospi" type="number" step="0.1" inputmode="decimal" value="-1.2" class="tabular-nums w-16 bg-transparent text-right text-xs font-bold text-white focus:outline-none" />
+                <input id="input-manual-kospi" type="number" step="0.1" inputmode="decimal" value="-1.2" class="tabular-nums w-14 bg-transparent text-right text-xs font-bold text-white focus:outline-none" />
               </label>
               <label class="flex items-center gap-1 rounded border border-slate-700 bg-slate-950 px-2 py-1">
                 <span class="text-[11px] text-slate-400">삼성전자(%)</span>
-                <input id="input-manual-samsung" type="number" step="0.1" inputmode="decimal" value="2.1" class="tabular-nums w-16 bg-transparent text-right text-xs font-bold text-sky-300 focus:outline-none" />
+                <input id="input-manual-samsung" type="number" step="0.1" inputmode="decimal" value="2.1" class="tabular-nums w-14 bg-transparent text-right text-xs font-bold text-sky-300 focus:outline-none" />
               </label>
               <button id="btn-apply-manual-regime" type="button" class="rounded-md bg-amber-500 px-2.5 py-1 text-xs font-bold text-slate-950 hover:bg-amber-400">적용</button>
-              <button id="btn-clear-manual-regime" type="button" class="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800">데이터 자동복원</button>
+              <button id="btn-clear-manual-regime" type="button" class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 hover:bg-slate-800">자동복원</button>
             </div>
           </div>
         </div>
 
-        <!-- Prominent Verdict Callout Box (Clearly distinguishes Suitable vs Unsuitable!) -->
-        <div id="regime-verdict-banner" class="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 sm:p-3.5 transition-all">
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div class="space-y-1">
+        <!-- Unified Single Verdict Banner + 3 Clear Moving-Average Trend Cards -->
+        <div id="regime-verdict-banner" class="rounded-xl border border-amber-500/45 bg-amber-950/25 p-3 transition-all">
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-center">
+            <div class="space-y-1 lg:col-span-6">
               <div class="flex flex-wrap items-center gap-2">
-                <span id="regime-verdict-icon" class="inline-flex h-6 items-center rounded-md bg-emerald-500 px-2 text-xs font-extrabold text-slate-950">매매 적합</span>
-                <span id="regime-badge" class="text-sm sm:text-base font-extrabold text-white">코스피 하락(-0.9%) 중 삼성전자 상승(+2.0%) · 역행 강세</span>
+                <span id="regime-verdict-icon" class="inline-flex h-6 items-center rounded-md bg-amber-400 px-2 text-xs font-extrabold text-slate-950">추세 판정</span>
+                <span id="regime-badge" class="text-sm sm:text-base font-extrabold text-white">-</span>
               </div>
-              <p id="regime-action-hint" class="text-xs leading-relaxed text-emerald-200/90">
-                시장 하락에도 대장주 삼성전자에 메이저 수급이 유입되고 있습니다. 거래대금 2,000억 이상 장대양봉 주도주 및 직전 박스권 상단 눌림목을 적극 공략하기 적합한 시황입니다.
-              </p>
+              <p id="regime-action-hint" class="text-xs leading-relaxed text-slate-200">-</p>
             </div>
-            <div class="flex shrink-0 items-center gap-3 rounded-lg border border-slate-800/90 bg-slate-950/80 px-3 py-2">
-              <div class="text-center">
-                <div class="text-[10px] text-slate-400">코스피 (<span id="regime-period-text">당일</span>)</div>
-                <div id="regime-kospi-big" class="tabular-nums text-sm sm:text-base font-extrabold text-sky-400">-0.9%</div>
-              </div>
-              <div class="h-7 w-px bg-slate-800"></div>
-              <div class="text-center">
-                <div class="text-[10px] text-slate-400">삼성전자</div>
-                <div id="regime-sam-big" class="tabular-nums text-sm sm:text-base font-extrabold text-rose-400">+2.0%</div>
-              </div>
-              <div class="h-7 w-px bg-slate-800"></div>
-              <div class="text-center">
-                <div class="text-[10px] text-slate-400">상대격차</div>
-                <div id="regime-gap-text" class="tabular-nums text-sm sm:text-base font-extrabold text-emerald-300">+2.9%p</div>
-              </div>
-            </div>
-          </div>
 
-          <!-- 5-State Suitability Matrix Strip (Highlights active condition clearly!) -->
-          <div class="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-5 text-[11px]" id="regime-matrix-strip">
-            <div data-mcode="SUITABLE_BEST" class="regime-mcard rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 transition">
-              <div class="font-bold text-emerald-300">① 매매 적합 (최상)</div>
-              <div class="text-[10px] text-slate-400">코스피 하락 ↓ · 삼성 상승 ↑</div>
-            </div>
-            <div data-mcode="SUITABLE_DEFENSE" class="regime-mcard rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 transition">
-              <div class="font-bold text-teal-300">② 매매 적합 (방어)</div>
-              <div class="text-[10px] text-slate-400">코스피 하락 ↓ · 삼성 덜 하락</div>
-            </div>
-            <div data-mcode="SUITABLE_BULL" class="regime-mcard rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 transition">
-              <div class="font-bold text-emerald-300">③ 매매 적합 (주도)</div>
-              <div class="text-[10px] text-slate-400">코스피 상승 ↑ · 삼성 더 상승</div>
-            </div>
-            <div data-mcode="CAUTION" class="regime-mcard rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 transition">
-              <div class="font-bold text-amber-300">④ 매매 주의 (소외)</div>
-              <div class="text-[10px] text-slate-400">코스피 상승 ↑ · 삼성 약세/하락</div>
-            </div>
-            <div data-mcode="UNSUITABLE" class="regime-mcard col-span-2 sm:col-span-1 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 transition">
-              <div class="font-bold text-red-300">⑤ 매매 부적합 (위험)</div>
-              <div class="text-[10px] text-slate-400">코스피 하락 ↓ · 삼성 더 하락 ↓↓</div>
+            <!-- 3 Moving Average & RS Summary Chips -->
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:col-span-6 text-xs">
+              <div class="rounded-lg border border-slate-800/90 bg-slate-950/85 px-2.5 py-2">
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>KOSPI 추세</span>
+                  <span id="regime-kospi-ma-badge" class="font-bold text-sky-300">-</span>
+                </div>
+                <div id="regime-kospi-big" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
+                <div id="regime-kospi-ma-sub" class="tabular-nums mt-0.5 text-[10px] text-slate-400">20일선 - · 120일선 -</div>
+              </div>
+
+              <div class="rounded-lg border border-slate-800/90 bg-slate-950/85 px-2.5 py-2">
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>삼성전자 추세</span>
+                  <span id="regime-sam-ma-badge" class="font-bold text-sky-300">-</span>
+                </div>
+                <div id="regime-sam-big" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
+                <div id="regime-sam-ma-sub" class="tabular-nums mt-0.5 text-[10px] text-slate-400">20일선 - · 120일선 -</div>
+              </div>
+
+              <div class="rounded-lg border border-slate-800/90 bg-slate-950/85 px-2.5 py-2">
+                <div class="flex items-center justify-between text-[10px] text-slate-400">
+                  <span>삼성 vs 지수 강도</span>
+                  <span id="regime-period-text" class="text-slate-400">당일/20일</span>
+                </div>
+                <div id="regime-gap-text" class="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-300">-</div>
+                <div id="regime-rs20-sub" class="tabular-nums mt-0.5 text-[10px] text-slate-400">20일 누적 격차 -</div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Multi-Horizon Simultaneous Check (Today / 5D / 20D / 60D) + Quick Scenario Finder -->
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" id="regime-multi-horizons">
-          <!-- Populated dynamically by JS -->
-        </div>
-
-        <!-- Quick Scenario Jump Bar (Finds actual dates in current dataset matching each regime!) -->
-        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2 text-[11px]">
-          <span class="font-medium text-slate-400">데이터 내 시황별 날짜 바로찾기:</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-find-regime="LATEST" class="btn-find-regime rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-semibold text-slate-200 hover:border-rose-500/50 hover:text-white">최신 기준일</button>
-            <button type="button" data-find-regime="SUITABLE_BEST" class="btn-find-regime rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 font-semibold text-emerald-300 hover:bg-emerald-500/20">코스피↓·삼성↑ (매매적합) 날 보기</button>
-            <button type="button" data-find-regime="UNSUITABLE" class="btn-find-regime rounded border border-red-500/40 bg-red-500/10 px-2 py-0.5 font-semibold text-red-300 hover:bg-red-500/20">코스피↓·삼성↓↓ (매매부적합) 날 보기</button>
-            <button type="button" data-find-regime="SUITABLE_BULL" class="btn-find-regime rounded border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 font-semibold text-sky-300 hover:bg-sky-500/20">코스피↑·삼성↑↑ (상승주도) 날 보기</button>
-          </div>
-        </div>
-
-        <!-- Samsung Electronics vs KOSPI 0%-Base Comparison Chart -->
-        <div id="regime-chart-wrapper" class="rounded-lg border border-slate-800/80 bg-slate-950/70 p-3">
-          <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+        <!-- Collapsible Kiwoom-Style Moving Average Trend Charts (Samsung + KOSPI) -->
+        <div id="regime-chart-wrapper" class="hidden rounded-lg border border-slate-800/80 bg-slate-950/80 p-3">
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="font-semibold text-slate-200">삼성전자 vs 코스피 누적 수익률 &amp; 시황 마커</span>
-              <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-sky-400"></span>삼성전자</span>
-              <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-green-500"></span>코스피↑</span>
-              <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-red-500"></span>코스피↓</span>
-              <span class="flex items-center gap-1 text-emerald-300"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>역행상승(적합)</span>
-              <span class="flex items-center gap-1 text-red-300"><span class="h-2 w-2 rounded-full bg-red-500"></span>추가하락(부적합)</span>
+              <span class="font-bold text-white">영웅문 스타일 이동평균선 추세 확인</span>
+              <span class="flex items-center gap-1 text-sky-300"><span class="h-2 w-2 rounded-full bg-sky-400"></span>종가</span>
+              <span class="flex items-center gap-1 text-red-400"><span class="h-0.5 w-3.5 bg-red-500"></span>20일선(단기추세)</span>
+              <span class="flex items-center gap-1 text-teal-300"><span class="h-0.5 w-3.5 bg-teal-400"></span>60일선(수급선)</span>
+              <span class="flex items-center gap-1 text-slate-300"><span class="h-0.5 w-3.5 bg-slate-400"></span>120일선(장기추세)</span>
             </div>
-            <span id="regime-chart-range" class="tabular-nums text-slate-400">-</span>
+            <div class="flex items-center gap-1 rounded border border-slate-800 bg-slate-900 p-0.5 text-[11px]" id="regime-period-group">
+              <button type="button" data-rperiod="60" class="rperiod-btn rounded px-2 py-0.5 font-medium text-slate-400 hover:text-white">60일</button>
+              <button type="button" data-rperiod="120" class="rperiod-btn rounded bg-rose-600 px-2 py-0.5 font-semibold text-white">120일</button>
+              <button type="button" data-rperiod="240" class="rperiod-btn rounded px-2 py-0.5 font-medium text-slate-400 hover:text-white">1년(240일)</button>
+            </div>
           </div>
 
-          <!-- Anchor Point Readout & Strength Verdict -->
-          <div class="mb-2.5 flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between rounded-md border border-slate-800 bg-slate-900/80 px-3 py-2 text-[11px] sm:text-xs">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="flex items-center gap-1.5 font-semibold text-amber-300">
-                <span class="inline-block h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>
-                <span>기준점:</span>
-                <span id="regime-anchor-date" class="tabular-nums text-white">-</span>
-              </span>
-              <span id="regime-anchor-prices" class="tabular-nums text-slate-300">-</span>
-              <span id="regime-end-prices" class="tabular-nums text-slate-400">-</span>
+          <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div class="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
+              <div class="mb-1.5 flex items-center justify-between text-xs">
+                <span class="font-bold text-white">삼성전자 (005930) 일봉 추세</span>
+                <span id="regime-sam-chart-label" class="tabular-nums text-[11px] text-slate-400">-</span>
+              </div>
+              <div class="relative h-44 w-full">
+                <canvas id="samsungRegimeChart"></canvas>
+              </div>
             </div>
-            <span id="regime-anchor-verdict" class="self-start sm:self-auto tabular-nums rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">기준점 대비 판정</span>
-          </div>
-
-          <div class="relative h-44 sm:h-52 w-full cursor-crosshair">
-            <canvas id="samsungRegimeChart"></canvas>
-          </div>
-
-          <!-- Interactive Anchor Slider -->
-          <div class="mt-2.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 border-t border-slate-800/70 pt-2.5 text-[11px]">
-            <div class="flex items-center justify-between gap-2">
-              <label for="input-regime-anchor" class="font-medium text-amber-300">기준점(●) 이동 (차트 터치·클릭 또는 슬라이더)</label>
-              <button id="btn-reset-regime-anchor" type="button" class="sm:hidden rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-medium text-slate-200">초기화</button>
+            <div class="rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
+              <div class="mb-1.5 flex items-center justify-between text-xs">
+                <span class="font-bold text-white">종합주가지수 (KOSPI) 일봉 추세</span>
+                <span id="regime-kospi-chart-label" class="tabular-nums text-[11px] text-slate-400">-</span>
+              </div>
+              <div class="relative h-44 w-full">
+                <canvas id="kospiTrendChart"></canvas>
+              </div>
             </div>
-            <input id="input-regime-anchor" type="range" min="0" max="100" step="1" value="0" class="w-full sm:flex-1 cursor-pointer" />
-            <button id="btn-reset-regime-anchor-pc" type="button" class="hidden sm:inline-block shrink-0 rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-white">시작점 초기화</button>
           </div>
         </div>
       </div>
@@ -550,16 +503,20 @@
               </div>
             </div>
 
-            <!-- Chart Toolbar -->
+            <!-- Chart Toolbar (Trend MA Mode vs RS Comparison Mode) -->
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2">
-              <div class="flex flex-wrap items-center gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center rounded-md border border-slate-700 bg-slate-900 p-0.5 text-xs" id="detail-chart-mode-group">
+                  <button type="button" data-cmode="PRICE_MA" class="cmode-btn rounded bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white transition">📈 주가·이평선 추세</button>
+                  <button type="button" data-cmode="RS_PCT" class="cmode-btn rounded px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:text-white">⚖️ 코스피 상대강도(%)</button>
+                </div>
                 <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-300">
                   <input id="check-show-buy-signals" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500" />
-                  <span>기준봉·매수타점·박스권 표기</span>
+                  <span>검색일·타점·매수존</span>
                 </label>
-                <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-300">
+                <label id="wrap-shade-down" class="hidden cursor-pointer items-center gap-1.5 text-xs text-slate-300">
                   <input id="check-shade-down" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-blue-500" />
-                  <span>코스피 하락일 음영</span>
+                  <span>지수하락일 음영</span>
                 </label>
               </div>
               <div class="flex items-center gap-1.5 text-xs">
@@ -578,13 +535,14 @@
             </div>
 
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>종목 수익률</span>
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>코스피↑</span>
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>코스피↓</span>
-                <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>2,000억 기준봉</span>
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림 매수타점</span>
-                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>직전 박스권 상단</span>
+              <div id="detail-chart-legend" class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>종가(원)</span>
+                <span class="flex items-center gap-1 text-red-400"><span class="h-0.5 w-3.5 bg-red-500"></span>20일선(단기추세)</span>
+                <span class="flex items-center gap-1 text-teal-300"><span class="h-0.5 w-3.5 bg-teal-400"></span>60일선(수급선)</span>
+                <span class="flex items-center gap-1 text-slate-300"><span class="h-0.5 w-3.5 bg-slate-400"></span>120일선(장기추세)</span>
+                <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>기준봉(검색일)</span>
+                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림타점</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>1차 매수존</span>
               </div>
               <span id="detail-period-summary" class="tabular-nums font-medium text-slate-300">-</span>
             </div>
@@ -1140,10 +1098,11 @@
       dataset: demoData,
       refDateIdx: demoData.dates.length - 1,
       period: 120,
-      regimePeriod: '1', // Default to 1-day (당일) so today's KOSPI vs Samsung suitability is immediately crystal-clear, alongside 5d/20d/60d cards!
+      regimePeriod: '120',
       regimeAnchorOffset: 0,
-      manualRegime: null, // { kRet, samRet } when manually overridden
-      showRegimeChart: true,
+      manualRegime: null,
+      showRegimeChart: false,
+      detailChartMode: 'PRICE_MA', // 'PRICE_MA' (주가+20/60/120이평선 추세) | 'RS_PCT' (코스피 상대강도 %)
       breakoutMode: 'RECENT80',
       boxWindow: 40,
       minValue: 1500,
@@ -1171,6 +1130,17 @@
 
     let chartInstance = null;
     let samsungChartInstance = null;
+    let kospiChartInstance = null;
+
+    function calcSimpleMA(numArr, endIdx, windowSize) {
+      if (!Array.isArray(numArr) || endIdx < 0) return null;
+      const start = Math.max(0, endIdx - windowSize + 1);
+      const count = endIdx - start + 1;
+      if (count < Math.min(5, windowSize)) return null;
+      let sum = 0;
+      for (let i = start; i <= endIdx; i++) sum += Number(numArr[i] || 0);
+      return sum / count;
+    }
 
     // =========================================================================
     // 3. MARKET REGIME ENGINE (5-CASE SUITABILITY MATRIX + MULTI-HORIZON)
@@ -1271,91 +1241,129 @@
     function evaluateMarketRegime() {
       const { dates, kospi, samsung, isSnapshot } = state.dataset;
       const endIdx = Math.min(state.refDateIdx, dates.length - 1);
-      const rawTarget = state.regimePeriod === 'SYNC' ? state.period : Number(state.regimePeriod);
-      const chartWindowDays = Math.max(20, rawTarget); // Keep chart visual window at least 20 days even when inspecting 1-day suitability!
+      const chartWindowDays = Math.max(40, Number(state.regimePeriod) || 120);
       const chartLookback = Math.min(chartWindowDays, endIdx);
       const chartStartIdx = Math.max(0, endIdx - chartLookback);
 
       const hasSamsungData = state.dataset.hasSamsung !== false && Array.isArray(samsung) && samsung.length > endIdx;
+      const kClose = kospi[endIdx] || 0;
       const samPrice = hasSamsungData ? samsung[endIdx] : 0;
 
-      // Active evaluation horizon (respects manual override OR moved chart anchor OR selected period)
-      let kRet = 0;
-      let samRet = 0;
-      let periodLabel = rawTarget === 1 ? '당일(1일)' : rawTarget === 480 ? '2년(480일)' : `${rawTarget}일`;
+      // 1-day return & 20-day return
+      const hm1 = computeHorizonMetrics(1, endIdx);
+      const hm20 = computeHorizonMetrics(20, endIdx);
+      const kDayRet = state.manualRegime ? state.manualRegime.kRet : hm1.kRet;
+      const samDayRet = state.manualRegime ? state.manualRegime.samRet : (hasSamsungData ? hm1.samRet : hm1.kRet);
+      const dayGap = samDayRet - kDayRet;
+      const rs20Gap = hasSamsungData ? hm20.gap : 0;
 
-      if (state.manualRegime) {
-        kRet = state.manualRegime.kRet;
-        samRet = state.manualRegime.samRet;
-        periodLabel = '수동보정';
-      } else if (state.regimeAnchorOffset > 0 && !isSnapshot) {
-        const anchorIdx = Math.min(endIdx, chartStartIdx + state.regimeAnchorOffset);
-        kRet = ((kospi[endIdx] - kospi[anchorIdx]) / (kospi[anchorIdx] || 1)) * 100;
-        samRet = hasSamsungData ? ((samsung[endIdx] - samsung[anchorIdx]) / (samsung[anchorIdx] || 1)) * 100 : kRet;
-        periodLabel = `기준점(${dates[anchorIdx]?.slice(5)})~현재`;
+      // Moving Averages (20, 60, 120) & 5-day MA20 slope
+      const kMA20 = calcSimpleMA(kospi, endIdx, 20) || kClose;
+      const kMA60 = calcSimpleMA(kospi, endIdx, 60) || kClose;
+      const kMA120 = calcSimpleMA(kospi, endIdx, 120) || kClose;
+      const kMA20Prev = calcSimpleMA(kospi, Math.max(0, endIdx - 5), 20) || kMA20;
+      const kSlopeUp = kMA20 >= kMA20Prev * 0.998;
+      const kAbove20 = kClose >= kMA20;
+      const kAbove120 = kClose >= kMA120;
+
+      const sMA20 = hasSamsungData ? (calcSimpleMA(samsung, endIdx, 20) || samPrice) : kMA20;
+      const sMA60 = hasSamsungData ? (calcSimpleMA(samsung, endIdx, 60) || samPrice) : kMA60;
+      const sMA120 = hasSamsungData ? (calcSimpleMA(samsung, endIdx, 120) || samPrice) : kMA120;
+      const sMA20Prev = hasSamsungData ? (calcSimpleMA(samsung, Math.max(0, endIdx - 5), 20) || sMA20) : kMA20Prev;
+      const sSlopeUp = sMA20 >= sMA20Prev * 0.998;
+      const sAbove20 = samPrice >= sMA20;
+      const sAbove120 = samPrice >= sMA120;
+
+      let suitability;
+      if (!hasSamsungData && !state.manualRegime) {
+        suitability = {
+          code: 'NO_SAMSUNG',
+          verdictTag: '삼성전자 미포함',
+          shortLabel: '005930 미포함',
+          label: '업로드 데이터에 삼성전자(005930) 시세가 없습니다',
+          hint: '상단 [수동보정] 버튼으로 당일 등락률을 입력하면 시황 판정이 즉시 표시됩니다.',
+          pillCls: 'border-slate-600 bg-slate-800 text-slate-300',
+          bannerCls: 'border-slate-700 bg-slate-900/80',
+          iconCls: 'bg-slate-600 text-white',
+          dotCls: 'bg-slate-400',
+          isSuitable: true
+        };
+      } else if (isSnapshot || state.manualRegime || endIdx < 10) {
+        // 1-day snapshot or manual override: evaluate direct daily suitability
+        suitability = classifyTradeSuitability(samDayRet, kDayRet);
       } else {
-        const hm = computeHorizonMetrics(rawTarget, endIdx);
-        kRet = hm.kRet;
-        samRet = hasSamsungData ? hm.samRet : hm.kRet;
-      }
+        // UNIFIED TREND (20/60/120 MA) + DAILY FLOW ENGINE (Zero contradiction!)
+        const isMidUptrendPullback = (!kAbove20 || kDayRet < 0) && (kClose >= kMA60 || sAbove20) && (samDayRet > kDayRet || samDayRet >= 0);
 
-      const gap = samRet - kRet;
-
-      // Win days over chart window
-      let winDays = 0;
-      const totalCompareDays = Math.max(1, chartLookback);
-      if (hasSamsungData && !isSnapshot) {
-        for (let i = chartStartIdx + 1; i <= endIdx; i++) {
-          const kDay = (kospi[i] - kospi[i - 1]) / (kospi[i - 1] || 1);
-          const sDay = (samsung[i] - samsung[i - 1]) / (samsung[i - 1] || 1);
-          if (sDay > kDay) winDays++;
-        }
-      }
-      const winPct = isSnapshot ? (gap >= 0 ? 100 : 0) : (winDays / totalCompareDays) * 100;
-
-      // Multi-horizon summaries (1d, 5d, 20d, 60d)
-      const horizons = [
-        { key: '1', title: '기준일 당일 (1일)', days: 1 },
-        { key: '5', title: '단기 주간 (5일)', days: 5 },
-        { key: '20', title: '단기 시황 (20일)', days: 20 },
-        { key: '60', title: '중기 추세 (60일)', days: 60 }
-      ].map((h) => {
-        if (state.manualRegime && h.key === '1') {
-          const suit = classifyTradeSuitability(state.manualRegime.samRet, state.manualRegime.kRet);
-          return { ...h, kRet: state.manualRegime.kRet, samRet: state.manualRegime.samRet, suit, available: true };
-        }
-        if (isSnapshot && h.days > 1) {
-          return { ...h, kRet: 0, samRet: 0, suit: null, available: false };
-        }
-        const m = computeHorizonMetrics(h.days, endIdx);
-        const suit = (hasSamsungData || state.manualRegime) ? classifyTradeSuitability(m.samRet, m.kRet) : null;
-        return { ...h, kRet: m.kRet, samRet: m.samRet, suit, available: endIdx >= 1 || isSnapshot };
-      });
-
-      const suitability = (hasSamsungData || state.manualRegime)
-        ? classifyTradeSuitability(samRet, kRet)
-        : {
-            code: 'NO_SAMSUNG',
-            verdictTag: '삼성전자 미포함',
-            shortLabel: '005930 미포함',
-            label: '업로드 데이터에 삼성전자(005930) 시세가 없습니다',
-            hint: '상단 [시황 직접보정] 버튼을 눌러 오늘의 코스피·삼성전자 등락률을 입력하거나 삼성전자 CSV를 병합하면 매매 적합/부적합이 즉시 표시됩니다.',
-            pillCls: 'border-slate-600 bg-slate-800 text-slate-300',
-            bannerCls: 'border-slate-700 bg-slate-900/80',
-            iconCls: 'bg-slate-600 text-white',
-            dotCls: 'bg-slate-400',
+        if (kAbove20 && sAbove20 && !(kDayRet < -0.8 && samDayRet <= kDayRet)) {
+          const isReverseBest = kDayRet < 0 && samDayRet > 0;
+          suitability = {
+            code: isReverseBest ? 'SUITABLE_BEST' : 'SUITABLE_BULL',
+            verdictTag: isReverseBest ? '🟢 상승추세 · 역행강세' : '🟢 상승추세 · 매매적합',
+            shortLabel: '상승추세 · 매매적합',
+            label: isReverseBest
+              ? `20일선 위 상승추세 + 오늘 코스피 조정(${fmtPct(kDayRet)}) 속 삼성 상승(${fmtPct(samDayRet)})`
+              : `코스피·삼성전자 모두 20일 추세선 위 순항 (오늘 지수 ${fmtPct(kDayRet)} · 삼성 ${fmtPct(samDayRet)})`,
+            hint: '큰 추세가 20일선 위에서 살아있고 대장주 수급도 양호합니다. 포착된 주도주의 직전 박스권 상단 눌림목 및 초입 돌파를 적극 공략하세요.',
+            pillCls: 'border-emerald-400/70 bg-emerald-500/25 text-emerald-200',
+            bannerCls: 'border-emerald-500/45 bg-emerald-950/30',
+            iconCls: 'bg-emerald-400 text-slate-950',
+            dotCls: 'bg-emerald-400',
             isSuitable: true
           };
+        } else if (isMidUptrendPullback) {
+          suitability = {
+            code: 'SUITABLE_DEFENSE',
+            verdictTag: '🔵 상승추세 속 눌림',
+            shortLabel: '상승중 눌림 · 매수찬스',
+            label: `중기 추세(60일선) 지지 중 일시 조정 · 삼성 방어(지수 ${fmtPct(kDayRet)} / 삼성 ${fmtPct(samDayRet)})`,
+            hint: '큰 상승 추세 안에서의 건전한 숨고르기 구간입니다. 추격 매수 대신 1차 매수존(직전 박스권 상단)에 내려온 종목을 분할 공략하기 좋습니다.',
+            pillCls: 'border-sky-400/60 bg-sky-500/20 text-sky-200',
+            bannerCls: 'border-sky-500/45 bg-sky-950/30',
+            iconCls: 'bg-sky-400 text-slate-950',
+            dotCls: 'bg-sky-400',
+            isSuitable: true
+          };
+        } else if (!kAbove20 && !sAbove20 && (samDayRet > 0.2 || kDayRet > 0.5)) {
+          // EXACT MATCH for 2026-11-27: Downtrend below 20MA/120MA, with a sharp technical rebound today!
+          const isReverseBounce = kDayRet < 0 && samDayRet > 0;
+          suitability = {
+            code: 'CAUTION',
+            verdictTag: '🟡 하락추세 속 반등',
+            shortLabel: '하락추세 속 반등 (주의)',
+            label: isReverseBounce
+              ? `20·120일선 아래 하락추세 속 삼성전자 역행 반등 (지수 ${fmtPct(kDayRet)} · 삼성 ${fmtPct(samDayRet)})`
+              : `큰 추세는 20·120일선 아래 하락장 · 오늘은 기술적 반등 (지수 ${fmtPct(kDayRet)} · 삼성 ${fmtPct(samDayRet)})`,
+            hint: '아직 20일 이동평균선을 회복하기 전인 하락 추세 내 반등 구간입니다. 정석 강세장이 아니므로 급등 추격 매수를 피하고, 개별 종목 중 20일선이 살아있는 정배열 눌림목만 소액 선별하세요.',
+            pillCls: 'border-amber-400/65 bg-amber-500/20 text-amber-200',
+            bannerCls: 'border-amber-500/50 bg-amber-950/30',
+            iconCls: 'bg-amber-400 text-slate-950',
+            dotCls: 'bg-amber-400',
+            isSuitable: true
+          };
+        } else {
+          suitability = {
+            code: 'UNSUITABLE',
+            verdictTag: '🔴 하락추세 · 부적합',
+            shortLabel: '하락추세 · 매매부적합',
+            label: `20일선 아래 하락추세 진행 중 (오늘 지수 ${fmtPct(kDayRet)} · 삼성 ${fmtPct(samDayRet)})`,
+            hint: '지수와 삼성전자가 20일 추세선 아래에서 약세(또는 대장주 추가 하락)를 이어가고 있습니다. 신규 매수를 보류하고 현금을 지키며 20일선 회복을 먼저 확인하세요.',
+            pillCls: 'border-red-400/70 bg-red-500/25 text-red-200',
+            bannerCls: 'border-red-500/60 bg-red-950/40',
+            iconCls: 'bg-red-500 text-white',
+            dotCls: 'bg-red-500',
+            isSuitable: false
+          };
+        }
+      }
 
-      // Coherent Strength Score aligned with suitability
-      let baseScore = 50 + Math.max(-30, Math.min(30, gap * 4.5)) + Math.max(-15, Math.min(15, (winPct - 50) * 0.6));
-      if (suitability.code === 'UNSUITABLE') baseScore = Math.min(35, baseScore);
-      if (suitability.code === 'SUITABLE_BEST') baseScore = Math.max(72, baseScore);
-      const strengthPct = Math.round(Math.max(5, Math.min(99, baseScore)));
+      function sDayRet_safe(v) { return Number(v || 0); }
 
       return {
-        kRet, samRet, gap, winDays, totalCompareDays, winPct,
-        strengthPct, suitability, horizons, hasSamsungData, samPrice, periodLabel,
+        kClose, samPrice, kDayRet, samDayRet, dayGap, rs20Gap,
+        kMA20, kMA60, kMA120, kSlopeUp, kAbove20, kAbove120,
+        sMA20, sMA60, sMA120, sSlopeUp, sAbove20, sAbove120,
+        suitability, hasSamsungData,
         startIdx: chartStartIdx, endIdx, lookback: chartLookback, refDate: dates[endIdx]
       };
     }
@@ -1526,6 +1534,28 @@
         const refMidPrice = Math.round((refBar.open + refBar.close) / 2);
         const refStopPrice = refBar.open;
         const boxGapPct = priorBoxHigh > 0 ? ((last.close - priorBoxHigh) / priorBoxHigh) * 100 : 0;
+
+        // Stock Moving Averages (20, 60, 120) & Trend Alignment Status
+        const closeArr = aligned.map((b) => b.close);
+        const stMA20 = calcSimpleMA(closeArr, endIdx, 20) || last.close;
+        const stMA60 = calcSimpleMA(closeArr, endIdx, 60) || last.close;
+        const stMA120 = calcSimpleMA(closeArr, endIdx, 120) || last.close;
+        const stMA20Prev = calcSimpleMA(closeArr, Math.max(0, endIdx - 5), 20) || stMA20;
+        const stSlopeUp = stMA20 >= stMA20Prev * 0.998;
+
+        let trendLabel = '↘ 20일선 아래';
+        let trendCls = 'border-slate-700 bg-slate-800/80 text-slate-400';
+        if (!isSnapshot) {
+          if (last.close >= stMA20 && stMA20 >= stMA60 && stSlopeUp) {
+            trendLabel = '📈 정배열·20일선↑';
+            trendCls = 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+          } else if (last.close >= stMA20) {
+            trendLabel = '↗ 20일선 위 지지';
+            trendCls = 'border-sky-500/40 bg-sky-500/15 text-sky-300';
+          }
+        } else {
+          trendLabel = '스냅샷';
+        }
 
         // 52-week (240d) low distance
         const y1Start = Math.max(firstMasterIdx, endIdx - 240);
@@ -1706,6 +1736,11 @@
           effectiveMinValue,
           revenueEok: revEok,
           revenueYear: stock.revenueYear || null,
+          ma20: stMA20,
+          ma60: stMA60,
+          ma120: stMA120,
+          trendLabel,
+          trendCls,
           matched,
           reasons
         };
@@ -1765,92 +1800,60 @@
       const reg = evaluateMarketRegime();
       const suit = reg.suitability;
 
-      document.getElementById('regime-dot').className = `dot-pulse h-3 w-3 rounded-full ${suit.dotCls}`;
+      document.getElementById('regime-dot').className = `dot-pulse h-2.5 w-2.5 rounded-full ${suit.dotCls}`;
       const suitEl = document.getElementById('regime-trade-suitability');
       suitEl.textContent = suit.shortLabel;
-      suitEl.className = `rounded-full border px-3 py-0.5 text-xs font-extrabold ${suit.pillCls}`;
+      suitEl.className = `rounded-full border px-2.5 py-0.5 text-xs font-extrabold ${suit.pillCls}`;
 
-      const scorePill = document.getElementById('regime-score-pill');
-      scorePill.textContent = `시황 강도 ${reg.strengthPct}%`;
-      scorePill.className = suit.code === 'UNSUITABLE'
-        ? 'tabular-nums rounded-md border border-red-500/40 bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-red-300'
-        : suit.code === 'CAUTION'
-        ? 'tabular-nums rounded-md border border-amber-500/40 bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-amber-300'
-        : 'tabular-nums rounded-md border border-emerald-500/35 bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-emerald-300';
-
-      // Prominent Verdict Banner
       const vBanner = document.getElementById('regime-verdict-banner');
-      vBanner.className = `rounded-xl border p-3 sm:p-3.5 transition-all ${suit.bannerCls}`;
+      vBanner.className = `rounded-xl border p-3 transition-all ${suit.bannerCls}`;
       const vIcon = document.getElementById('regime-verdict-icon');
       vIcon.textContent = suit.verdictTag;
       vIcon.className = `inline-flex h-6 items-center rounded-md px-2 text-xs font-extrabold ${suit.iconCls}`;
 
       document.getElementById('regime-badge').textContent = suit.label;
       document.getElementById('regime-action-hint').textContent = suit.hint;
-      document.getElementById('regime-period-text').textContent = reg.periodLabel;
+
+      // 1) KOSPI Trend Summary Chip
+      const kMaBadge = document.getElementById('regime-kospi-ma-badge');
+      kMaBadge.textContent = reg.kAbove20 ? (reg.kSlopeUp ? '20일선 위 ↗' : '20일선 위') : '20일선 아래 ↘';
+      kMaBadge.className = `font-bold ${reg.kAbove20 ? 'text-emerald-300' : 'text-sky-400'}`;
 
       const kBig = document.getElementById('regime-kospi-big');
-      kBig.textContent = fmtPct(reg.kRet);
-      kBig.className = `tabular-nums text-sm sm:text-base font-extrabold ${reg.kRet >= 0 ? 'text-rose-400' : 'text-sky-400'}`;
+      kBig.textContent = `${Number(reg.kClose).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} (${fmtPct(reg.kDayRet)})`;
+      kBig.className = `tabular-nums mt-0.5 text-sm font-extrabold ${reg.kDayRet >= 0 ? 'text-rose-400' : 'text-sky-400'}`;
+
+      document.getElementById('regime-kospi-ma-sub').textContent =
+        `20일 ${Number(reg.kMA20).toFixed(0)} · 120일 ${Number(reg.kMA120).toFixed(0)}`;
+
+      // 2) Samsung Electronics Trend Summary Chip
+      const sMaBadge = document.getElementById('regime-sam-ma-badge');
+      sMaBadge.textContent = reg.hasSamsungData
+        ? (reg.sAbove20 ? (reg.sSlopeUp ? '20일선 위 ↗' : '20일선 위') : '20일선 아래 ↘')
+        : '데이터 없음';
+      sMaBadge.className = `font-bold ${reg.sAbove20 ? 'text-emerald-300' : 'text-sky-400'}`;
 
       const sBig = document.getElementById('regime-sam-big');
-      sBig.textContent = fmtPct(reg.samRet);
-      sBig.className = `tabular-nums text-sm sm:text-base font-extrabold ${reg.samRet >= 0 ? 'text-rose-400' : 'text-sky-400'}`;
+      sBig.textContent = reg.hasSamsungData
+        ? `${fmtNum(reg.samPrice)}원 (${fmtPct(reg.samDayRet)})`
+        : '-';
+      sBig.className = `tabular-nums mt-0.5 text-sm font-extrabold ${reg.samDayRet >= 0 ? 'text-rose-400' : 'text-sky-400'}`;
 
+      document.getElementById('regime-sam-ma-sub').textContent = reg.hasSamsungData
+        ? `20일 ${fmtNum(Math.round(reg.sMA20))}원 · 120일 ${fmtNum(Math.round(reg.sMA120))}원`
+        : '삼성전자 미포함';
+
+      // 3) Samsung vs KOSPI Relative Strength Summary Chip
+      document.getElementById('regime-period-text').textContent = state.manualRegime ? '수동보정' : '당일 / 20일';
       const gapEl = document.getElementById('regime-gap-text');
-      gapEl.textContent = `${reg.gap >= 0 ? '+' : ''}${reg.gap.toFixed(1)}%p`;
-      gapEl.className = `tabular-nums text-sm sm:text-base font-extrabold ${reg.gap >= 0 ? 'text-emerald-300' : 'text-red-300'}`;
+      gapEl.textContent = `당일 ${reg.dayGap >= 0 ? '+' : ''}${reg.dayGap.toFixed(1)}%p ${reg.dayGap >= 0 ? '우위' : '열위'}`;
+      gapEl.className = `tabular-nums mt-0.5 text-sm font-extrabold ${reg.dayGap >= 0 ? 'text-emerald-300' : 'text-amber-300'}`;
 
-      // Highlight active state in 5-card matrix
-      document.querySelectorAll('.regime-mcard').forEach((card) => {
-        const active = card.getAttribute('data-mcode') === suit.code;
-        if (active) {
-          card.className = `regime-mcard ${card.getAttribute('data-mcode') === 'UNSUITABLE' ? 'col-span-2 sm:col-span-1 border-red-400 bg-red-500/20 ring-1 ring-red-400' : 'border-emerald-400 bg-emerald-500/20 ring-1 ring-emerald-400'} rounded-lg border px-2.5 py-1.5 transition`;
-        } else {
-          card.className = `regime-mcard ${card.getAttribute('data-mcode') === 'UNSUITABLE' ? 'col-span-2 sm:col-span-1' : ''} rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 opacity-65 transition`;
-        }
-      });
+      const rs20El = document.getElementById('regime-rs20-sub');
+      rs20El.textContent = `20일 누적 격차: ${reg.rs20Gap >= 0 ? '+' : ''}${reg.rs20Gap.toFixed(1)}%p`;
+      rs20El.className = `tabular-nums mt-0.5 text-[10px] ${reg.rs20Gap >= 0 ? 'text-emerald-300/90' : 'text-rose-300/90'}`;
 
-      // Unsuitable top alert toggle
       document.getElementById('unsuitable-warning-banner').classList.toggle('hidden', suit.code !== 'UNSUITABLE');
-
-      // Multi-Horizon Cards (1D / 5D / 20D / 60D)
-      const mhContainer = document.getElementById('regime-multi-horizons');
-      mhContainer.innerHTML = reg.horizons.map((h) => {
-        const isSelected = state.regimePeriod === h.key && state.regimeAnchorOffset === 0 && !state.manualRegime;
-        const borderCls = isSelected ? 'border-rose-500/70 bg-slate-900' : 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700';
-        if (!h.available || !h.suit) {
-          return `
-            <div class="rounded-lg border border-slate-800/60 bg-slate-950/40 px-3 py-2 text-xs opacity-60">
-              <div class="text-[10px] text-slate-500">${h.title}</div>
-              <div class="mt-1 font-semibold text-slate-500">다중일 데이터 필요</div>
-            </div>
-          `;
-        }
-        return `
-          <button type="button" data-hkey="${h.key}" class="horizon-card rounded-lg border px-3 py-2 text-left transition ${borderCls}">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-medium text-slate-400">${h.title}</span>
-              <span class="rounded-full border px-1.5 py-0.2 text-[10px] font-bold ${h.suit.pillCls}">${h.suit.shortLabel}</span>
-            </div>
-            <div class="mt-1 flex items-center justify-between text-[11px] tabular-nums">
-              <span class="text-slate-300">코스피 <strong class="${h.kRet >= 0 ? 'text-rose-400' : 'text-sky-400'}">${fmtPct(h.kRet)}</strong></span>
-              <span class="text-slate-300">삼성 <strong class="${h.samRet >= 0 ? 'text-rose-400' : 'text-sky-400'}">${fmtPct(h.samRet)}</strong></span>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      mhContainer.querySelectorAll('.horizon-card').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.manualRegime = null;
-          state.regimePeriod = btn.getAttribute('data-hkey');
-          state.regimeAnchorOffset = 0;
-          syncRegimePeriodButtons();
-          renderMarketRegime();
-          renderApp();
-        });
-      });
 
       renderSamsungRegimeChart(reg);
       return reg;
@@ -1858,10 +1861,116 @@
 
     function syncRegimePeriodButtons() {
       document.querySelectorAll('.rperiod-btn').forEach((b) => {
-        const active = b.getAttribute('data-rperiod') === state.regimePeriod;
+        const active = b.getAttribute('data-rperiod') === String(state.regimePeriod);
         b.className = active
-          ? 'rperiod-btn shrink-0 rounded px-2 py-1 font-semibold bg-rose-600 text-white transition'
-          : 'rperiod-btn shrink-0 rounded px-2 py-1 font-medium text-slate-400 transition hover:text-white';
+          ? 'rperiod-btn rounded bg-rose-600 px-2 py-0.5 font-semibold text-white transition'
+          : 'rperiod-btn rounded px-2 py-0.5 font-medium text-slate-400 transition hover:text-white';
+      });
+    }
+
+    function renderSingleTrendMAChart(canvasId, seriesArr, dates, startIdx, endIdx, unitSuffix, isDecimal) {
+      const labels = [];
+      const fullDates = [];
+      const closeData = [];
+      const ma20Data = [];
+      const ma60Data = [];
+      const ma120Data = [];
+
+      for (let i = startIdx; i <= endIdx; i++) {
+        fullDates.push(dates[i]);
+        labels.push((endIdx - startIdx) > 160 ? dates[i].slice(2) : dates[i].slice(5));
+        closeData.push(seriesArr[i]);
+        const m20 = calcSimpleMA(seriesArr, i, 20);
+        const m60 = calcSimpleMA(seriesArr, i, 60);
+        const m120 = calcSimpleMA(seriesArr, i, 120);
+        ma20Data.push(m20 !== null ? Number(m20.toFixed(isDecimal ? 2 : 0)) : null);
+        ma60Data.push(m60 !== null ? Number(m60.toFixed(isDecimal ? 2 : 0)) : null);
+        ma120Data.push(m120 !== null ? Number(m120.toFixed(isDecimal ? 2 : 0)) : null);
+      }
+
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      return new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '종가',
+              data: closeData,
+              borderColor: '#38bdf8',
+              borderWidth: 2.2,
+              tension: 0.12,
+              pointRadius: closeData.map((_, idx) => (idx === closeData.length - 1 ? 4 : 0)),
+              pointBackgroundColor: '#38bdf8',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 1.5
+            },
+            {
+              label: '20일선(단기추세)',
+              data: ma20Data,
+              borderColor: '#ef4444',
+              borderWidth: 2.0,
+              tension: 0.15,
+              pointRadius: 0
+            },
+            {
+              label: '60일선(수급선)',
+              data: ma60Data,
+              borderColor: '#14b8a6',
+              borderWidth: 1.5,
+              tension: 0.15,
+              pointRadius: 0
+            },
+            {
+              label: '120일선(장기추세)',
+              data: ma120Data,
+              borderColor: '#94a3b8',
+              borderWidth: 1.5,
+              borderDash: [4, 3],
+              tension: 0.15,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.96)',
+              borderColor: '#334155',
+              borderWidth: 1,
+              padding: 8,
+              callbacks: {
+                title: (items) => fullDates[items[0]?.dataIndex ?? 0] || '',
+                label: (item) => {
+                  if (item.parsed.y === null) return null;
+                  const valTxt = isDecimal
+                    ? Number(item.parsed.y).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                    : fmtNum(Math.round(item.parsed.y));
+                  return `${item.dataset.label}: ${valTxt}${unitSuffix}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.2)' },
+              ticks: { color: '#94a3b8', maxTicksLimit: 6, font: { size: 10 } }
+            },
+            y: {
+              grid: { color: 'rgba(51, 65, 85, 0.2)' },
+              ticks: {
+                color: '#94a3b8',
+                maxTicksLimit: 5,
+                font: { size: 10 },
+                callback: (v) => (isDecimal ? Number(v).toFixed(0) : fmtNum(v))
+              }
+            }
+          }
+        }
       });
     }
 
@@ -1873,251 +1982,17 @@
 
       const { dates, kospi, samsung } = state.dataset;
       const samSeries = Array.isArray(samsung) && samsung.length > reg.endIdx ? samsung : kospi;
-      const maxOffset = Math.max(0, reg.lookback - 1);
-      if (state.regimeAnchorOffset > maxOffset) state.regimeAnchorOffset = maxOffset;
-      if (state.regimeAnchorOffset < 0) state.regimeAnchorOffset = 0;
 
-      const slider = document.getElementById('input-regime-anchor');
-      slider.max = String(maxOffset);
-      slider.value = String(state.regimeAnchorOffset);
-
-      const anchorGlobalIdx = reg.startIdx + state.regimeAnchorOffset;
-      const sBase = samSeries[anchorGlobalIdx] || 1;
-      const kBase = kospi[anchorGlobalIdx] || 1;
-
-      const labels = [];
-      const fullDates = [];
-      const samPct = [];
-      const kospiPct = [];
-      const samPrices = [];
-      const kospiVals = [];
-      const dayStates = []; // daily suitability marker ('BEST', 'UNSUITABLE', null)
-
-      for (let i = reg.startIdx; i <= reg.endIdx; i++) {
-        fullDates.push(dates[i]);
-        labels.push(reg.lookback > 180 ? dates[i].slice(2) : dates[i].slice(5));
-        samPrices.push(samSeries[i]);
-        kospiVals.push(kospi[i]);
-        samPct.push(Number((((samSeries[i] - sBase) / sBase) * 100).toFixed(2)));
-        kospiPct.push(Number((((kospi[i] - kBase) / kBase) * 100).toFixed(2)));
-
-        if (i > 0) {
-          const kd = ((kospi[i] - kospi[i - 1]) / (kospi[i - 1] || 1)) * 100;
-          const sd = ((samSeries[i] - samSeries[i - 1]) / (samSeries[i - 1] || 1)) * 100;
-          if (kd < -0.3 && sd > 0.3) dayStates.push('BEST');
-          else if (kd < -0.5 && sd < kd - 0.5) dayStates.push('UNSUITABLE');
-          else dayStates.push(null);
-        } else {
-          dayStates.push(null);
-        }
-      }
-
-      const endSamRet = samPct[samPct.length - 1] || 0;
-      const endKospiRet = kospiPct[kospiPct.length - 1] || 0;
-      const anchorGap = endSamRet - endKospiRet;
-
-      document.getElementById('regime-anchor-date').textContent = dates[anchorGlobalIdx] || '-';
-      document.getElementById('regime-anchor-prices').textContent =
-        `삼성 ${fmtNum(sBase)}원 · 코스피 ${Number(kBase).toFixed(1)}`;
-      document.getElementById('regime-end-prices').textContent =
-        `→ ${dates[reg.endIdx]?.slice(5)}: 삼성 ${fmtPct(endSamRet)} · 코스피 ${fmtPct(endKospiRet)}`;
-
-      const verdictEl = document.getElementById('regime-anchor-verdict');
-      const anchorSuit = classifyTradeSuitability(endSamRet, endKospiRet);
-      verdictEl.textContent = `기준점 대비: ${anchorSuit.shortLabel} (${anchorGap >= 0 ? '+' : ''}${anchorGap.toFixed(1)}%p)`;
-      verdictEl.className = `self-start sm:self-auto tabular-nums rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${anchorSuit.pillCls}`;
-
-      document.getElementById('regime-chart-range').textContent =
-        `${dates[reg.startIdx] || ''} ~ ${dates[reg.endIdx] || ''} (${reg.lookback}거래일)`;
-
-      const anchorIdx = state.regimeAnchorOffset;
-      const anchorOverlayPlugin = {
-        id: 'samsungAnchorOverlay',
-        beforeDatasetsDraw(chart) {
-          const { ctx, chartArea, scales } = chart;
-          if (!chartArea || !scales.x || !scales.y) return;
-          ctx.save();
-          for (let i = anchorIdx; i < samPct.length - 1; i++) {
-            const x1 = scales.x.getPixelForValue(i);
-            const x2 = scales.x.getPixelForValue(i + 1);
-            const yS1 = scales.y.getPixelForValue(samPct[i]);
-            const yS2 = scales.y.getPixelForValue(samPct[i + 1]);
-            const yK1 = scales.y.getPixelForValue(kospiPct[i]);
-            const yK2 = scales.y.getPixelForValue(kospiPct[i + 1]);
-            const isStronger = (samPct[i] + samPct[i + 1]) >= (kospiPct[i] + kospiPct[i + 1]);
-            ctx.fillStyle = isStronger ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.12)';
-            ctx.beginPath();
-            ctx.moveTo(x1, yS1);
-            ctx.lineTo(x2, yS2);
-            ctx.lineTo(x2, yK2);
-            ctx.lineTo(x1, yK1);
-            ctx.closePath();
-            ctx.fill();
-          }
-          ctx.restore();
-        },
-        afterDatasetsDraw(chart) {
-          const { ctx, chartArea, scales } = chart;
-          if (!chartArea || !scales.x || !scales.y) return;
-          const x = scales.x.getPixelForValue(anchorIdx);
-          const y0 = scales.y.getPixelForValue(0);
-          ctx.save();
-          ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(x, chartArea.top);
-          ctx.lineTo(x, chartArea.bottom);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = '#fbbf24';
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(x, y0, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          const labelTxt = `기준점 ${dates[anchorGlobalIdx].slice(5)}`;
-          ctx.font = '600 10px Inter, "Malgun Gothic", sans-serif';
-          const tw = ctx.measureText(labelTxt).width + 10;
-          const lx = Math.min(Math.max(x - tw / 2, chartArea.left + 2), chartArea.right - tw - 2);
-          const ly = chartArea.top + 4;
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
-          ctx.beginPath();
-          if (typeof ctx.roundRect === 'function') ctx.roundRect(lx, ly, tw, 16, 4);
-          else ctx.rect(lx, ly, tw, 16);
-          ctx.fill();
-          ctx.fillStyle = '#0f172a';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(labelTxt, lx + tw / 2, ly + 8.5);
-          ctx.restore();
-        }
-      };
+      document.getElementById('regime-sam-chart-label').textContent =
+        `${fmtNum(reg.samPrice)}원 · ${reg.sAbove20 ? '20일선 위' : '20일선 아래'}`;
+      document.getElementById('regime-kospi-chart-label').textContent =
+        `${Number(reg.kClose).toFixed(1)} · ${reg.kAbove20 ? '20일선 위' : '20일선 아래'}`;
 
       if (samsungChartInstance) samsungChartInstance.destroy();
-      const ctx = document.getElementById('samsungRegimeChart').getContext('2d');
-      samsungChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: '삼성전자 (%)',
-              data: samPct,
-              borderColor: '#38bdf8',
-              borderWidth: 2.2,
-              tension: 0.15,
-              fill: false,
-              pointRadius: samPct.map((_, idx) => {
-                if (idx === samPct.length - 1) return 4.5;
-                if (reg.lookback <= 120 && (dayStates[idx] === 'BEST' || dayStates[idx] === 'UNSUITABLE')) return 3.5;
-                return 0;
-              }),
-              pointHoverRadius: 5,
-              pointBackgroundColor: samPct.map((_, idx) => {
-                if (dayStates[idx] === 'BEST') return '#10b981';
-                if (dayStates[idx] === 'UNSUITABLE') return '#ef4444';
-                return '#38bdf8';
-              }),
-              pointBorderColor: '#ffffff',
-              pointBorderWidth: 1.2
-            },
-            {
-              label: 'KOSPI 지수 (%)',
-              data: kospiPct,
-              borderColor: '#22c55e',
-              segment: {
-                borderColor: (segCtx) => (segCtx.p1.parsed.y >= segCtx.p0.parsed.y ? '#22c55e' : '#ef4444')
-              },
-              borderWidth: 2.1,
-              tension: 0.12,
-              fill: false,
-              pointRadius: kospiPct.map((_, idx) => (idx === kospiPct.length - 1 ? 3.5 : 0)),
-              pointHoverRadius: 4
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          onClick(evt, elements, chart) {
-            let clickedIdx = null;
-            if (elements && elements.length > 0) {
-              clickedIdx = elements[0].index;
-            } else if (chart.scales && chart.scales.x) {
-              const rect = chart.canvas.getBoundingClientRect();
-              const clientX = evt.native?.touches?.[0]?.clientX ?? evt.native?.clientX;
-              const xPos = clientX !== undefined ? clientX - rect.left : evt.x;
-              clickedIdx = Math.round(chart.scales.x.getValueForPixel(xPos));
-            }
-            if (clickedIdx !== null && !Number.isNaN(clickedIdx)) {
-              state.manualRegime = null;
-              state.regimeAnchorOffset = Math.max(0, Math.min(maxOffset, clickedIdx));
-              renderMarketRegime();
-            }
-          },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: 'rgba(15, 23, 42, 0.96)',
-              borderColor: '#334155',
-              borderWidth: 1,
-              padding: 9,
-              callbacks: {
-                title(items) {
-                  const idx = items[0]?.dataIndex ?? 0;
-                  return `${fullDates[idx] || ''}${idx === anchorIdx ? ' [● 기준점]' : ''}`;
-                },
-                label(ctxItem) {
-                  const idx = ctxItem.dataIndex;
-                  const val = ctxItem.parsed.y;
-                  if (ctxItem.datasetIndex === 0) {
-                    return `삼성전자: ${fmtNum(samPrices[idx])}원 (${val >= 0 ? '+' : ''}${val.toFixed(2)}%)`;
-                  }
-                  return `KOSPI: ${Number(kospiVals[idx]).toFixed(2)} (${val >= 0 ? '+' : ''}${val.toFixed(2)}%)`;
-                },
-                afterBody(items) {
-                  const idx = items[0]?.dataIndex ?? 0;
-                  const gIdx = reg.startIdx + idx;
-                  const lines = [];
-                  if (gIdx > 0) {
-                    const kd = ((kospi[gIdx] - kospi[gIdx - 1]) / (kospi[gIdx - 1] || 1)) * 100;
-                    const sd = ((samSeries[gIdx] - samSeries[gIdx - 1]) / (samSeries[gIdx - 1] || 1)) * 100;
-                    const daySuit = classifyTradeSuitability(sd, kd);
-                    lines.push(`당일 등락: 코스피 ${fmtPct(kd)} vs 삼성 ${fmtPct(sd)} → [${daySuit.shortLabel}]`);
-                  }
-                  if (items.length >= 2) {
-                    const diff = items[0].parsed.y - items[1].parsed.y;
-                    lines.push(`기준점 대비 누적격차: ${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%p`);
-                  }
-                  return lines.length ? '\n' + lines.join('\n') : '';
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { color: 'rgba(51, 65, 85, 0.22)' },
-              ticks: { color: '#94a3b8', maxTicksLimit: 7, font: { size: 10 } }
-            },
-            y: {
-              grid: {
-                color: (ctxItem) => (ctxItem.tick && ctxItem.tick.value === 0 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(51, 65, 85, 0.22)')
-              },
-              ticks: {
-                color: '#94a3b8',
-                font: { size: 10 },
-                callback: (v) => `${v > 0 ? '+' : ''}${v}%`
-              }
-            }
-          }
-        },
-        plugins: [anchorOverlayPlugin]
-      });
+      if (kospiChartInstance) kospiChartInstance.destroy();
+
+      samsungChartInstance = renderSingleTrendMAChart('samsungRegimeChart', samSeries, dates, reg.startIdx, reg.endIdx, '원', false);
+      kospiChartInstance = renderSingleTrendMAChart('kospiTrendChart', kospi, dates, reg.startIdx, reg.endIdx, '', true);
     }
 
     function getSectorBadgeCls(sectorMajor) {
@@ -2292,6 +2167,9 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
+          const trendChip = st.trendLabel && st.trendLabel !== '스냅샷'
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-semibold ${st.trendCls}">${st.trendLabel}</span>`
+            : '';
 
           const boNote = `기준봉 ${fmtNum(Math.round(st.refTradingValue))}억`;
 
@@ -2303,7 +2181,7 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}
+                    ${sectorChip}${trendChip}
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-1.5">
                     ${searchDateTag}${revBadge}${journalTag}${statusTag}
@@ -2584,9 +2462,39 @@
         return;
       }
 
+      const isPriceMode = state.detailChartMode === 'PRICE_MA';
+      document.getElementById('wrap-shade-down')?.classList.toggle('hidden', isPriceMode);
+      document.getElementById('wrap-shade-down')?.classList.toggle('flex', !isPriceMode);
+
+      const legendEl = document.getElementById('detail-chart-legend');
+      if (legendEl) {
+        legendEl.innerHTML = isPriceMode
+          ? `
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>종가(원)</span>
+            <span class="flex items-center gap-1 text-red-400"><span class="h-0.5 w-3.5 bg-red-500"></span>20일선(단기추세)</span>
+            <span class="flex items-center gap-1 text-teal-300"><span class="h-0.5 w-3.5 bg-teal-400"></span>60일선(수급선)</span>
+            <span class="flex items-center gap-1 text-slate-300"><span class="h-0.5 w-3.5 bg-slate-400"></span>120일선(장기추세)</span>
+            <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>기준봉(검색일)</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림타점</span>
+            <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>1차 매수존</span>
+          `
+          : `
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>종목 수익률(%)</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>코스피↑</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>코스피↓</span>
+            <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>기준봉(검색일)</span>
+            <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림타점</span>
+            <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>1차 매수존</span>
+          `;
+      }
+
+      const allCloses = st.aligned.map((b) => b.close);
       const labels = [];
       const fullDates = [];
-      const stockPct = [];
+      const stockSeries = [];
+      const ma20Series = [];
+      const ma60Series = [];
+      const ma120Series = [];
       const kospiPct = [];
       const isDownDay = [];
       const buySignals = [];
@@ -2595,8 +2503,12 @@
 
       const kBase = kospi[st.startIdx] || 1;
       const sBase = st.aligned[st.startIdx]?.close || 1;
-      const priorBoxTopPct = Number((((st.priorBoxHigh - sBase) / sBase) * 100).toFixed(2));
-      const refOpenPct = Number((((st.refStopPrice - sBase) / sBase) * 100).toFixed(2));
+      const priorBoxTopYVal = isPriceMode
+        ? st.priorBoxHigh
+        : Number((((st.priorBoxHigh - sBase) / sBase) * 100).toFixed(2));
+      const refOpenYVal = isPriceMode
+        ? st.refStopPrice
+        : Number((((st.refStopPrice - sBase) / sBase) * 100).toFixed(2));
 
       let activeBoSignal = null;
 
@@ -2610,8 +2522,18 @@
         const sVal = ((bar.close - sBase) / sBase) * 100;
         const kRounded = Number(kVal.toFixed(2));
         const sRounded = Number(sVal.toFixed(2));
+        const yMain = isPriceMode ? bar.close : sRounded;
+
         kospiPct.push(kRounded);
-        stockPct.push(sRounded);
+        stockSeries.push(yMain);
+        if (isPriceMode) {
+          const m20 = calcSimpleMA(allCloses, idx, 20);
+          const m60 = calcSimpleMA(allCloses, idx, 60);
+          const m120 = calcSimpleMA(allCloses, idx, 120);
+          ma20Series.push(m20 !== null ? Math.round(m20) : null);
+          ma60Series.push(m60 !== null ? Math.round(m60) : null);
+          ma120Series.push(m120 !== null ? Math.round(m120) : null);
+        }
         isDownDay.push(idx > st.startIdx && kospi[idx] < kospi[idx - 1]);
 
         const cStats = calcCandleStats(bar);
@@ -2631,7 +2553,7 @@
           cStats.upperWickPct <= state.maxUpperWick;
 
         if (isBreakout) {
-          breakoutPoints.push(sRounded);
+          breakoutPoints.push(yMain);
           pullbackEntryPoints.push(null);
           const bStart = Math.max(0, idx - state.boxWindow);
           const boxSlice = st.aligned.slice(bStart, idx).filter((b) => !b.synthetic);
@@ -2644,7 +2566,7 @@
             closePrice: bar.close,
             openPrice: bar.open,
             boxTopPrice: boxHigh,
-            bodyGain: cStats.bodyGain,
+            bodyGain: Math.max(cStats.bodyGain, bChg),
             tradingValue: bar.tradingValue,
             retFromBox,
             pullbackDate: null,
@@ -2653,18 +2575,17 @@
           buySignals.push(activeBoSignal);
         } else {
           breakoutPoints.push(null);
-          // Mark first clean pullback touch into prior box top zone within 20 trading days after breakout!
           if (
             activeBoSignal &&
             !activeBoSignal.pullbackDate &&
-            idx - activeBoSignal.globalIdx <= 20 &&
+            idx - activeBoSignal.globalIdx <= 40 &&
             bar.close >= activeBoSignal.openPrice * 0.985 &&
-            bar.low <= activeBoSignal.boxTopPrice * 1.03 &&
-            bar.close <= activeBoSignal.boxTopPrice * 1.038
+            bar.low <= activeBoSignal.boxTopPrice * 1.035 &&
+            bar.close <= activeBoSignal.boxTopPrice * 1.04
           ) {
             activeBoSignal.pullbackDate = dates[idx];
             activeBoSignal.pullbackPrice = bar.close;
-            pullbackEntryPoints.push(sRounded);
+            pullbackEntryPoints.push(yMain);
           } else {
             pullbackEntryPoints.push(null);
           }
@@ -2703,7 +2624,7 @@
       const shadePlugin = {
         id: 'kospiDownShade',
         beforeDatasetsDraw(chart) {
-          if (!state.shadeDownDays) return;
+          if (isPriceMode || !state.shadeDownDays) return;
           const { ctx: c, chartArea, scales } = chart;
           if (!chartArea || !scales.x) return;
           c.save();
@@ -2728,7 +2649,7 @@
           c.save();
 
           // 1. Prior Box Upper Buy Zone Band
-          const yBox = scales.y.getPixelForValue(priorBoxTopPct);
+          const yBox = scales.y.getPixelForValue(priorBoxTopYVal);
           if (yBox >= chartArea.top && yBox <= chartArea.bottom) {
             const boxStartChartIdx = Math.max(0, (st.refBarIdx - st.startIdx) - state.boxWindow);
             const boxStartX = scales.x.getPixelForValue(boxStartChartIdx);
@@ -2760,8 +2681,8 @@
             c.fillText(boxText, bx + bw / 2, by + 8);
           }
 
-          // 2. Breakout Open Stop-Support Line (subtle rose dashed line on recent segment)
-          const yStop = scales.y.getPixelForValue(refOpenPct);
+          // 2. Breakout Open Stop-Support Line
+          const yStop = scales.y.getPixelForValue(refOpenYVal);
           if (st.hasValidBreakout && yStop >= chartArea.top && yStop <= chartArea.bottom) {
             const refChartIdx = Math.max(0, st.refBarIdx - st.startIdx);
             const sx = scales.x.getPixelForValue(refChartIdx);
@@ -2781,10 +2702,9 @@
           c.textBaseline = 'middle';
           buySignals.forEach((sig, sIdx) => {
             const x = scales.x.getPixelForValue(sig.chartIdx);
-            const y = scales.y.getPixelForValue(stockPct[sig.chartIdx]);
+            const y = scales.y.getPixelForValue(stockSeries[sig.chartIdx]);
             const isActiveRef = sig.date === st.breakoutBarDate;
 
-            // Vertical dashed guide line on the active search date
             if (isActiveRef || sIdx === buySignals.length - 1) {
               c.save();
               c.strokeStyle = 'rgba(16, 185, 129, 0.55)';
@@ -2810,12 +2730,11 @@
             c.fillStyle = '#0f172a';
             c.fillText(text, clampedX, pillY + 8.5);
 
-            // Pullback entry date pill if present and spaced cleanly
             if (sig.pullbackDate) {
               const pbChartIdx = fullDates.indexOf(sig.pullbackDate);
               if (pbChartIdx !== -1 && Math.abs(pbChartIdx - sig.chartIdx) >= 3) {
                 const px = scales.x.getPixelForValue(pbChartIdx);
-                const py = scales.y.getPixelForValue(stockPct[pbChartIdx]);
+                const py = scales.y.getPixelForValue(stockSeries[pbChartIdx]);
                 const pbText = `타점 ${sig.pullbackDate.slice(5)}`;
                 const pbW = c.measureText(pbText).width + 8;
                 const clampedPx = Math.min(Math.max(px, chartArea.left + pbW / 2 + 2), chartArea.right - pbW / 2 - 2);
@@ -2835,38 +2754,85 @@
         }
       };
 
-      const datasets = [
-        {
-          label: `${st.name} (%)`,
-          data: stockPct,
-          borderColor: '#38bdf8',
-          borderWidth: 2.3,
-          tension: 0.16,
-          fill: false,
-          pointRadius: stockPct.map((_, idx) => (idx === stockPct.length - 1 ? 4 : 0)),
-          pointHoverRadius: 5,
-          pointBackgroundColor: '#38bdf8',
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 1.5
-        },
-        {
-          label: 'KOSPI 지수 (%)',
-          data: kospiPct,
-          borderColor: '#22c55e',
-          segment: {
-            borderColor: (segCtx) => (segCtx.p1.parsed.y >= segCtx.p0.parsed.y ? '#22c55e' : '#ef4444')
-          },
-          borderWidth: 2.0,
-          tension: 0.12,
-          fill: false,
-          pointRadius: 0,
-          pointHoverRadius: 4
-        }
-      ];
+      const datasets = isPriceMode
+        ? [
+            {
+              label: `${st.name} 종가`,
+              data: stockSeries,
+              borderColor: '#38bdf8',
+              borderWidth: 2.4,
+              tension: 0.14,
+              fill: false,
+              pointRadius: stockSeries.map((_, idx) => (idx === stockSeries.length - 1 ? 4 : 0)),
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#38bdf8',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 1.5
+            },
+            {
+              label: '20일선(단기추세)',
+              data: ma20Series,
+              borderColor: '#ef4444',
+              borderWidth: 2.0,
+              tension: 0.15,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 3
+            },
+            {
+              label: '60일선(수급선)',
+              data: ma60Series,
+              borderColor: '#14b8a6',
+              borderWidth: 1.5,
+              tension: 0.15,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 3
+            },
+            {
+              label: '120일선(장기추세)',
+              data: ma120Series,
+              borderColor: '#94a3b8',
+              borderWidth: 1.5,
+              borderDash: [4, 3],
+              tension: 0.15,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 3
+            }
+          ]
+        : [
+            {
+              label: `${st.name} (%)`,
+              data: stockSeries,
+              borderColor: '#38bdf8',
+              borderWidth: 2.3,
+              tension: 0.16,
+              fill: false,
+              pointRadius: stockSeries.map((_, idx) => (idx === stockSeries.length - 1 ? 4 : 0)),
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#38bdf8',
+              pointBorderColor: '#ffffff',
+              pointBorderWidth: 1.5
+            },
+            {
+              label: 'KOSPI 지수 (%)',
+              data: kospiPct,
+              borderColor: '#22c55e',
+              segment: {
+                borderColor: (segCtx) => (segCtx.p1.parsed.y >= segCtx.p0.parsed.y ? '#22c55e' : '#ef4444')
+              },
+              borderWidth: 2.0,
+              tension: 0.12,
+              fill: false,
+              pointRadius: 0,
+              pointHoverRadius: 4
+            }
+          ];
 
       if (state.showBuySignals) {
         datasets.push({
-          label: '2,000억 기준봉',
+          label: '기준봉(검색일)',
           data: breakoutPoints,
           showLine: false,
           pointStyle: 'triangle',
@@ -2909,21 +2875,29 @@
                   return fullDates[idx] || '';
                 },
                 label(item) {
+                  if (item.parsed.y === null) return null;
                   const idx = item.dataIndex;
                   const gIdx = st.startIdx + idx;
+                  const b = st.aligned[gIdx];
+                  if (isPriceMode) {
+                    if (item.datasetIndex === 0) {
+                      return `${st.name}: ${fmtNum(b.close)}원 · 대금 ${fmtNum(Math.round(b.tradingValue))}억`;
+                    }
+                    if (item.datasetIndex <= 3) {
+                      return `${item.dataset.label}: ${fmtNum(item.parsed.y)}원`;
+                    }
+                    if (item.dataset.label === '기준봉(검색일)') return `▲ [기준봉 검색일]`;
+                    if (item.dataset.label === '눌림 매수타점') return `● [박스권 상단 눌림 매수타점]`;
+                    return null;
+                  }
                   if (item.datasetIndex === 0) {
-                    const b = st.aligned[gIdx];
                     return `${st.name}: ${fmtNum(b.close)}원 (${item.parsed.y >= 0 ? '+' : ''}${item.parsed.y.toFixed(2)}%) · 대금 ${fmtNum(Math.round(b.tradingValue))}억`;
                   }
                   if (item.datasetIndex === 1) {
                     return `KOSPI: ${Number(kospi[gIdx]).toFixed(2)} (${item.parsed.y >= 0 ? '+' : ''}${item.parsed.y.toFixed(2)}%)`;
                   }
-                  if (item.datasetIndex === 2 && item.parsed.y !== null) {
-                    return `▲ [2,000억 기준봉 발생]`;
-                  }
-                  if (item.datasetIndex === 3 && item.parsed.y !== null) {
-                    return `● [직전 박스권 상단 눌림 매수타점!]`;
-                  }
+                  if (item.dataset.label === '기준봉(검색일)') return `▲ [기준봉 검색일]`;
+                  if (item.dataset.label === '눌림 매수타점') return `● [박스권 상단 눌림 매수타점]`;
                   return null;
                 }
               }
@@ -2936,12 +2910,12 @@
             },
             y: {
               grid: {
-                color: (ctxItem) => (ctxItem.tick && ctxItem.tick.value === 0 ? 'rgba(226, 232, 240, 0.4)' : 'rgba(51, 65, 85, 0.22)')
+                color: (ctxItem) => (!isPriceMode && ctxItem.tick && ctxItem.tick.value === 0 ? 'rgba(226, 232, 240, 0.4)' : 'rgba(51, 65, 85, 0.22)')
               },
               ticks: {
                 color: '#94a3b8',
                 font: { size: 10 },
-                callback: (v) => `${v > 0 ? '+' : ''}${v}%`
+                callback: (v) => (isPriceMode ? `${fmtNum(v)}원` : `${v > 0 ? '+' : ''}${v}%`)
               }
             }
           }
@@ -3678,10 +3652,8 @@
       state.regimeAnchorOffset = 0;
       state.manualRegime = null;
       state.selectedCode = null;
-      if (parsed.isSnapshot) {
-        state.regimePeriod = '1';
-        syncRegimePeriodButtons();
-      }
+      state.regimePeriod = parsed.isSnapshot ? '60' : '120';
+      syncRegimePeriodButtons();
       populateRefDateDropdown();
 
       const badge = document.getElementById('data-source-badge');
@@ -3889,7 +3861,7 @@
 
       document.getElementById('btn-toggle-regime-chart').addEventListener('click', (e) => {
         state.showRegimeChart = !state.showRegimeChart;
-        e.currentTarget.textContent = state.showRegimeChart ? '비교차트 접기' : '비교차트 펼치기';
+        e.currentTarget.textContent = state.showRegimeChart ? '📈 지수·삼성 추세차트 접기 ▴' : '📈 지수·삼성 추세차트 열기 ▾';
         renderMarketRegime();
       });
 
@@ -3897,27 +3869,24 @@
 
       document.querySelectorAll('.rperiod-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.manualRegime = null;
           state.regimePeriod = btn.getAttribute('data-rperiod');
-          state.regimeAnchorOffset = 0;
           syncRegimePeriodButtons();
-          renderApp();
+          renderMarketRegime();
         });
       });
 
-      document.getElementById('input-regime-anchor').addEventListener('input', (e) => {
-        state.manualRegime = null;
-        state.regimeAnchorOffset = Number(e.target.value);
-        renderMarketRegime();
+      document.querySelectorAll('.cmode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.detailChartMode = btn.getAttribute('data-cmode') || 'PRICE_MA';
+          document.querySelectorAll('.cmode-btn').forEach((b) => {
+            const active = b.getAttribute('data-cmode') === state.detailChartMode;
+            b.className = active
+              ? 'cmode-btn rounded bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white transition'
+              : 'cmode-btn rounded px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:text-white';
+          });
+          renderApp();
+        });
       });
-
-      const resetAnchorFn = () => {
-        state.regimeAnchorOffset = 0;
-        renderMarketRegime();
-        showToast('비교 기준점을 시작일로 초기화했습니다.');
-      };
-      document.getElementById('btn-reset-regime-anchor')?.addEventListener('click', resetAnchorFn);
-      document.getElementById('btn-reset-regime-anchor-pc')?.addEventListener('click', resetAnchorFn);
 
       document.getElementById('btn-add-to-journal').addEventListener('click', () => {
         const { evaluated } = evaluateStocks();
@@ -4145,7 +4114,7 @@
         const fresh = buildDemoDataset();
         state.dataset = fresh;
         state.refDateIdx = fresh.dates.length - 1;
-        state.regimePeriod = '1';
+        state.regimePeriod = '120';
         state.regimeAnchorOffset = 0;
         state.manualRegime = null;
         state.selectedCode = null;
