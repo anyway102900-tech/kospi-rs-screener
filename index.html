@@ -684,14 +684,16 @@
               <h2 class="text-sm sm:text-base font-extrabold text-white">별도 연봉 포착종목 리스트 (5년 전고점 몸통돌파 · 3년+ 침체 후 10이평선 돌파)</h2>
             </div>
             <p class="mt-1 text-xs text-slate-300">
-              기존 일봉 포착 리스트와 별개로 <strong>코스피·코스닥 보통주 전 종목</strong>의 연봉을 전수 검사합니다. <strong>최소 거래대금 제한 없음</strong> · <strong>올해 양봉 필수</strong> · <strong>🅰 5년 전고점(꼬리포함) 몸통 돌파(윗꼬리 제외)</strong> 또는 <strong>🅱 3년 이상 연봉 10 이동평균선 아래 체류 후 올해 양봉으로 10선 위에 안착한 종목</strong>을 포착합니다.
+              기존 일봉 포착 리스트와 별개로 <strong>코스피·코스닥 보통주 전 종목 + 국내 상장 ETF 전체</strong>의 연봉을 전수 검사합니다. <strong>최소 거래대금 제한 없음</strong> · <strong>올해 양봉 필수</strong> · <strong>🅰 5년 전고점(꼬리포함) 몸통 돌파(윗꼬리 제외)</strong> 또는 <strong>🅱 3년 이상 연봉 10 이동평균선 아래 체류 후 올해 양봉으로 10선 위에 안착한 종목·ETF</strong>를 포착합니다.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
             <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs">
-              <label for="select-yearly-market" class="text-[11px] font-medium text-slate-400">시장</label>
+              <label for="select-yearly-market" class="text-[11px] font-medium text-slate-400">대상</label>
               <select id="select-yearly-market" class="bg-transparent text-xs font-semibold text-slate-200 focus:outline-none">
-                <option value="ALL" selected>전체 (KOSPI+KOSDAQ)</option>
+                <option value="ALL" selected>전체 (주식 + ETF)</option>
+                <option value="STOCK_ONLY">주식만 (KOSPI+KOSDAQ)</option>
+                <option value="ETF">ETF만 모아보기</option>
                 <option value="KOSPI">코스피 (KOSPI)</option>
                 <option value="KOSDAQ">코스닥 (KOSDAQ)</option>
               </select>
@@ -699,12 +701,16 @@
             <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs" title="🅰 5년 전고점 돌파 종목 판정 시 윗꼬리가 긴 종목을 제외합니다">
               <label for="select-yearly-wick" class="text-[11px] font-medium text-slate-400">🅰 전고점 윗꼬리</label>
               <select id="select-yearly-wick" class="bg-transparent text-xs font-semibold text-amber-300 focus:outline-none">
-                <option value="10">초엄격 제외 (≤10% · 고점밀착)</option>
-                <option value="20" selected>윗꼬리 제외 (≤20% · 꽉찬양봉)</option>
-                <option value="30">윗꼬리 완화 (≤30%)</option>
+                <option value="15">초엄격 제외 (≤15% · 고점밀착)</option>
+                <option value="20">엄격 제외 (≤20%)</option>
+                <option value="30" selected>윗꼬리 제외 (≤30% · 정석기준)</option>
                 <option value="100">윗꼬리 무관 (5년돌파 전체)</option>
               </select>
             </div>
+            <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:text-white" title="CD금리·KOFR·머니마켓·단기채권 등 파킹형 금리 ETF 60종을 숨기고 주식·원자재·섹터 ETF만 깔끔하게 표시합니다">
+              <input id="check-yearly-hide-parking" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-0" />
+              <span>금리·채권ETF 제외</span>
+            </label>
           </div>
         </div>
       </div>
@@ -712,12 +718,12 @@
       <!-- Yearly KPI Summary Strip -->
       <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-3.5">
-          <div class="text-[11px] sm:text-xs text-slate-400">연봉 포착 종목 합계</div>
+          <div class="text-[11px] sm:text-xs text-slate-400">연봉 포착 합계 (주식+ETF)</div>
           <div class="mt-1 flex items-baseline gap-1.5">
             <span id="ykpi-total-matched" class="tabular-nums text-xl sm:text-2xl font-bold text-white">0</span>
-            <span id="ykpi-universe-count" class="text-xs text-slate-400">/ 2,567 보통주</span>
+            <span id="ykpi-universe-count" class="text-xs text-slate-400">/ 3,761 전수</span>
           </div>
-          <div class="mt-1 text-[10px] sm:text-[11px] text-slate-500">거래대금 제한 없음 · 특수주 제외</div>
+          <div id="ykpi-sub-breakdown" class="mt-1 text-[10px] sm:text-[11px] text-slate-400">보통주 + 상장 ETF 전수 스캔</div>
         </div>
         <div class="rounded-xl border border-amber-500/35 bg-amber-500/5 p-3 sm:p-3.5">
           <div class="text-[11px] sm:text-xs font-semibold text-amber-300">⭐ A+B 동시 충족 (최강)</div>
@@ -1392,7 +1398,8 @@
       showBuySignals: true,
       selectedCode: null,
       yearlyMarket: 'ALL',
-      yearlyWickLimit: 20,
+      yearlyWickLimit: 30,
+      yearlyHideParkingEtf: true,
       yearlyTypeFilter: 'ALL',
       yearlySectorFilter: 'ALL',
       yearlySearchQuery: '',
@@ -2358,6 +2365,7 @@
 
     function getSectorBadgeCls(sectorMajor) {
       const m = String(sectorMajor || '');
+      if (m.startsWith('ETF')) return 'border-amber-400/50 bg-amber-500/15 text-amber-200';
       if (m.includes('반도체 장비')) return 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200';
       if (m.includes('반도체')) return 'border-sky-400/45 bg-sky-500/15 text-sky-200';
       if (m.includes('로봇')) return 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200';
@@ -2506,7 +2514,9 @@
           const rowCls = isSelected
             ? 'bg-rose-500/10 border-l-4 border-l-rose-500'
             : 'hover:bg-slate-800/60 border-l-4 border-l-transparent';
-          const badgeMarket = st.market === 'KOSPI'
+          const badgeMarket = st.market === 'ETF'
+            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            : st.market === 'KOSPI'
             ? 'bg-sky-500/15 text-sky-300'
             : 'bg-violet-500/15 text-violet-300';
           const timingTag = `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${st.buyTimingCls}">${st.buyTimingLabel}</span>`;
@@ -4074,11 +4084,22 @@
           badgeCls,
           priority
         };
-      }).filter((ys) => ys.type === 'COMMON' || ys.isCustomLookup);
+      }).filter((ys) => {
+        if (ys.isCustomLookup) return true;
+        if (ys.type !== 'COMMON' && ys.type !== 'ETF') return false;
+        if (state.yearlyHideParkingEtf && ys.isParkingEtf) return false;
+        return true;
+      });
     }
 
     function updateYearlyBadgeCount() {
-      const allEv = evaluateYearlyList().filter((x) => x.passA || x.passB);
+      const allEv = evaluateYearlyList().filter((x) => {
+        if (!(x.passA || x.passB)) return false;
+        if (state.yearlyMarket === 'STOCK_ONLY') return x.type === 'COMMON';
+        if (state.yearlyMarket === 'ETF') return x.type === 'ETF';
+        if (state.yearlyMarket !== 'ALL' && x.market !== state.yearlyMarket) return false;
+        return true;
+      });
       const badge = document.getElementById('yearly-badge-count');
       if (badge) badge.textContent = String(allEv.length);
     }
@@ -4088,18 +4109,27 @@
       const allEvaluated = evaluateYearlyList();
       const marketFiltered = allEvaluated.filter((x) => {
         if (!x.matched) return false;
+        if (x.isCustomLookup) return true;
+        if (state.yearlyMarket === 'STOCK_ONLY') return x.type === 'COMMON';
+        if (state.yearlyMarket === 'ETF') return x.type === 'ETF';
         if (state.yearlyMarket !== 'ALL' && x.market !== state.yearlyMarket) return false;
         return true;
       });
 
       const pureMatched = marketFiltered.filter((x) => x.passA || x.passB);
+      const stockMatchedCnt = pureMatched.filter((x) => x.type === 'COMMON').length;
+      const etfMatchedCnt = pureMatched.filter((x) => x.type === 'ETF').length;
       const bothCount = pureMatched.filter((x) => x.isBoth).length;
       const condACount = pureMatched.filter((x) => x.passA).length;
       const condBCount = pureMatched.filter((x) => x.passB).length;
       const scannedTot = state.dataset.yearlyScannedTotal || state.dataset.scannedTotal || pureMatched.length;
 
       document.getElementById('ykpi-total-matched').textContent = fmtNum(pureMatched.length);
-      document.getElementById('ykpi-universe-count').textContent = `/ ${fmtNum(scannedTot)} 보통주`;
+      document.getElementById('ykpi-universe-count').textContent = `/ ${fmtNum(scannedTot)} 전수`;
+      const subBreakEl = document.getElementById('ykpi-sub-breakdown');
+      if (subBreakEl) {
+        subBreakEl.textContent = `주식 ${stockMatchedCnt}종목 + ETF ${etfMatchedCnt}종목 포착`;
+      }
       document.getElementById('ykpi-both-count').textContent = `${bothCount}종목`;
       document.getElementById('ykpi-conda-count').textContent = `${condACount}종목`;
       document.getElementById('ykpi-condb-count').textContent = `${condBCount}종목`;
@@ -4187,7 +4217,9 @@
           const rowCls = isSel
             ? 'bg-amber-500/10 border-l-4 border-l-amber-400'
             : 'hover:bg-slate-800/60 border-l-4 border-l-transparent';
-          const badgeMarket = st.market === 'KOSPI'
+          const badgeMarket = st.market === 'ETF'
+            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            : st.market === 'KOSPI'
             ? 'bg-sky-500/15 text-sky-300'
             : 'bg-violet-500/15 text-violet-300';
           const sectorChip = st.sector
@@ -4964,6 +4996,10 @@
       });
       document.getElementById('select-yearly-wick').addEventListener('change', (e) => {
         state.yearlyWickLimit = Number(e.target.value);
+        renderYearlyTab();
+      });
+      document.getElementById('check-yearly-hide-parking')?.addEventListener('change', (e) => {
+        state.yearlyHideParkingEtf = e.target.checked;
         renderYearlyTab();
       });
       document.getElementById('select-yearly-sort').addEventListener('change', (e) => {

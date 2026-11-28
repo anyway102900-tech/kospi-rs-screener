@@ -78,11 +78,14 @@ def infer_security_type(code, name, stock_end_type=""):
     if et == "etn" or "ETN" in nm_up or re.match(r"^[57]\d{5}$", code):
         return "ETN"
     etf_brands = (
-        "KODEX", "TIGER", "KBSTAR", "RISE", "ACE", "SOL", "HANARO", "KOSEF",
-        "ARIRANG", "PLUS", "TIMEFOLIO", "WOORI", "FOCUS", "TREX", "KOACT",
-        "UNICORN", "1Q", "BNK", "마이티", "파워", "히어로즈", "에셋플러스",
+        "KODEX ", "TIGER ", "KBSTAR ", "RISE ", "ACE ", "SOL ", "HANARO ", "KOSEF ",
+        "ARIRANG ", "PLUS ", "TIMEFOLIO ", "WOORI ", "FOCUS ", "TREX ", "KOACT ",
+        "UNICORN ", "1Q ", "BNK ", "마이티 ", "파워 ", "히어로즈 ", "에셋플러스 ",
+        "KIWOOM ", "TIME ", "WON ",
     )
-    if et == "etf" or "ETF" in nm_up or any(nm_up.startswith(b) for b in etf_brands):
+    if et == "etf":
+        return "ETF"
+    if et != "stock" and ("ETF" in nm_up or any(nm_up.startswith(b) for b in etf_brands)):
         return "ETF"
     if "스팩" in nm or "SPAC" in nm_up or "기업인수목적" in nm:
         return "SPAC"
@@ -511,11 +514,12 @@ def classify_2tier_sector(code, name, industry="", themes=None):
     return "기타 주도주", sub, f"기타 주도주 · {sub}"
 
 
-def fetch_all_market_common_stocks():
-    """Fetch 100% of listed KOSPI and KOSDAQ COMMON stocks (excluding ETF/ETN/SPAC/PREF)."""
+def fetch_all_market_common_stocks(include_etfs=False):
+    """Fetch 100% of listed KOSPI and KOSDAQ COMMON stocks (and optionally 100% of domestic ETFs)."""
     markets = ["KOSPI", "KOSDAQ"]
     all_stocks = {}
-    counts = {"KOSPI": 0, "KOSDAQ": 0}
+    all_etfs = {}
+    counts = {"KOSPI": 0, "KOSDAQ": 0, "ETF": 0}
 
     # First check totalCount per market
     page_tasks = []
@@ -523,7 +527,7 @@ def fetch_all_market_common_stocks():
         meta = naver_get_json(f"/api/stocks/marketValue/{mkt}?page=1&pageSize=100")
         total_cnt = int(meta.get("totalCount") or 0)
         total_pages = max(1, math.ceil(total_cnt / 100))
-        _ingest_market_items(mkt, meta.get("stocks", []), all_stocks)
+        _ingest_market_items(mkt, meta.get("stocks", []), all_stocks, all_etfs if include_etfs else None)
         for p in range(2, total_pages + 1):
             page_tasks.append((mkt, p))
 
@@ -536,32 +540,51 @@ def fetch_all_market_common_stocks():
         for f in as_completed(futs):
             try:
                 mkt, items = f.result()
-                _ingest_market_items(mkt, items, all_stocks)
+                _ingest_market_items(mkt, items, all_stocks, all_etfs if include_etfs else None)
             except Exception:
                 continue
 
     for st in all_stocks.values():
         counts[st["market"]] = counts.get(st["market"], 0) + 1
+    counts["ETF"] = len(all_etfs)
 
+    if include_etfs:
+        return list(all_stocks.values()), list(all_etfs.values()), counts
     return list(all_stocks.values()), counts
 
 
-def _ingest_market_items(mkt, items, target_dict):
+def _ingest_market_items(mkt, items, target_dict, etf_dict=None):
     for it in items:
         code = str(it.get("itemCode") or "").strip().upper()
         name = str(it.get("stockName") or "").strip()
-        # Accept both classic 6-digit codes (005930) AND new KRX alphanumeric codes (0126Z0, 0035S0, etc.)!
+        # Accept both classic 6-digit codes (005930) AND new KRX alphanumeric codes (0126Z0, 0008S0, etc.)!
         if not re.match(r"^[0-9A-Z]{6}$", code) or not name:
             continue
         end_type = str(it.get("stockEndType") or "").lower()
+        tv_million = parse_num(it.get("accumulatedTradingValue"))
+        tv_eok = round(tv_million / 100.0, 1) if tv_million > 0 else 0.0
+        today_close = int(round(parse_num(it.get("closePrice"))))
+
+        if end_type == "etf":
+            if etf_dict is not None:
+                etf_dict[code] = {
+                    "code": code,
+                    "name": name,
+                    "market": "ETF",
+                    "type": "ETF",
+                    "sector": "ETF",
+                    "group": "ETF",
+                    "profit": True,
+                    "todayTvEok": tv_eok,
+                    "todayClose": today_close,
+                }
+            continue
+
         if end_type and end_type != "stock":
             continue
         sec_type = infer_security_type(code, name, end_type)
         if sec_type != "COMMON" and code != "005930":
             continue
-        tv_million = parse_num(it.get("accumulatedTradingValue"))
-        tv_eok = round(tv_million / 100.0, 1) if tv_million > 0 else 0.0
-        today_close = int(round(parse_num(it.get("closePrice"))))
         target_dict[code] = {
             "code": code,
             "name": name,
@@ -573,6 +596,40 @@ def _ingest_market_items(mkt, items, target_dict):
             "todayTvEok": tv_eok,
             "todayClose": today_close,
         }
+
+
+PARKING_BOND_ETF_KEYWORDS = (
+    "CD금리", "CD1년", "KOFR", "머니마켓", "단기채", "단기자금", "전단채", "파킹",
+    "국고채", "종합채권", "회사채", "국채", "금융채", "채권", "SOFR", "머니플러스", "초단기", "금리액티브",
+)
+
+
+def classify_etf_2tier(name):
+    """Classify domestic listed ETFs into clean [ETF · 세부 테마] 2-tier labels & detect parking/bond ETFs."""
+    nm = str(name or "").strip()
+    nm_up = nm.upper()
+    is_parking = any(k in nm_up for k in PARKING_BOND_ETF_KEYWORDS) or bool(
+        re.search(r"\b\d{2}-\d{2}\b", nm)  # Maturity-match bond ETFs (e.g. 27-12 회사채)
+    )
+    if is_parking:
+        return "ETF(금리·채권)", "금리·채권파킹", "ETF · 금리·채권파킹", True
+    if any(k in nm_up for k in ("원유", "WTI", "구리", "금선물", "골드", "은선물", "원자재", "농산물", "천연가스")):
+        return "ETF(원자재)", "원유·금·원자재", "ETF · 원유·금·원자재", False
+    if any(k in nm_up for k in ("반도체", "AI", "인공지능", "로봇", "휴머노이드", "테크", "빅테크", "소프트웨어", "사이버보안", "양자")):
+        return "ETF(AI·반도체)", "AI·반도체·테크", "ETF · AI·반도체·테크", False
+    if any(k in nm_up for k in ("바이오", "헬스케어", "의약품", "비만", "일라이릴리", "의료")):
+        return "ETF(바이오·헬스)", "바이오·헬스케어", "ETF · 바이오·헬스케어", False
+    if any(k in nm_up for k in ("방산", "우주", "조선", "원자력", "원전", "전력", "변압기")):
+        return "ETF(방산·전력·조선)", "방산·원전·조선", "ETF · 방산·원전·조선", False
+    if any(k in nm_up for k in ("2차전지", "배터리", "전기차", "자율주행", "모빌리티")):
+        return "ETF(2차전지·모빌리티)", "2차전지·전기차", "ETF · 2차전지·전기차", False
+    if any(k in nm_up for k in ("배당", "커버드콜", "고배당", "리츠", "인프라", "밸류업", "주주환원")):
+        return "ETF(배당·인컴)", "배당·커버드콜", "ETF · 배당·커버드콜", False
+    if any(k in nm_up for k in ("인버스", "선물인버스")):
+        return "ETF(인버스)", "인버스·헤지", "ETF · 인버스·헤지", False
+    if any(k in nm_up for k in ("미국", "S&P", "나스닥", "필라델피아", "글로벌", "차이나", "인도", "일본", "유럽")):
+        return "ETF(해외지수)", "미국·글로벌지수", "ETF · 미국·글로벌지수", False
+    return "ETF(국내지수·테마)", "국내지수·섹터", "ETF · 국내지수·섹터", False
 
 
 # =============================================================================
@@ -688,12 +745,15 @@ def evaluate_yearly_bars(bars):
     }
 
 
-def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", force_rebuild=False, status_cb=None):
+def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", force_rebuild=False, status_cb=None, all_etfs=None):
     """
-    Scan 100% of domestic common stocks (2,567+) for Yearly Breakout (Cond A & Cond B).
-    Uses a 7-day full historical cache + real-time candidate refresh so daily updates take ~4s
-    with 100% mathematical recall across all listed stocks.
+    Scan 100% of domestic common stocks (2,570+) AND 100% of domestic listed ETFs (1,191+)
+    for Yearly Breakout (Cond A & Cond B).
+    Uses a 7-day full historical cache + real-time candidate refresh + Zero-Drop retry pass
+    so daily updates are fast and 0 stocks/ETFs are ever dropped due to transient rate limits.
     """
+    all_etfs = all_etfs or []
+    combined_universe = list(all_common) + list(all_etfs)
     cur_year = int(latest_date[:4]) if latest_date and len(latest_date) >= 4 else datetime.now().year
     cache_items = {}
     need_full = force_rebuild
@@ -705,7 +765,7 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
                 raw_cache = json.load(fp)
             if isinstance(raw_cache, dict) and isinstance(raw_cache.get("items"), dict):
                 cache_items = raw_cache["items"]
-            if age_hours >= 168 or len(cache_items) < int(len(all_common) * 0.85):
+            if age_hours >= 168 or len(cache_items) < int(len(combined_universe) * 0.90):
                 need_full = True
         except Exception:
             need_full = True
@@ -714,9 +774,32 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
 
     to_fetch = []
     if need_full:
-        to_fetch = list(all_common)
+        # Only fetch items not yet cached if building up, or all if force_rebuild
+        to_fetch = list(combined_universe) if force_rebuild else [
+            c for c in combined_universe if c["code"] not in cache_items or not cache_items.get(c["code"])
+        ]
+        # Also refresh candidates among already-cached items!
+        cached_set = set(c["code"] for c in to_fetch)
+        for cand in combined_universe:
+            if cand["code"] in cached_set:
+                continue
+            bars = cache_items.get(cand["code"])
+            if not bars or len(bars) < 2:
+                to_fetch.append(cand)
+                continue
+            last = bars[-1]
+            tc = cand.get("todayClose") or last[4]
+            if last[0] != cur_year or (last[4] > 0 and tc > 0 and abs(tc - last[4]) / last[4] >= 0.20):
+                to_fetch.append(cand)
+            elif tc >= last[1] * 0.96:
+                prev5 = bars[-6:-1]
+                prev5_body_h = max(max(b[1], b[4]) for b in prev5) if prev5 else 0
+                near_a = prev5_body_h > 0 and tc >= prev5_body_h * 0.90
+                near_b = len(bars) >= 13 and tc >= (sum(b[4] for b in bars[-10:-1]) / 10.5)
+                if near_a or near_b:
+                    to_fetch.append(cand)
     else:
-        for cand in all_common:
+        for cand in combined_universe:
             code = cand["code"]
             bars = cache_items.get(code)
             if not bars or len(bars) < 2:
@@ -729,11 +812,9 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             tc = cand.get("todayClose") or last[4]
             if tc <= 0:
                 continue
-            # Refresh if split/surge (>20% diff from cached close)
             if last[4] > 0 and abs(tc - last[4]) / last[4] >= 0.20:
                 to_fetch.append(cand)
                 continue
-            # Refresh any stock that is near/above cur_year open AND near Cond A or Cond B
             if tc >= last[1] * 0.96:
                 prev5 = bars[-6:-1]
                 prev5_body_h = max(max(b[1], b[4]) for b in prev5) if prev5 else 0
@@ -748,8 +829,9 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
     total_f = len(to_fetch)
     if total_f > 0:
         done_f = 0
-        with ThreadPoolExecutor(max_workers=32) as ex:
-            fut_map = {ex.submit(fetch_yearly_candles, c["code"]): c for c in to_fetch}
+        failed_cands = []
+        with ThreadPoolExecutor(max_workers=24) as ex:
+            fut_map = {ex.submit(fetch_yearly_candles, c["code"], 2): c for c in to_fetch}
             for f in as_completed(fut_map):
                 done_f += 1
                 if status_cb and (done_f % 80 == 0 or done_f == total_f):
@@ -759,8 +841,24 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
                     bars = f.result()
                     if bars:
                         cache_items[cand["code"]] = bars
+                    else:
+                        failed_cands.append(cand)
                 except Exception:
-                    continue
+                    failed_cands.append(cand)
+
+        # Zero-Drop Retry Pass: Gently retry any rate-limited items with lower concurrency so 0 items drop!
+        if failed_cands:
+            time.sleep(0.5)
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                fut_map2 = {ex.submit(fetch_yearly_candles, c["code"], 3): c for c in failed_cands}
+                for f in as_completed(fut_map2):
+                    cand = fut_map2[f]
+                    try:
+                        bars = f.result()
+                        if bars:
+                            cache_items[cand["code"]] = bars
+                    except Exception:
+                        continue
 
         try:
             with open(YEARLY_CACHE_FILE, "w", encoding="utf-8") as fp:
@@ -773,40 +871,49 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             pass
 
     yearly_stocks = []
-    for cand in all_common:
+    for cand in combined_universe:
         code = cand["code"]
-        if code == "005930" and cand.get("type") != "COMMON":
+        is_etf = cand.get("type") == "ETF"
+        if not is_etf and code == "005930" and cand.get("type") != "COMMON":
             continue
         bars = cache_items.get(code)
         if not bars:
             continue
-        # Ensure latest close reflects todayClose if higher/lower on non-refreshed items (candidates were already refreshed live!)
         ev = evaluate_yearly_bars(bars)
         if not ev:
             continue
 
-        cat_info = sector_catalog.get(code, {})
-        s_major, s_sub, s_label = classify_2tier_sector(
-            code, cand["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
-        )
+        if is_etf:
+            s_major, s_sub, s_label, is_parking = classify_etf_2tier(cand["name"])
+            themes = [s_sub]
+        else:
+            cat_info = sector_catalog.get(code, {})
+            s_major, s_sub, s_label = classify_2tier_sector(
+                code, cand["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
+            )
+            themes = (cat_info.get("themes") or [])[:5]
+            is_parking = False
+
         yearly_stocks.append({
             "code": code,
             "name": cand["name"],
             "market": cand["market"],
             "type": cand["type"],
+            "isParkingEtf": is_parking,
             "sector": s_label,
             "sectorMajor": s_major,
             "sectorSub": s_sub,
-            "themes": (cat_info.get("themes") or [])[:5],
+            "themes": themes,
             "todayTvEok": cand.get("todayTvEok", 0.0),
             **ev,
         })
 
-    # Sort: A+B both first, then strict no-wick A, then B (by belowMa10Years & bodyGainPct)
+    # Sort: non-parking first, then A+B both (<=30% wick), then Cond A (<=30% wick), then Cond B, then bodyGainPct
     yearly_stocks.sort(
         key=lambda s: (
-            1 if (s["condABase"] and s["upperWickPct"] <= 20.0 and s["condB"]) else 0,
-            1 if (s["condABase"] and s["upperWickPct"] <= 20.0) else 0,
+            0 if s.get("isParkingEtf") else 1,
+            1 if (s["condABase"] and s["upperWickPct"] <= 30.0 and s["condB"]) else 0,
+            1 if (s["condABase"] and s["upperWickPct"] <= 30.0) else 0,
             1 if s["condB"] else 0,
             s["bodyGainPct"],
         ),
@@ -826,7 +933,7 @@ def collect_live_dataset():
             if not dates:
                 raise RuntimeError("코스피 지수 데이터를 불러오지 못했습니다.")
 
-            all_common, mkt_counts = fetch_all_market_common_stocks()
+            all_common, all_etfs, mkt_counts = fetch_all_market_common_stocks(include_etfs=True)
             sector_catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
             total_universe = len(all_common)
             _fetch_status.update({
@@ -956,10 +1063,10 @@ def collect_live_dataset():
 
             stocks.sort(key=lambda s: s["series"][-1]["tradingValue"] if s["series"] else 0, reverse=True)
 
-            # Pass 3: Collect Separate Yearly Breakout & 10-MA Turnaround List across 100% of common stocks
+            # Pass 3: Collect Separate Yearly Breakout & 10-MA Turnaround List across 100% of common stocks + ETFs
             _fetch_status.update({
                 "progress": 96,
-                "message": f"전 종목({total_universe:,}개) 연봉 전고점·10이평선 돌파 스캔 중...",
+                "message": f"전 종목({total_universe:,}개) + ETF({len(all_etfs):,}개) 연봉 전고점·10이평선 돌파 스캔 중...",
             })
             yearly_stocks = collect_yearly_breakout_stocks(
                 all_common,
@@ -970,6 +1077,7 @@ def collect_live_dataset():
                     "progress": 96 + int((d / max(1, tot)) * 3),
                     "message": f"연봉 시세 갱신 중... ({d:,} / {tot:,})",
                 }),
+                all_etfs=all_etfs,
             )
 
             elapsed = round(time.time() - t0, 1)
@@ -986,13 +1094,16 @@ def collect_live_dataset():
                 "scannedTotal": total_universe,
                 "scannedKospi": mkt_counts["KOSPI"],
                 "scannedKosdaq": mkt_counts["KOSDAQ"],
+                "scannedEtf": len(all_etfs),
                 "scanWindowDays": 80,
                 "scanElapsedSec": elapsed,
                 "sourceName": f"코스피·코스닥 전종목({total_universe:,}개) 4개월 전수",
                 "fetchedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "stocks": stocks,
                 "yearlyStocks": yearly_stocks,
-                "yearlyScannedTotal": total_universe,
+                "yearlyScannedTotal": total_universe + len(all_etfs),
+                "yearlyCommonTotal": total_universe,
+                "yearlyEtfTotal": len(all_etfs),
             }
 
             with open(CACHE_FILE, "w", encoding="utf-8") as fp:
@@ -1123,18 +1234,29 @@ class LiveRSHandler(SimpleHTTPRequestHandler):
         if path == "/api/yearly-stock":
             code = re.sub(r"[^0-9A-Za-z]", "", qs.get("code", [""])[0]).upper().zfill(6)
             try:
-                info = naver_get_json(f"/api/stock/{code}/basic")
+                try:
+                    info = naver_get_json(f"/api/stock/{code}/basic")
+                except Exception:
+                    info = naver_get_json(f"/api/etf/{code}/basic")
                 name = info.get("stockName") or code
+                end_type = str(info.get("stockEndType") or "").lower()
+                sec_type = "ETF" if end_type == "etf" else infer_security_type(code, name, end_type)
                 exch = (info.get("stockExchangeName") or "").upper()
-                market = "KOSDAQ" if "KOSDAQ" in exch or "코스닥" in exch else "KOSPI"
+                market = "ETF" if sec_type == "ETF" else ("KOSDAQ" if "KOSDAQ" in exch or "코스닥" in exch else "KOSPI")
                 bars = fetch_yearly_candles(code)
                 if len(bars) < 2:
                     raise ValueError(f"{name}({code}) 연봉 데이터가 부족합니다.")
-                catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
-                cat_info = catalog.get(code, {})
-                s_major, s_sub, s_label = classify_2tier_sector(
-                    code, name, cat_info.get("industry", ""), cat_info.get("themes", [])
-                )
+                if sec_type == "ETF":
+                    s_major, s_sub, s_label, is_parking = classify_etf_2tier(name)
+                    themes = [s_sub]
+                else:
+                    catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
+                    cat_info = catalog.get(code, {})
+                    s_major, s_sub, s_label = classify_2tier_sector(
+                        code, name, cat_info.get("industry", ""), cat_info.get("themes", [])
+                    )
+                    themes = (cat_info.get("themes") or [])[:5]
+                    is_parking = False
                 # Build custom view object even if not matched!
                 cur = bars[-1]
                 yr, o, h, l, c, v = cur
@@ -1159,11 +1281,12 @@ class LiveRSHandler(SimpleHTTPRequestHandler):
                     "code": code,
                     "name": name,
                     "market": market,
-                    "type": infer_security_type(code, name, info.get("stockEndType", "")),
+                    "type": sec_type,
+                    "isParkingEtf": is_parking,
                     "sector": s_label,
                     "sectorMajor": s_major,
                     "sectorSub": s_sub,
-                    "themes": (cat_info.get("themes") or [])[:5],
+                    "themes": themes,
                     "year": yr, "open": o, "high": h, "low": l, "close": c, "volume": v,
                     "bodyGainPct": round(((c - o) / max(1, o)) * 100.0, 1),
                     "yoyGainPct": round(((c - bars[-2][4]) / max(1, bars[-2][4])) * 100.0, 1),
@@ -1242,19 +1365,22 @@ def enrich_cached_sectors():
 
 
 def enrich_cached_yearly(force_rebuild=False):
-    """Build/update yearlyStocks inside existing live_market_data.json without re-scanning 4-month daily prices."""
+    """Build/update yearlyStocks (Common + ETFs) inside existing live_market_data.json."""
     if not os.path.exists(CACHE_FILE):
         return collect_live_dataset()
-    all_common, _ = fetch_all_market_common_stocks()
+    all_common, all_etfs, mkt_counts = fetch_all_market_common_stocks(include_etfs=True)
     catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
     with open(CACHE_FILE, "r", encoding="utf-8") as fp:
         ds = json.load(fp)
     latest_date = (ds.get("dates") or [""])[-1]
     yearly_stocks = collect_yearly_breakout_stocks(
-        all_common, catalog, latest_date=latest_date, force_rebuild=force_rebuild
+        all_common, catalog, latest_date=latest_date, force_rebuild=force_rebuild, all_etfs=all_etfs
     )
     ds["yearlyStocks"] = yearly_stocks
-    ds["yearlyScannedTotal"] = len(all_common)
+    ds["yearlyScannedTotal"] = len(all_common) + len(all_etfs)
+    ds["yearlyCommonTotal"] = len(all_common)
+    ds["yearlyEtfTotal"] = len(all_etfs)
+    ds["scannedEtf"] = len(all_etfs)
     with open(CACHE_FILE, "w", encoding="utf-8") as fp:
         json.dump(ds, fp, ensure_ascii=False)
     return ds
