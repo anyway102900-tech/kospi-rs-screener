@@ -745,6 +745,75 @@ def evaluate_yearly_bars(bars):
     }
 
 
+def evaluate_yearly_pullback_bars(bars):
+    """
+    Evaluate 2025 (prior completed year) Yearly Breakout -> 2026 (current year) Blue-Candle Pullback:
+      1. Prior year candle (bars[-2], e.g. 2025) satisfied evaluate_yearly_bars(bars[:-1]) (Cond A or Cond B).
+      2. Current year candle (bars[-1], e.g. 2026) is a blue bearish candle (음봉: cur_close < cur_open).
+      3. No support-break exclusion filter (shows 100% of pullback stocks without omission).
+    """
+    if not bars or len(bars) < 3:
+        return None
+    cur = bars[-1]
+    prev = bars[-2]
+    yr, o, h, l, c, v = cur
+    prev_yr, po, ph, pl, pc, pv = prev
+
+    # Current year MUST be a blue bearish candle (파란 음봉: 현재가 < 올해 시가)
+    if c >= o or o <= 0 or c <= 0:
+        return None
+
+    # Prior year (e.g. 2025) MUST have been a Yearly Breakout candidate!
+    ev_prev = evaluate_yearly_bars(bars[:-1])
+    if not ev_prev:
+        return None
+
+    closes = [b[4] for b in bars]
+    n = len(closes)
+    cur_ma5 = round(sum(closes[-5:]) / 5.0) if n >= 5 else None
+    cur_ma10 = round(sum(closes[-10:]) / 10.0) if n >= 10 else None
+
+    pullback_body_pct = round(((c - o) / o) * 100.0, 1)  # negative %, e.g. -29.5%
+    drop_from_cur_high_pct = round(((h - c) / max(1, h)) * 100.0, 1)
+    vol_vs_prev_pct = round((v / max(1, pv)) * 100.0, 1)  # e.g. 30.9% or 47.5% of 2025 volume!
+    prev_mid_price = round((po + pc) / 2.0)
+
+    return {
+        "year": yr,
+        "prevYear": prev_yr,
+        "open": o,
+        "high": h,
+        "low": l,
+        "close": c,
+        "volume": v,
+        "pullbackPct": pullback_body_pct,
+        "bodyGainPct": ev_prev["bodyGainPct"],      # 2025 breakout yangbong gain %
+        "prevOpen": po,
+        "prevHigh": ph,
+        "prevLow": pl,
+        "prevClose": pc,
+        "prevMidPrice": prev_mid_price,
+        "upperWickPct": ev_prev["upperWickPct"],    # 2025 breakout bar's upper wick % (used for 🅰 filter)
+        "dropFromHighPct": drop_from_cur_high_pct,
+        "prev5High": ev_prev["prev5High"],          # 5-year high broken in 2025 (blue line)
+        "prev5BodyHigh": ev_prev["prev5BodyHigh"],
+        "prev5Count": ev_prev["prev5Count"],
+        "breakoutPct": ev_prev["breakoutPct"],
+        "ma5": cur_ma5,
+        "ma10": cur_ma10,
+        "prevMa10": ev_prev["ma10"],
+        "aboveMa10Pct": round(((c - cur_ma10) / cur_ma10) * 100.0, 1) if cur_ma10 and cur_ma10 > 0 else None,
+        "belowMa10Years": ev_prev["belowMa10Years"],
+        "volRatioPct": vol_vs_prev_pct,             # Current year volume vs 2025 breakout volume (%)
+        "condABase": ev_prev["condABase"],
+        "condB": ev_prev["condB"],
+        "listedYears": n,
+        "bars": bars[-16:],
+        "allClosesForMa": closes[-25:],
+        "isPullbackItem": True,
+    }
+
+
 def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", force_rebuild=False, status_cb=None, all_etfs=None):
     """
     Scan 100% of domestic common stocks (2,570+) AND 100% of domestic listed ETFs (1,191+)
@@ -815,6 +884,9 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             if last[4] > 0 and abs(tc - last[4]) / last[4] >= 0.20:
                 to_fetch.append(cand)
                 continue
+            if len(bars) >= 3 and tc < last[1] * 1.02 and evaluate_yearly_bars(bars[:-1]) is not None:
+                to_fetch.append(cand)
+                continue
             if tc >= last[1] * 0.96:
                 prev5 = bars[-6:-1]
                 prev5_body_h = max(max(b[1], b[4]) for b in prev5) if prev5 else 0
@@ -871,6 +943,7 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             pass
 
     yearly_stocks = []
+    yearly_pullbacks = []
     for cand in combined_universe:
         code = cand["code"]
         is_etf = cand.get("type") == "ETF"
@@ -879,8 +952,10 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
         bars = cache_items.get(code)
         if not bars:
             continue
+
         ev = evaluate_yearly_bars(bars)
-        if not ev:
+        ev_pb = evaluate_yearly_pullback_bars(bars) if not ev else None
+        if not ev and not ev_pb:
             continue
 
         if is_etf:
@@ -894,7 +969,7 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             themes = (cat_info.get("themes") or [])[:5]
             is_parking = False
 
-        yearly_stocks.append({
+        base_meta = {
             "code": code,
             "name": cand["name"],
             "market": cand["market"],
@@ -905,10 +980,12 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             "sectorSub": s_sub,
             "themes": themes,
             "todayTvEok": cand.get("todayTvEok", 0.0),
-            **ev,
-        })
+        }
+        if ev:
+            yearly_stocks.append({**base_meta, **ev})
+        if ev_pb:
+            yearly_pullbacks.append({**base_meta, **ev_pb})
 
-    # Sort: non-parking first, then A+B both (<=30% wick), then Cond A (<=30% wick), then Cond B, then bodyGainPct
     yearly_stocks.sort(
         key=lambda s: (
             0 if s.get("isParkingEtf") else 1,
@@ -919,7 +996,17 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
         ),
         reverse=True,
     )
-    return yearly_stocks
+    yearly_pullbacks.sort(
+        key=lambda s: (
+            0 if s.get("isParkingEtf") else 1,
+            1 if (s["condABase"] and s["upperWickPct"] <= 30.0 and s["condB"]) else 0,
+            1 if (s["condABase"] and s["upperWickPct"] <= 30.0) else 0,
+            1 if s["condB"] else 0,
+            s["bodyGainPct"],
+        ),
+        reverse=True,
+    )
+    return yearly_stocks, yearly_pullbacks
 
 
 def collect_live_dataset():
@@ -1068,7 +1155,7 @@ def collect_live_dataset():
                 "progress": 96,
                 "message": f"전 종목({total_universe:,}개) + ETF({len(all_etfs):,}개) 연봉 전고점·10이평선 돌파 스캔 중...",
             })
-            yearly_stocks = collect_yearly_breakout_stocks(
+            yearly_stocks, yearly_pullbacks = collect_yearly_breakout_stocks(
                 all_common,
                 sector_catalog,
                 latest_date=dates[-1] if dates else "",
@@ -1101,6 +1188,7 @@ def collect_live_dataset():
                 "fetchedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "stocks": stocks,
                 "yearlyStocks": yearly_stocks,
+                "yearlyPullbackStocks": yearly_pullbacks,
                 "yearlyScannedTotal": total_universe + len(all_etfs),
                 "yearlyCommonTotal": total_universe,
                 "yearlyEtfTotal": len(all_etfs),
@@ -1365,7 +1453,7 @@ def enrich_cached_sectors():
 
 
 def enrich_cached_yearly(force_rebuild=False):
-    """Build/update yearlyStocks (Common + ETFs) inside existing live_market_data.json."""
+    """Build/update yearlyStocks & yearlyPullbackStocks (Common + ETFs) inside existing live_market_data.json."""
     if not os.path.exists(CACHE_FILE):
         return collect_live_dataset()
     all_common, all_etfs, mkt_counts = fetch_all_market_common_stocks(include_etfs=True)
@@ -1373,10 +1461,11 @@ def enrich_cached_yearly(force_rebuild=False):
     with open(CACHE_FILE, "r", encoding="utf-8") as fp:
         ds = json.load(fp)
     latest_date = (ds.get("dates") or [""])[-1]
-    yearly_stocks = collect_yearly_breakout_stocks(
+    yearly_stocks, yearly_pullbacks = collect_yearly_breakout_stocks(
         all_common, catalog, latest_date=latest_date, force_rebuild=force_rebuild, all_etfs=all_etfs
     )
     ds["yearlyStocks"] = yearly_stocks
+    ds["yearlyPullbackStocks"] = yearly_pullbacks
     ds["yearlyScannedTotal"] = len(all_common) + len(all_etfs)
     ds["yearlyCommonTotal"] = len(all_common)
     ds["yearlyEtfTotal"] = len(all_etfs)
@@ -1392,7 +1481,8 @@ def main():
         t0 = time.time()
         ds = enrich_cached_yearly(force_rebuild=("--force" in sys.argv))
         ys = ds.get("yearlyStocks", [])
-        print(f"[OK] Scanned {ds.get('yearlyScannedTotal')} stocks -> {len(ys)} yearly candidates in {time.time()-t0:.1f}s")
+        ypb = ds.get("yearlyPullbackStocks", [])
+        print(f"[OK] Scanned {ds.get('yearlyScannedTotal')} items -> {len(ys)} breakouts, {len(ypb)} pullbacks in {time.time()-t0:.1f}s")
         return
     if "--enrich-sectors" in sys.argv:
         t0 = time.time()
