@@ -84,9 +84,15 @@ def infer_security_type(code, name, stock_end_type=""):
         return "ETF"
     if "스팩" in nm or "SPAC" in nm_up or "기업인수목적" in nm:
         return "SPAC"
-    if re.match(r"^\d{5}[1-9A-Z]$", code) and (nm.endswith("우") or re.search(r"우[ABC)]?$", nm) or "우(" in nm):
+    # Preferred shares: 6-char code NOT ending in '0' (e.g. 005935, 00680K, 0220WL)
+    if len(code) == 6 and not code.endswith("0"):
         return "PREF"
-    if nm.endswith("리츠") or "인프라" in nm or "펀드" in nm:
+    if nm.endswith("우") or re.search(r"우[ABC)]?$", nm) or "우(" in nm:
+        if not code.endswith("0"):
+            return "PREF"
+    # Exclude REITs, infrastructure funds (맥쿼리인프라, KB발해인프라), and fund classes (X클래스),
+    # while keeping real operating companies like NICE인프라(063570) & 바이오인프라(199730)!
+    if nm.endswith("리츠") or "클래스" in nm or "펀드" in nm or code in ("088980", "415640"):
         return "ETC"
     return "COMMON"
 
@@ -227,9 +233,10 @@ def fetch_all_market_common_stocks():
 
 def _ingest_market_items(mkt, items, target_dict):
     for it in items:
-        code = str(it.get("itemCode") or "").strip()
+        code = str(it.get("itemCode") or "").strip().upper()
         name = str(it.get("stockName") or "").strip()
-        if not re.match(r"^\d{6}$", code) or not name:
+        # Accept both classic 6-digit codes (005930) AND new KRX alphanumeric codes (0126Z0, 0035S0, etc.)!
+        if not re.match(r"^[0-9A-Z]{6}$", code) or not name:
             continue
         end_type = str(it.get("stockEndType") or "").lower()
         if end_type and end_type != "stock":
@@ -301,10 +308,18 @@ def collect_live_dataset():
                             samsung_rows = rows
                         sorted_bars = [rows[d] for d in sorted(rows.keys())]
                         recent_85 = sorted_bars[-85:]
-                        # Keep any stock that had >= 1,000억 & >= +4.5% body OR >= 2,000억 any candle in recent 4 months (85d), OR today >= 1,500억
+                        # Keep any stock with >= 1,000억 & (body >= 4.0% OR gap-up yangbong dayChange >= 4.5%) OR >= 1,400억 positive candle in recent 85d
                         has_4m_breakout = any(
-                            (b["tradingValue"] >= 1000 and b["open"] > 0 and ((b["close"] - b["open"]) / b["open"]) * 100 >= 4.5)
-                            or (b["tradingValue"] >= 1500 and b["close"] > b["open"])
+                            (
+                                b["tradingValue"] >= 1000
+                                and b["close"] > b["open"]
+                                and b["open"] > 0
+                                and (
+                                    ((b["close"] - b["open"]) / b["open"]) * 100 >= 4.0
+                                    or b.get("dayChangePct", 0) >= 4.5
+                                )
+                            )
+                            or (b["tradingValue"] >= 1400 and b["close"] > b["open"])
                             for b in recent_85
                         )
                         if has_4m_breakout or cand["todayTvEok"] >= 1500 or cand["code"] == "005930":
@@ -409,9 +424,9 @@ def collect_live_dataset():
 
 
 def fetch_single_stock_on_demand(code):
-    code = re.sub(r"[^0-9]", "", str(code or "")).zfill(6)
-    if not re.match(r"^\d{6}$", code):
-        raise ValueError("6자리 숫자 종목코드를 입력하세요 (예: 267260)")
+    code = re.sub(r"[^0-9A-Za-z]", "", str(code or "")).upper().zfill(6)
+    if not re.match(r"^[0-9A-Z]{6}$", code):
+        raise ValueError("6자리 종목코드를 입력하세요 (예: 267260 또는 0126Z0)")
 
     info = naver_get_json(f"/api/stock/{code}/basic")
     name = info.get("stockName") or code

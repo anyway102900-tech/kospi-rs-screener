@@ -340,17 +340,20 @@
             </label>
           </div>
 
-          <!-- Min Body Gain -->
+          <!-- Min Body / Surge Gain + Gap-up Option -->
           <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-3">
-            <div class="mb-1.5 flex items-center justify-between">
-              <label for="input-min-body" class="text-xs font-medium text-slate-400">장대양봉 몸통 (시가→종가)</label>
+            <div class="mb-1.5 flex items-center justify-between gap-1">
+              <label for="input-min-body" class="text-xs font-medium text-slate-400">장대양봉 기준율</label>
               <span id="label-min-body" class="tabular-nums text-xs font-bold text-rose-400">+10.0% 이상</span>
             </div>
             <input id="input-min-body" type="range" min="3" max="25" step="0.5" value="10" class="w-full cursor-pointer" />
-            <div class="mt-1 flex items-center justify-between text-[10px] text-slate-500">
-              <span>+3%</span>
-              <span>+10% (장대양봉)</span>
-              <span>+25%</span>
+            <div class="mt-1.5 flex items-center justify-between gap-1.5 text-[11px]">
+              <span class="text-slate-400 shrink-0">인정방식:</span>
+              <select id="select-candle-mode" class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] font-medium text-emerald-300 focus:border-emerald-500 focus:outline-none">
+                <option value="OR" selected>몸통 또는 전일대비(갭상승 양봉 포함)</option>
+                <option value="BODY">시가→종가 순수 몸통만</option>
+                <option value="CHANGE">전일대비 등락률(양봉)만</option>
+              </select>
             </div>
           </div>
 
@@ -369,14 +372,18 @@
                 <option value="20">윗꼬리 ≤20%</option>
               </select>
             </div>
-            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-              <label class="flex cursor-pointer items-center gap-1.5">
+            <div class="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-300">
+              <label class="flex cursor-pointer items-center gap-1">
                 <input id="check-exclude-special" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-rose-500 focus:ring-0" />
-                <span>우선주·ETF·ETN·스팩 제외</span>
+                <span>특수주 제외</span>
               </label>
-              <label class="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-400" title="체크 해제 시 코스피 대비 누적수익이 약해도 당일 2,000억 장대양봉이면 모두 표시">
+              <label class="flex cursor-pointer items-center gap-1" title="체크 해제 시 코스피 대비 누적수익이 약해도 기준봉 종목 모두 표시">
                 <input id="check-require-alpha" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-rose-500 focus:ring-0" />
-                <span>지수대비 강세(RS+)만</span>
+                <span>RS+ 강세만</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-1" title="체크 해제 시 기준봉 시가를 이탈한 조정 종목도 모두 포착 리스트에 표시">
+                <input id="check-require-support" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0" />
+                <span>시가지지 유지</span>
               </label>
             </div>
           </div>
@@ -1137,10 +1144,12 @@
       minValue: 1500,
       useRevenueTier: true,
       minBody: 10.0,
+      candleMode: 'OR',
       maxUpperWick: 30,
       market: 'ALL',
       excludeSpecial: true,
       requireAlpha: true,
+      requireSupport: true,
       showUnmatched: false,
       searchQuery: '',
       timingFilter: 'ALL',
@@ -1441,31 +1450,51 @@
           ? (revEok !== null && revEok >= 5000 ? 2000 : 1500)
           : state.minValue;
 
-        // Identify Active Breakout Reference Bar (0봉전 or within recent 20/80 trading days)
-        const isBarValidBreakout = (b) => {
-          if (!b || b.synthetic) return false;
+        // Identify Active Breakout Reference Bar (supports bodyGain OR gap-up yangbong dayChangePct, and prioritizes support-intact breakouts!)
+        const getBarChg = (idx) => {
+          const b = aligned[idx];
+          if (!b) return 0;
+          if (Number.isFinite(b.dayChangePct) && b.dayChangePct !== 0) return b.dayChangePct;
+          const p = idx > 0 ? aligned[idx - 1] : null;
+          return p && p.close > 0 ? ((b.close - p.close) / p.close) * 100 : 0;
+        };
+
+        const isIdxValidBreakout = (idx) => {
+          const b = aligned[idx];
+          if (!b || b.synthetic || b.close <= b.open) return false;
           const st = calcCandleStats(b);
-          return b.tradingValue >= effectiveMinValue && st.bodyGain >= state.minBody && st.upperWickPct <= state.maxUpperWick;
+          if (b.tradingValue < effectiveMinValue || st.upperWickPct > state.maxUpperWick) return false;
+          const chg = getBarChg(idx);
+          if (state.candleMode === 'BODY') return st.bodyGain >= state.minBody;
+          if (state.candleMode === 'CHANGE') return chg >= state.minBody;
+          return st.bodyGain >= state.minBody || chg >= state.minBody;
         };
 
         let refBarIdx = -1;
-        const todayIsBreakout = isBarValidBreakout(last);
+        const todayIsBreakout = isIdxValidBreakout(endIdx);
         if (todayIsBreakout) {
           refBarIdx = endIdx;
         } else if (!isSnapshot && state.breakoutMode !== 'DAY') {
           const scanDays = state.breakoutMode === 'RECENT80' ? 80 : 20;
           const searchStart = Math.max(firstMasterIdx, endIdx - scanDays);
+          let latestAnyIdx = -1;
+          let latestSupportedIdx = -1;
           for (let j = endIdx - 1; j >= searchStart; j--) {
-            if (isBarValidBreakout(aligned[j])) {
-              refBarIdx = j;
-              break;
+            if (isIdxValidBreakout(j)) {
+              if (latestAnyIdx === -1) latestAnyIdx = j;
+              if (last.close >= aligned[j].open * 0.985) {
+                latestSupportedIdx = j;
+                break;
+              }
             }
           }
+          refBarIdx = latestSupportedIdx !== -1 ? latestSupportedIdx : latestAnyIdx;
         }
 
         const activeRefIdx = refBarIdx !== -1 ? refBarIdx : endIdx;
         const refBar = aligned[activeRefIdx];
         const refStats = calcCandleStats(refBar);
+        const refEffectiveGain = Math.max(refStats.bodyGain, getBarChg(activeRefIdx));
         const daysSinceBreakout = refBarIdx !== -1 ? (endIdx - refBarIdx) : null;
 
         // 20-day average trading value prior to activeRefIdx
@@ -1598,15 +1627,17 @@
         if (state.requireAlpha && alpha <= 0) reasons.push('코스피 대비 약세');
 
         if (state.breakoutMode === 'DAY') {
-          if (last.tradingValue < effectiveMinValue) reasons.push(`당일 ${fmtNum(effectiveMinValue)}억 미달`);
-          if (lastStats.bodyGain < state.minBody) reasons.push(`당일 몸통 +${state.minBody}% 미달`);
-          if (lastStats.upperWickPct > state.maxUpperWick) reasons.push(`윗꼬리 ${state.maxUpperWick}% 초과`);
+          if (!todayIsBreakout) {
+            if (last.tradingValue < effectiveMinValue) reasons.push(`당일 ${fmtNum(effectiveMinValue)}억 미달`);
+            else if (lastStats.upperWickPct > state.maxUpperWick) reasons.push(`윗꼬리 ${state.maxUpperWick}% 초과`);
+            else reasons.push(`당일 양봉 +${state.minBody}% 미달`);
+          }
         } else {
           if (refBarIdx === -1) {
             if (last.tradingValue < effectiveMinValue) reasons.push(`${fmtNum(effectiveMinValue)}억 기준봉 없음`);
-            else if (lastStats.bodyGain < state.minBody) reasons.push(`몸통 +${state.minBody}% 미달`);
-            else reasons.push(`윗꼬리 ${state.maxUpperWick}% 초과`);
-          } else if (buyTimingCode === 'BROKEN_SUPPORT') {
+            else if (lastStats.upperWickPct > state.maxUpperWick) reasons.push(`윗꼬리 ${state.maxUpperWick}% 초과`);
+            else reasons.push(`양봉 +${state.minBody}% 미달`);
+          } else if (state.requireSupport && buyTimingCode === 'BROKEN_SUPPORT') {
             reasons.push('기준봉 시가 이탈');
           }
         }
@@ -1639,7 +1670,8 @@
           refLow: refBar.low,
           refMidPrice,
           refStopPrice,
-          refBodyGain: refStats.bodyGain,
+          refBodyGain: state.candleMode === 'BODY' ? refStats.bodyGain : refEffectiveGain,
+          refPureBodyGain: refStats.bodyGain,
           refUpperWickPct: refStats.upperWickPct,
           refLowerWickPct: refStats.lowerWickPct,
           refBodyRatioPct: refStats.bodyRatioPct,
@@ -2493,9 +2525,19 @@
         isDownDay.push(idx > st.startIdx && kospi[idx] < kospi[idx - 1]);
 
         const cStats = calcCandleStats(bar);
+        const prevB = idx > 0 ? st.aligned[idx - 1] : null;
+        const bChg = Number.isFinite(bar.dayChangePct) && bar.dayChangePct !== 0
+          ? bar.dayChangePct
+          : (prevB && prevB.close > 0 ? ((bar.close - prevB.close) / prevB.close) * 100 : 0);
+        const gainPass = state.candleMode === 'BODY'
+          ? cStats.bodyGain >= state.minBody
+          : state.candleMode === 'CHANGE'
+          ? bChg >= state.minBody
+          : (cStats.bodyGain >= state.minBody || bChg >= state.minBody);
         const isBreakout = !bar.synthetic &&
+          bar.close > bar.open &&
           bar.tradingValue >= (st.effectiveMinValue || state.minValue) &&
-          cStats.bodyGain >= state.minBody &&
+          gainPass &&
           cStats.upperWickPct <= state.maxUpperWick;
 
         if (isBreakout) {
@@ -3885,8 +3927,18 @@
         renderApp();
       });
 
+      document.getElementById('select-candle-mode')?.addEventListener('change', (e) => {
+        state.candleMode = e.target.value;
+        renderApp();
+      });
+
       document.getElementById('check-require-alpha').addEventListener('change', (e) => {
         state.requireAlpha = e.target.checked;
+        renderApp();
+      });
+
+      document.getElementById('check-require-support')?.addEventListener('change', (e) => {
+        state.requireSupport = e.target.checked;
         renderApp();
       });
 
@@ -4115,12 +4167,12 @@
         return;
       }
       const inputEl = document.getElementById('input-stock-search');
-      let raw = (inputEl?.value || '').trim();
-      if (!/^\d{6}$/.test(raw)) {
-        raw = (window.prompt('실제 1년 일봉을 불러올 6자리 종목코드를 입력하세요 (예: 267260 HD현대일렉트릭)') || '').trim();
+      let raw = (inputEl?.value || '').trim().toUpperCase();
+      if (!/^[0-9A-Z]{6}$/.test(raw)) {
+        raw = (window.prompt('실제 1년 일봉을 불러올 6자리 종목코드를 입력하세요 (예: 267260 또는 0126Z0)') || '').trim().toUpperCase();
       }
-      if (!/^\d{6}$/.test(raw)) {
-        if (raw) showToast('6자리 숫자 종목코드를 입력해 주세요 (예: 267260).', true);
+      if (!/^[0-9A-Z]{6}$/.test(raw)) {
+        if (raw) showToast('6자리 종목코드를 입력해 주세요 (예: 267260 또는 0126Z0).', true);
         return;
       }
 
