@@ -942,20 +942,29 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
         except Exception:
             pass
 
-    yearly_stocks = []
-    yearly_pullbacks = []
+    yearly_archive = []
+    min_archive_year = 2021
     for cand in combined_universe:
         code = cand["code"]
         is_etf = cand.get("type") == "ETF"
         if not is_etf and code == "005930" and cand.get("type") != "COMMON":
             continue
         bars = cache_items.get(code)
-        if not bars:
+        if not bars or len(bars) < 2:
             continue
 
-        ev = evaluate_yearly_bars(bars)
-        ev_pb = evaluate_yearly_pullback_bars(bars) if not ev else None
-        if not ev and not ev_pb:
+        yr_to_idx = {b[0]: idx for idx, b in enumerate(bars)}
+        qualified_any_year = False
+        for y in range(min_archive_year, cur_year + 1):
+            idx = yr_to_idx.get(y)
+            if idx is None or idx < 1:
+                continue
+            sub_bars = bars[: idx + 1]
+            if evaluate_yearly_bars(sub_bars) is not None or evaluate_yearly_pullback_bars(sub_bars) is not None:
+                qualified_any_year = True
+                break
+
+        if not qualified_any_year:
             continue
 
         if is_etf:
@@ -966,47 +975,25 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
             s_major, s_sub, s_label = classify_2tier_sector(
                 code, cand["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
             )
-            themes = (cat_info.get("themes") or [])[:5]
+            themes = (cat_info.get("themes") or [])[:3]
             is_parking = False
 
-        base_meta = {
+        entry = {
             "code": code,
             "name": cand["name"],
             "market": cand["market"],
             "type": cand["type"],
-            "isParkingEtf": is_parking,
             "sector": s_label,
             "sectorMajor": s_major,
-            "sectorSub": s_sub,
             "themes": themes,
-            "todayTvEok": cand.get("todayTvEok", 0.0),
+            "listedYears": len(bars),
+            "bars": [b for b in bars if b[0] >= 2005],
         }
-        if ev:
-            yearly_stocks.append({**base_meta, **ev})
-        if ev_pb:
-            yearly_pullbacks.append({**base_meta, **ev_pb})
+        if is_parking:
+            entry["isParkingEtf"] = True
+        yearly_archive.append(entry)
 
-    yearly_stocks.sort(
-        key=lambda s: (
-            0 if s.get("isParkingEtf") else 1,
-            1 if (s["condABase"] and s["upperWickPct"] <= 30.0 and s["condB"]) else 0,
-            1 if (s["condABase"] and s["upperWickPct"] <= 30.0) else 0,
-            1 if s["condB"] else 0,
-            s["bodyGainPct"],
-        ),
-        reverse=True,
-    )
-    yearly_pullbacks.sort(
-        key=lambda s: (
-            0 if s.get("isParkingEtf") else 1,
-            1 if (s["condABase"] and s["upperWickPct"] <= 30.0 and s["condB"]) else 0,
-            1 if (s["condABase"] and s["upperWickPct"] <= 30.0) else 0,
-            1 if s["condB"] else 0,
-            s["bodyGainPct"],
-        ),
-        reverse=True,
-    )
-    return yearly_stocks, yearly_pullbacks
+    return yearly_archive, min_archive_year, cur_year
 
 
 def collect_live_dataset():
@@ -1155,7 +1142,7 @@ def collect_live_dataset():
                 "progress": 96,
                 "message": f"전 종목({total_universe:,}개) + ETF({len(all_etfs):,}개) 연봉 전고점·10이평선 돌파 스캔 중...",
             })
-            yearly_stocks, yearly_pullbacks = collect_yearly_breakout_stocks(
+            yearly_archive, y_min_yr, y_max_yr = collect_yearly_breakout_stocks(
                 all_common,
                 sector_catalog,
                 latest_date=dates[-1] if dates else "",
@@ -1187,15 +1174,16 @@ def collect_live_dataset():
                 "sourceName": f"코스피·코스닥 전종목({total_universe:,}개) 4개월 전수",
                 "fetchedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "stocks": stocks,
-                "yearlyStocks": yearly_stocks,
-                "yearlyPullbackStocks": yearly_pullbacks,
+                "yearlyArchive": yearly_archive,
+                "yearlyMinYear": y_min_yr,
+                "yearlyMaxYear": y_max_yr,
                 "yearlyScannedTotal": total_universe + len(all_etfs),
                 "yearlyCommonTotal": total_universe,
                 "yearlyEtfTotal": len(all_etfs),
             }
 
             with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-                json.dump(dataset, fp, ensure_ascii=False)
+                json.dump(dataset, fp, ensure_ascii=False, separators=(",", ":"))
 
             _fetch_status = {
                 "running": False,
@@ -1391,7 +1379,7 @@ class LiveRSHandler(SimpleHTTPRequestHandler):
                     "condABase": bool(c > o and prev5 and c > prev5_high),
                     "condB": bool(c > o and ma10 is not None and below_ma10_years >= 3 and c > ma10),
                     "listedYears": n,
-                    "bars": bars[-16:],
+                    "bars": [b for b in bars if b[0] >= 2005],
                     "allClosesForMa": closes[-25:],
                     "isCustomLookup": True,
                 }
@@ -1453,7 +1441,7 @@ def enrich_cached_sectors():
 
 
 def enrich_cached_yearly(force_rebuild=False):
-    """Build/update yearlyStocks & yearlyPullbackStocks (Common + ETFs) inside existing live_market_data.json."""
+    """Build/update multi-year (2021~current) yearlyArchive (Common + ETFs) inside existing live_market_data.json."""
     if not os.path.exists(CACHE_FILE):
         return collect_live_dataset()
     all_common, all_etfs, mkt_counts = fetch_all_market_common_stocks(include_etfs=True)
@@ -1461,17 +1449,20 @@ def enrich_cached_yearly(force_rebuild=False):
     with open(CACHE_FILE, "r", encoding="utf-8") as fp:
         ds = json.load(fp)
     latest_date = (ds.get("dates") or [""])[-1]
-    yearly_stocks, yearly_pullbacks = collect_yearly_breakout_stocks(
+    yearly_archive, y_min_yr, y_max_yr = collect_yearly_breakout_stocks(
         all_common, catalog, latest_date=latest_date, force_rebuild=force_rebuild, all_etfs=all_etfs
     )
-    ds["yearlyStocks"] = yearly_stocks
-    ds["yearlyPullbackStocks"] = yearly_pullbacks
+    ds.pop("yearlyStocks", None)
+    ds.pop("yearlyPullbackStocks", None)
+    ds["yearlyArchive"] = yearly_archive
+    ds["yearlyMinYear"] = y_min_yr
+    ds["yearlyMaxYear"] = y_max_yr
     ds["yearlyScannedTotal"] = len(all_common) + len(all_etfs)
     ds["yearlyCommonTotal"] = len(all_common)
     ds["yearlyEtfTotal"] = len(all_etfs)
     ds["scannedEtf"] = len(all_etfs)
     with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-        json.dump(ds, fp, ensure_ascii=False)
+        json.dump(ds, fp, ensure_ascii=False, separators=(",", ":"))
     return ds
 
 
@@ -1480,9 +1471,8 @@ def main():
     if "--enrich-yearly" in sys.argv:
         t0 = time.time()
         ds = enrich_cached_yearly(force_rebuild=("--force" in sys.argv))
-        ys = ds.get("yearlyStocks", [])
-        ypb = ds.get("yearlyPullbackStocks", [])
-        print(f"[OK] Scanned {ds.get('yearlyScannedTotal')} items -> {len(ys)} breakouts, {len(ypb)} pullbacks in {time.time()-t0:.1f}s")
+        ya = ds.get("yearlyArchive", [])
+        print(f"[OK] Scanned {ds.get('yearlyScannedTotal')} items -> {len(ya)} multi-year archive items ({ds.get('yearlyMinYear')}~{ds.get('yearlyMaxYear')}) in {time.time()-t0:.1f}s")
         return
     if "--enrich-sectors" in sys.argv:
         t0 = time.time()

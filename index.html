@@ -675,15 +675,32 @@
     <!-- TAB 1B: SEPARATE YEARLY BREAKOUT & LONG-TERM 10-MA SCANNER          -->
     <!-- =================================================================== -->
     <section id="view-yearly" class="hidden space-y-4">
-      <!-- TOP BIG 2-WAY MODE SWITCHER: [🔥 2026 연봉 돌파 리스트] vs [🎯 2025 연봉 포착눌림 리스트] -->
+      <!-- FUTURE-PROOF YEAR SELECTOR BAR (2021 ~ Current/Future Year Auto-Expanding) + CSV EXPORT -->
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-800 bg-slate-900/95 px-3.5 py-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="shrink-0 text-xs font-extrabold text-amber-300">📅 조회 연도 선택:</span>
+          <div id="yearly-year-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs">
+            <!-- Dynamically populated: e.g. [2026년(진행중)] [2025년] ... [2021년] (+ auto 2027, 2028...) -->
+          </div>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <span id="yearly-archive-note" class="text-[11px] text-slate-400">해가 바뀌면 새 연도가 자동 추가됩니다</span>
+          <button id="btn-export-yearly-csv" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95" title="현재 선택한 연도·모드의 포착 리스트를 엑셀(CSV) 파일로 저장합니다">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            <span>연도별 CSV 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TOP BIG 2-WAY MODE SWITCHER: Dynamic Year Breakout vs Pullback -->
       <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <button id="btn-ymode-breakout" type="button" class="flex items-center justify-between gap-3 rounded-xl border-2 border-amber-400 bg-amber-500/15 px-4 py-3 text-left shadow-md transition">
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-sm sm:text-base font-extrabold text-white">🔥 2026 연봉 돌파 리스트</span>
+              <span id="ymode-breakout-title" class="text-sm sm:text-base font-extrabold text-white">🔥 2026년 연봉 돌파 리스트</span>
               <span id="ymode-breakout-count" class="tabular-nums rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-950">0종목</span>
             </div>
-            <p class="mt-0.5 text-[11px] sm:text-xs text-amber-100/90">올해 빨간 양봉으로 5년 전고점 몸통돌파(🅰) 또는 3년+ 침체 후 10선 돌파(🅱)</p>
+            <p id="ymode-breakout-sub" class="mt-0.5 text-[11px] sm:text-xs text-amber-100/90">선택 연도에 빨간 양봉으로 5년 전고점 몸통돌파(🅰) 또는 3년+ 침체 후 10선 돌파(🅱)</p>
           </div>
           <span class="shrink-0 text-xs font-bold text-amber-300">보기 ▸</span>
         </button>
@@ -691,10 +708,10 @@
         <button id="btn-ymode-pullback" type="button" class="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80">
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-sm sm:text-base font-extrabold text-slate-200">🎯 2025 연봉 포착눌림 리스트</span>
+              <span id="ymode-pullback-title" class="text-sm sm:text-base font-extrabold text-slate-200">🎯 2025포착 → 2026년 눌림 리스트</span>
               <span id="ymode-pullback-count" class="tabular-nums rounded-full bg-sky-500/25 border border-sky-400/50 px-2.5 py-0.5 text-xs font-extrabold text-sky-200">0종목</span>
             </div>
-            <p class="mt-0.5 text-[11px] sm:text-xs text-slate-400">2025년 연봉 포착 종목 중 올해(2026) 파란 음봉(현재가 &lt; 시가) 눌림 발생 종목</p>
+            <p id="ymode-pullback-sub" class="mt-0.5 text-[11px] sm:text-xs text-slate-400">직전 연도 연봉 포착 종목 중 선택 연도에 파란 음봉(종가 &lt; 시가) 눌림 발생 종목</p>
           </div>
           <span class="shrink-0 text-xs font-bold text-sky-300">보기 ▸</span>
         </button>
@@ -1393,7 +1410,8 @@
         }
       ];
 
-      return { dates, kospi, samsung, hasSamsung: true, hasKospi: true, isSnapshot: false, stocks, yearlyStocks, yearlyPullbackStocks, yearlyScannedTotal: 3761, isDemo: true };
+      const yearlyArchive = [...yearlyStocks, ...yearlyPullbackStocks];
+      return { dates, kospi, samsung, hasSamsung: true, hasKospi: true, isSnapshot: false, stocks, yearlyArchive, yearlyMinYear: 2021, yearlyMaxYear: 2026, yearlyScannedTotal: 3761, isDemo: true };
     }
 
     // =========================================================================
@@ -1444,7 +1462,8 @@
       shadeDownDays: true,
       showBuySignals: true,
       selectedCode: null,
-      yearlyMode: 'BREAKOUT', // 'BREAKOUT' (2026 연봉 돌파) | 'PULLBACK' (2025 연봉 포착눌림)
+      yearlySelectedYear: null, // null = auto-select latest year (e.g. 2026, 2027, 2028...)
+      yearlyMode: 'BREAKOUT', // 'BREAKOUT' (Y년 연봉 돌파) | 'PULLBACK' ((Y-1)년 포착 -> Y년 눌림)
       yearlyMarket: 'ALL',
       yearlyWickLimit: 30,
       yearlyHideParkingEtf: true,
@@ -4091,74 +4110,255 @@
     }
 
     // =========================================================================
-    // 8B. SEPARATE YEARLY BREAKOUT & LONG-TERM 10-MA ENGINE & KIWOOM CHART
+    // 8B. MULTI-YEAR (2021 ~ FUTURE AUTO-EXPANDING) YEARLY ENGINE & KIWOOM CHART
     // =========================================================================
     let yearlyHoverState = { bars: [], hitBoxes: [], item: null };
 
-    function evaluateYearlyList(mode = state.yearlyMode) {
+    function getYearlyBounds() {
+      const ds = state.dataset || {};
+      const latestDateStr = Array.isArray(ds.dates) && ds.dates.length > 0 ? ds.dates[ds.dates.length - 1] : '';
+      const inferredCurYear = latestDateStr && latestDateStr.length >= 4
+        ? Number(latestDateStr.slice(0, 4))
+        : new Date().getFullYear();
+      const maxYear = Number(ds.yearlyMaxYear) || inferredCurYear;
+      const minYear = Number(ds.yearlyMinYear) || 2021;
+      return { minYear: Math.min(minYear, maxYear), maxYear };
+    }
+
+    function getActiveYearlyTargetYear() {
+      const { minYear, maxYear } = getYearlyBounds();
+      if (!state.yearlySelectedYear || state.yearlySelectedYear > maxYear || state.yearlySelectedYear < minYear) {
+        state.yearlySelectedYear = maxYear;
+      }
+      return state.yearlySelectedYear;
+    }
+
+    function evalSingleBarBreakoutAtIdx(bars, idx) {
+      if (!bars || idx < 1 || idx >= bars.length) return null;
+      const [yr, o, h, l, c, v] = bars[idx];
+      if (c <= o || o <= 0) return null;
+
+      const rng = Math.max(1, h - l);
+      const upperWickPct = Number((((h - c) / rng) * 100).toFixed(1));
+      const bodyGainPct = Number((((c - o) / o) * 100).toFixed(1));
+
+      const prev5 = bars.slice(Math.max(0, idx - 5), idx);
+      const prev5High = prev5.length > 0 ? Math.max(...prev5.map((b) => b[2])) : 0;
+      const prev5BodyHigh = prev5.length > 0 ? Math.max(...prev5.map((b) => Math.max(b[1], b[4]))) : 0;
+      const condABase = prev5.length > 0 && c > prev5High;
+      const breakoutPct = prev5High > 0 ? Number((((c - prev5High) / prev5High) * 100).toFixed(1)) : 0;
+
+      const calcMaAt = (k, len) => {
+        if (k < len - 1) return null;
+        let s = 0;
+        for (let j = k - len + 1; j <= k; j++) s += bars[j][4];
+        return s / len;
+      };
+      const ma5Raw = calcMaAt(idx, 5);
+      const ma10Raw = calcMaAt(idx, 10);
+      const ma5 = ma5Raw !== null ? Math.round(ma5Raw) : null;
+      const ma10 = ma10Raw !== null ? Math.round(ma10Raw) : null;
+
+      let belowMa10Years = 0;
+      if (idx >= 12) {
+        for (let k = idx - 1; k >= 9; k--) {
+          const m10k = calcMaAt(k, 10);
+          if (m10k !== null && bars[k][4] <= m10k) belowMa10Years++;
+          else break;
+        }
+      }
+      const condB = Boolean(ma10 !== null && belowMa10Years >= 3 && c > ma10);
+      const aboveMa10Pct = ma10 && ma10 > 0 ? Number((((c - ma10) / ma10) * 100).toFixed(1)) : null;
+
+      const prevVols = prev5.map((b) => b[5]).filter((x) => x > 0);
+      const avgVol5y = prevVols.length > 0 ? prevVols.reduce((a, b) => a + b, 0) / prevVols.length : v;
+      const volRatioPct = avgVol5y > 0 ? Number(((v / avgVol5y) * 100).toFixed(1)) : 100;
+
+      if (!condABase && !condB) return null;
+      return {
+        year: yr, open: o, high: h, low: l, close: c, volume: v,
+        bodyGainPct, upperWickPct, prev5High, prev5BodyHigh, prev5Count: prev5.length,
+        breakoutPct, ma5, ma10, aboveMa10Pct, belowMa10Years, volRatioPct,
+        condABase, condB
+      };
+    }
+
+    function evaluateYearlyList(mode = state.yearlyMode, targetYear = getActiveYearlyTargetYear()) {
       const isPbMode = mode === 'PULLBACK';
-      const rawList = isPbMode
-        ? (Array.isArray(state.dataset.yearlyPullbackStocks) ? state.dataset.yearlyPullbackStocks : [])
-        : (Array.isArray(state.dataset.yearlyStocks) ? state.dataset.yearlyStocks : []);
+      const { maxYear } = getYearlyBounds();
+      const rawArchive = Array.isArray(state.dataset.yearlyArchive)
+        ? state.dataset.yearlyArchive
+        : [...(state.dataset.yearlyStocks || []), ...(state.dataset.yearlyPullbackStocks || [])];
 
-      return rawList.map((ys) => {
-        const candleOk = isPbMode ? (ys.close < ys.open) : (ys.close > ys.open);
-        const passA = Boolean(candleOk && ys.condABase && ys.upperWickPct <= state.yearlyWickLimit);
-        const passB = Boolean(candleOk && ys.condB);
-        const isBoth = passA && passB;
-        const matched = passA || passB || Boolean(ys.isCustomLookup);
+      const out = [];
+      for (const item of rawArchive) {
+        if (!item.isCustomLookup) {
+          if (item.type !== 'COMMON' && item.type !== 'ETF') continue;
+          if (state.yearlyHideParkingEtf && item.isParkingEtf) continue;
+        }
+        const bars = Array.isArray(item.bars) ? item.bars : [];
+        if (bars.length < 2) continue;
 
-        let badgeText = '조건 미충족 (직접조회)';
-        let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
-        let priority = 0;
+        let tIdx = bars.findIndex((b) => b[0] === targetYear);
+        if (tIdx === -1 && item.isCustomLookup) {
+          tIdx = bars.length - 1;
+        }
+        if (tIdx < 1) continue;
 
-        if (isPbMode) {
-          if (isBoth) {
-            badgeText = `🎯 2025 ⭐동시돌파 → 음봉눌림`;
-            badgeCls = 'border-amber-400/70 bg-amber-500/25 text-amber-200';
-            priority = 300 + ys.bodyGainPct * 0.2 + (100 - Math.min(100, ys.volRatioPct)) * 0.1;
-          } else if (passA) {
-            badgeText = '🎯 2025 🅰전고점돌파 → 음봉눌림';
-            badgeCls = 'border-sky-400/65 bg-sky-500/20 text-sky-200';
-            priority = 200 + ys.bodyGainPct * 0.15 + (100 - Math.min(100, ys.volRatioPct)) * 0.1;
-          } else if (passB) {
-            badgeText = `🎯 2025 🅱${ys.belowMa10Years}년10선돌파 → 음봉눌림`;
-            badgeCls = 'border-indigo-400/65 bg-indigo-500/20 text-indigo-200';
-            priority = 100 + ys.belowMa10Years * 3 + ys.bodyGainPct * 0.1;
+        const [yr, o, h, l, c, v] = bars[tIdx];
+        const latestBar = bars[bars.length - 1];
+        const latestClose = latestBar[4];
+
+        // Future outcome metrics when reviewing historical completed years (e.g. 2021~2025)
+        let futureMaxHigh = null;
+        let futureMaxYear = null;
+        let futureMaxGainPct = null;
+        if (tIdx < bars.length - 1 && c > 0) {
+          for (let f = tIdx + 1; f < bars.length; f++) {
+            if (futureMaxHigh === null || bars[f][2] > futureMaxHigh) {
+              futureMaxHigh = bars[f][2];
+              futureMaxYear = bars[f][0];
+            }
           }
-        } else {
-          if (isBoth) {
-            badgeText = `⭐ 동시충족 (5년고점 + ${ys.belowMa10Years}년 10선돌파)`;
-            badgeCls = 'border-amber-400/70 bg-amber-500/25 text-amber-200';
-            priority = 300 + ys.bodyGainPct;
-          } else if (passA) {
-            badgeText = '🅰 5년 전고점 몸통돌파';
-            badgeCls = 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200';
-            priority = 200 + ys.bodyGainPct;
-          } else if (passB) {
-            badgeText = `🅱 ${ys.belowMa10Years}년 만에 10선 돌파`;
-            badgeCls = 'border-sky-400/60 bg-sky-500/20 text-sky-200';
-            priority = 100 + ys.belowMa10Years * 3 + ys.bodyGainPct * 0.2;
+          if (futureMaxHigh !== null) {
+            futureMaxGainPct = Number((((futureMaxHigh - c) / c) * 100).toFixed(1));
           }
         }
 
-        return {
-          ...ys,
-          sectorMajor: ys.sectorMajor || (ys.sector ? String(ys.sector).split('·')[0].trim() : '기타'),
-          passA,
-          passB,
-          isBoth,
-          matched,
-          badgeText,
-          badgeCls,
-          priority
+        const calcMaAt = (k, len) => {
+          if (k < len - 1) return null;
+          let s = 0;
+          for (let j = k - len + 1; j <= k; j++) s += bars[j][4];
+          return Math.round(s / len);
         };
-      }).filter((ys) => {
-        if (ys.isCustomLookup) return true;
-        if (ys.type !== 'COMMON' && ys.type !== 'ETF') return false;
-        if (state.yearlyHideParkingEtf && ys.isParkingEtf) return false;
-        return true;
-      });
+
+        if (!isPbMode) {
+          const evBo = evalSingleBarBreakoutAtIdx(bars, tIdx);
+          if (!evBo && !item.isCustomLookup) continue;
+
+          const passA = Boolean(evBo && evBo.condABase && evBo.upperWickPct <= state.yearlyWickLimit);
+          const passB = Boolean(evBo && evBo.condB);
+          if (!passA && !passB && !item.isCustomLookup) continue;
+
+          const isBoth = passA && passB;
+          let badgeText = '조건 미충족 (직접조회)';
+          let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
+          let priority = 0;
+          if (isBoth) {
+            badgeText = `⭐ 동시충족 (5년고점 + ${evBo.belowMa10Years}년 10선돌파)`;
+            badgeCls = 'border-amber-400/70 bg-amber-500/25 text-amber-200';
+            priority = 300 + evBo.bodyGainPct;
+          } else if (passA) {
+            badgeText = '🅰 5년 전고점 몸통돌파';
+            badgeCls = 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200';
+            priority = 200 + evBo.bodyGainPct;
+          } else if (passB) {
+            badgeText = `🅱 ${evBo.belowMa10Years}년 만에 10선 돌파`;
+            badgeCls = 'border-sky-400/60 bg-sky-500/20 text-sky-200';
+            priority = 100 + evBo.belowMa10Years * 3 + evBo.bodyGainPct * 0.2;
+          }
+
+          const fallbackGain = o > 0 ? Number((((c - o) / o) * 100).toFixed(1)) : 0;
+          const fallbackWick = Number((((h - c) / Math.max(1, h - l)) * 100).toFixed(1));
+          out.push({
+            ...item,
+            sectorMajor: item.sectorMajor || (item.sector ? String(item.sector).split('·')[0].trim() : '기타'),
+            year: yr, open: o, high: h, low: l, close: c, volume: v,
+            latestClose,
+            isHistoricalYear: yr < maxYear,
+            futureMaxHigh, futureMaxYear, futureMaxGainPct,
+            bodyGainPct: evBo ? evBo.bodyGainPct : fallbackGain,
+            upperWickPct: evBo ? evBo.upperWickPct : fallbackWick,
+            prev5High: evBo ? evBo.prev5High : 0,
+            prev5BodyHigh: evBo ? evBo.prev5BodyHigh : 0,
+            prev5Count: evBo ? evBo.prev5Count : 0,
+            breakoutPct: evBo ? evBo.breakoutPct : 0,
+            ma5: evBo ? evBo.ma5 : calcMaAt(tIdx, 5),
+            ma10: evBo ? evBo.ma10 : calcMaAt(tIdx, 10),
+            aboveMa10Pct: evBo ? evBo.aboveMa10Pct : 0,
+            belowMa10Years: evBo ? evBo.belowMa10Years : 0,
+            volRatioPct: evBo ? evBo.volRatioPct : 100,
+            condABase: Boolean(evBo?.condABase),
+            condB: Boolean(evBo?.condB),
+            passA, passB, isBoth,
+            matched: passA || passB || Boolean(item.isCustomLookup),
+            isPullbackItem: false,
+            badgeText, badgeCls, priority,
+            targetBarIdx: tIdx
+          });
+        } else {
+          // PULLBACK MODE: (targetYear - 1) Breakout -> targetYear Blue Bearish Pullback (c < o)
+          const prevIdx = tIdx - 1;
+          const hasExactPrevYear = prevIdx >= 1 && bars[prevIdx][0] === targetYear - 1;
+          const evPrev = hasExactPrevYear ? evalSingleBarBreakoutAtIdx(bars, prevIdx) : null;
+          const isBlueCandle = c < o && o > 0 && c > 0;
+
+          if ((!isBlueCandle || !evPrev) && !item.isCustomLookup) continue;
+
+          const passA = Boolean(isBlueCandle && evPrev && evPrev.condABase && evPrev.upperWickPct <= state.yearlyWickLimit);
+          const passB = Boolean(isBlueCandle && evPrev && evPrev.condB);
+          if (!passA && !passB && !item.isCustomLookup) continue;
+
+          const isBoth = passA && passB;
+          const pYr = bars[prevIdx]?.[0] || (targetYear - 1);
+          const po = bars[prevIdx]?.[1] || o;
+          const pc = bars[prevIdx]?.[4] || c;
+          const pv = bars[prevIdx]?.[5] || v;
+          const prevMidPrice = Math.round((po + pc) / 2);
+          const pullbackPct = o > 0 ? Number((((c - o) / o) * 100).toFixed(1)) : 0;
+          const volVsPrevPct = pv > 0 ? Number(((v / pv) * 100).toFixed(1)) : 100;
+          const curMa5 = calcMaAt(tIdx, 5);
+          const curMa10 = calcMaAt(tIdx, 10);
+
+          let badgeText = '조건 미충족 (직접조회)';
+          let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
+          let priority = 0;
+          const shortPrevYr = String(pYr).slice(2);
+          if (isBoth) {
+            badgeText = `🎯 ${shortPrevYr}년 ⭐동시돌파 → 음봉눌림`;
+            badgeCls = 'border-amber-400/70 bg-amber-500/25 text-amber-200';
+            priority = 300 + (evPrev?.bodyGainPct || 0) * 0.2 + (100 - Math.min(100, volVsPrevPct)) * 0.1;
+          } else if (passA) {
+            badgeText = `🎯 ${shortPrevYr}년 🅰전고점돌파 → 음봉눌림`;
+            badgeCls = 'border-sky-400/65 bg-sky-500/20 text-sky-200';
+            priority = 200 + (evPrev?.bodyGainPct || 0) * 0.15 + (100 - Math.min(100, volVsPrevPct)) * 0.1;
+          } else if (passB) {
+            badgeText = `🎯 ${shortPrevYr}년 🅱${evPrev.belowMa10Years}년10선돌파 → 음봉눌림`;
+            badgeCls = 'border-indigo-400/65 bg-indigo-500/20 text-indigo-200';
+            priority = 100 + (evPrev?.belowMa10Years || 0) * 3 + (evPrev?.bodyGainPct || 0) * 0.1;
+          }
+
+          out.push({
+            ...item,
+            sectorMajor: item.sectorMajor || (item.sector ? String(item.sector).split('·')[0].trim() : '기타'),
+            year: yr, prevYear: pYr,
+            open: o, high: h, low: l, close: c, volume: v,
+            latestClose,
+            isHistoricalYear: yr < maxYear,
+            futureMaxHigh, futureMaxYear, futureMaxGainPct,
+            pullbackPct,
+            prevOpen: po, prevClose: pc, prevMidPrice,
+            bodyGainPct: evPrev ? evPrev.bodyGainPct : 0,
+            upperWickPct: evPrev ? evPrev.upperWickPct : 0,
+            prev5High: evPrev ? evPrev.prev5High : 0,
+            prev5BodyHigh: evPrev ? evPrev.prev5BodyHigh : 0,
+            prev5Count: evPrev ? evPrev.prev5Count : 0,
+            breakoutPct: evPrev ? evPrev.breakoutPct : 0,
+            ma5: curMa5, ma10: curMa10,
+            aboveMa10Pct: curMa10 && curMa10 > 0 ? Number((((c - curMa10) / curMa10) * 100).toFixed(1)) : null,
+            belowMa10Years: evPrev ? evPrev.belowMa10Years : 0,
+            volRatioPct: volVsPrevPct,
+            condABase: Boolean(evPrev?.condABase),
+            condB: Boolean(evPrev?.condB),
+            passA, passB, isBoth,
+            matched: passA || passB || Boolean(item.isCustomLookup),
+            isPullbackItem: true,
+            badgeText, badgeCls, priority,
+            targetBarIdx: tIdx
+          });
+        }
+      }
+      return out;
     }
 
     function filterByYearlyMarket(list) {
@@ -4171,9 +4371,45 @@
       });
     }
 
+    function renderYearlyYearButtons() {
+      const { minYear, maxYear } = getYearlyBounds();
+      const curSel = getActiveYearlyTargetYear();
+      const wrap = document.getElementById('yearly-year-buttons');
+      if (!wrap) return;
+
+      const years = [];
+      for (let y = maxYear; y >= minYear; y--) years.push(y);
+
+      wrap.innerHTML = years.map((y) => {
+        const active = y === curSel;
+        const isCurrent = y === maxYear;
+        const label = isCurrent ? `${y}년 (진행중)` : `${y}년`;
+        return `<button type="button" data-ysel="${y}" class="yyear-btn shrink-0 rounded-lg border px-3 py-1 font-extrabold transition ${
+          active
+            ? 'border-amber-400 bg-amber-400 text-slate-950 shadow'
+            : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-amber-400/50 hover:text-white'
+        }">${label}</button>`;
+      }).join('');
+
+      wrap.querySelectorAll('.yyear-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.yearlySelectedYear = Number(btn.getAttribute('data-ysel'));
+          state.selectedYearlyCode = null;
+          state.yearlySectorFilter = 'ALL';
+          renderYearlyTab();
+        });
+      });
+
+      const noteEl = document.getElementById('yearly-archive-note');
+      if (noteEl) {
+        noteEl.textContent = `${minYear}~${maxYear}년 연도별 아카이브 (새해 자동 추가)`;
+      }
+    }
+
     function updateYearlyBadgeCount() {
-      const boMatched = filterByYearlyMarket(evaluateYearlyList('BREAKOUT')).filter((x) => x.passA || x.passB);
-      const pbMatched = filterByYearlyMarket(evaluateYearlyList('PULLBACK')).filter((x) => x.passA || x.passB);
+      const targetYear = getActiveYearlyTargetYear();
+      const boMatched = filterByYearlyMarket(evaluateYearlyList('BREAKOUT', targetYear)).filter((x) => x.passA || x.passB);
+      const pbMatched = filterByYearlyMarket(evaluateYearlyList('PULLBACK', targetYear)).filter((x) => x.passA || x.passB);
 
       const badge = document.getElementById('yearly-badge-count');
       if (badge) {
@@ -4186,7 +4422,21 @@
     }
 
     function syncYearlyModeUI() {
+      const targetYear = getActiveYearlyTargetYear();
+      const prevYear = targetYear - 1;
+      const { maxYear } = getYearlyBounds();
+      const yrLabel = targetYear === maxYear ? `${targetYear}년(올해)` : `${targetYear}년`;
       const isPb = state.yearlyMode === 'PULLBACK';
+
+      const boTitleEl = document.getElementById('ymode-breakout-title');
+      const boSubEl = document.getElementById('ymode-breakout-sub');
+      const pbTitleEl = document.getElementById('ymode-pullback-title');
+      const pbSubEl = document.getElementById('ymode-pullback-sub');
+      if (boTitleEl) boTitleEl.textContent = `🔥 ${targetYear}년 연봉 돌파 리스트`;
+      if (boSubEl) boSubEl.textContent = `${targetYear}년 빨간 양봉으로 5년 전고점 몸통돌파(🅰) 또는 3년+ 침체 후 10선 돌파(🅱)`;
+      if (pbTitleEl) pbTitleEl.textContent = `🎯 ${prevYear}포착 → ${targetYear}년 눌림 리스트`;
+      if (pbSubEl) pbSubEl.textContent = `${prevYear}년 연봉 포착 종목 중 ${targetYear}년에 파란 음봉(종가 < 시가) 눌림 발생 종목`;
+
       const btnBo = document.getElementById('btn-ymode-breakout');
       const btnPb = document.getElementById('btn-ymode-pullback');
       if (btnBo && btnPb) {
@@ -4206,48 +4456,115 @@
 
       if (isPb) {
         if (tagEl) {
-          tagEl.textContent = '2025 포착 → 2026 눌림';
+          tagEl.textContent = `${prevYear} 포착 → ${targetYear} 눌림`;
           tagEl.className = 'rounded-md bg-sky-400 px-2 py-0.5 text-xs font-extrabold text-slate-950';
         }
-        if (titleEl) titleEl.textContent = '2025 연봉 포착눌림 리스트 (작년 연봉돌파 대장주 → 올해 파란 음봉 눌림목)';
+        if (titleEl) titleEl.textContent = `${prevYear}년 연봉 포착 → ${yrLabel} 파란 음봉 눌림 리스트`;
         if (descEl) {
-          descEl.innerHTML = '<strong>2025년 확정 연봉</strong>이 연봉 포착 조건(<strong>🅰 5년 전고점 몸통돌파</strong> 또는 <strong>🅱 3년+ 침체 후 10이평선 돌파</strong>)을 달성했던 종목·ETF 중에서, <strong>올해(2026년) 파란 음봉(현재가 &lt; 올해 시가)으로 눌림이 발생한 전 종목</strong>을 빠짐없이 보여줍니다.';
+          descEl.innerHTML = `<strong>${prevYear}년 확정 연봉</strong>이 연봉 포착 조건(<strong>🅰 5년 전고점 몸통돌파</strong> 또는 <strong>🅱 3년+ 침체 후 10이평선 돌파</strong>)을 달성했던 종목·ETF 중, <strong>${yrLabel} 파란 음봉(종가 &lt; 시가)으로 눌림이 발생한 전 종목</strong>을 빠짐없이 정리합니다.`;
         }
-        if (listHeading) listHeading.textContent = '🎯 2025 연봉 포착눌림 리스트';
-        if (wickLabel) wickLabel.textContent = '2025 기준봉 윗꼬리';
-        document.getElementById('ykpi-title-1').textContent = '2025 포착 → 음봉눌림 합계';
-        document.getElementById('ykpi-title-2').textContent = '⭐ 2025 동시돌파 후 눌림';
-        document.getElementById('ykpi-sub-2').textContent = '작년 전고점+10선 동시돌파 종목 눌림';
-        document.getElementById('ykpi-title-3').textContent = '🅰 2025 전고점돌파 후 눌림';
-        document.getElementById('ykpi-sub-3').textContent = '비에이치아이·두산에너빌리티 등 눌림';
-        document.getElementById('ykpi-title-4').textContent = '🅱 2025 장기10선돌파 후 눌림';
-        document.getElementById('ykpi-sub-4').textContent = '3년+ 침체탈출 기준봉 다음해 눌림';
+        if (listHeading) listHeading.textContent = `🎯 ${prevYear}포착 → ${targetYear}년 눌림 리스트`;
+        if (wickLabel) wickLabel.textContent = `${prevYear} 기준봉 윗꼬리`;
+        document.getElementById('ykpi-title-1').textContent = `${targetYear}년 음봉눌림 합계`;
+        document.getElementById('ykpi-title-2').textContent = `⭐ ${prevYear} 동시돌파 후 눌림`;
+        document.getElementById('ykpi-sub-2').textContent = `${prevYear}년 전고점+10선 동시돌파 후 눌림`;
+        document.getElementById('ykpi-title-3').textContent = `🅰 ${prevYear} 전고점돌파 후 눌림`;
+        document.getElementById('ykpi-sub-3').textContent = `${prevYear}년 5년고점 돌파 대장주 눌림`;
+        document.getElementById('ykpi-title-4').textContent = `🅱 ${prevYear} 장기10선돌파 후 눌림`;
+        document.getElementById('ykpi-sub-4').textContent = `${prevYear}년 3년+ 침체탈출 후 첫 눌림`;
       } else {
         if (tagEl) {
-          tagEl.textContent = '2026 돌파 검색';
+          tagEl.textContent = `${targetYear}년 돌파 검색`;
           tagEl.className = 'rounded-md bg-amber-500 px-2 py-0.5 text-xs font-extrabold text-slate-950';
         }
-        if (titleEl) titleEl.textContent = '2026 연봉 돌파 리스트 (5년 전고점 몸통돌파 · 3년+ 침체 후 10이평선 돌파)';
+        if (titleEl) titleEl.textContent = `${yrLabel} 연봉 돌파 리스트 (5년 전고점 몸통돌파 · 3년+ 침체 후 10이평선 돌파)`;
         if (descEl) {
-          descEl.innerHTML = '기존 일봉 포착 리스트와 별개로 <strong>코스피·코스닥 보통주 전 종목 + 국내 상장 ETF 전체</strong>의 연봉을 전수 검사합니다. <strong>최소 거래대금 제한 없음</strong> · <strong>올해 양봉 필수</strong> · <strong>🅰 5년 전고점(꼬리포함) 몸통 돌파(윗꼬리 제외)</strong> 또는 <strong>🅱 3년 이상 연봉 10 이동평균선 아래 체류 후 올해 양봉으로 10선 위에 안착한 종목·ETF</strong>를 포착합니다.';
+          descEl.innerHTML = `<strong>코스피·코스닥 보통주 전 종목 + 국내 상장 ETF 전체</strong> 대상 <strong>${yrLabel}</strong> 기준 검사 결과입니다. <strong>최소 거래대금 제한 없음</strong> · <strong>${targetYear}년 양봉 필수</strong> · <strong>🅰 직전 5년 전고점(꼬리포함) 몸통 돌파(윗꼬리 제외)</strong> 또는 <strong>🅱 직전 3년+ 연속 10선 아래 체류 후 ${targetYear}년 양봉으로 10선 위에 안착한 종목·ETF</strong>를 포착합니다.`;
         }
-        if (listHeading) listHeading.textContent = '🔥 2026 연봉 돌파 리스트';
+        if (listHeading) listHeading.textContent = `🔥 ${targetYear}년 연봉 돌파 리스트`;
         if (wickLabel) wickLabel.textContent = '🅰 전고점 윗꼬리';
-        document.getElementById('ykpi-title-1').textContent = '2026 연봉 돌파 합계 (주식+ETF)';
+        document.getElementById('ykpi-title-1').textContent = `${targetYear}년 연봉 돌파 합계`;
         document.getElementById('ykpi-title-2').textContent = '⭐ A+B 동시 충족 (최강)';
         document.getElementById('ykpi-sub-2').textContent = '5년 전고점 + 장기 10선 동시 돌파';
         document.getElementById('ykpi-title-3').textContent = '🅰 5년 전고점 몸통돌파';
         document.getElementById('ykpi-sub-3').textContent = '5년 꼬리 최고가 돌파 · 윗꼬리 제외';
         document.getElementById('ykpi-title-4').textContent = '🅱 장기 10이평선 돌파';
-        document.getElementById('ykpi-sub-4').textContent = '3년+ 10선 아래 → 올해 양봉 안착';
+        document.getElementById('ykpi-sub-4').textContent = `3년+ 10선 아래 → ${targetYear}년 양봉 안착`;
       }
     }
 
+    function exportYearlyCsv() {
+      const targetYear = getActiveYearlyTargetYear();
+      const isPb = state.yearlyMode === 'PULLBACK';
+      const allEvaluated = evaluateYearlyList(state.yearlyMode, targetYear);
+      const marketFiltered = filterByYearlyMarket(allEvaluated).filter((x) => x.matched);
+      const typePool = marketFiltered.filter((x) => {
+        if (state.yearlyTypeFilter === 'BOTH') return x.isBoth;
+        if (state.yearlyTypeFilter === 'CONDA') return x.passA;
+        if (state.yearlyTypeFilter === 'CONDB') return x.passB;
+        return true;
+      });
+      const q = state.yearlySearchQuery.trim().toLowerCase();
+      const rowsToExport = typePool.filter((st) => {
+        if (state.yearlySectorFilter !== 'ALL' && st.sectorMajor !== state.yearlySectorFilter) return false;
+        if (q) {
+          const hay = `${st.name} ${st.code} ${st.sector || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (rowsToExport.length === 0) {
+        showToast('내보낼 포착 종목이 없습니다.', true);
+        return;
+      }
+
+      const header = [
+        '기준연도', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형',
+        `${targetYear}_시가`, `${targetYear}_고가`, `${targetYear}_저가`, `${targetYear}_종가`,
+        isPb ? `${targetYear}_음봉조정률(%)` : `${targetYear}_양봉몸통률(%)`,
+        isPb ? `${targetYear - 1}_기준봉상승률(%)` : '윗꼬리비율(%)',
+        '직전5년최고가', '연봉10이평선', '10선아래체류연수', '거래량비율(%)',
+        '이후최고가', '현재종가'
+      ];
+
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csvLines = [header.join(',')];
+      rowsToExport.forEach((s) => {
+        csvLines.push([
+          s.year,
+          isPb ? `${s.prevYear}포착_${s.year}눌림` : `${s.year}돌파`,
+          esc(s.code),
+          esc(s.name),
+          esc(s.market),
+          esc(s.sector || ''),
+          esc(s.badgeText),
+          s.open, s.high, s.low, s.close,
+          isPb ? (s.pullbackPct || 0).toFixed(1) : s.bodyGainPct.toFixed(1),
+          isPb ? s.bodyGainPct.toFixed(1) : s.upperWickPct.toFixed(1),
+          s.prev5High || '',
+          s.ma10 || '',
+          s.belowMa10Years || 0,
+          s.volRatioPct.toFixed(1),
+          s.futureMaxHigh !== null ? `${s.futureMaxHigh}(${s.futureMaxYear})` : '-',
+          s.latestClose || s.close
+        ].join(','));
+      });
+
+      const fname = isPb
+        ? `연봉눌림_${targetYear - 1}포착_${targetYear}눌림_${rowsToExport.length}종목.csv`
+        : `연봉돌파_${targetYear}년_포착리스트_${rowsToExport.length}종목.csv`;
+      triggerCsvDownload(fname, csvLines);
+      showToast(`${fname} 파일을 저장했습니다! (엑셀에서 바로 열림)`);
+    }
+
     function renderYearlyTab(scrollToDetailOnMobile = false) {
+      renderYearlyYearButtons();
       syncYearlyModeUI();
       updateYearlyBadgeCount();
+      const targetYear = getActiveYearlyTargetYear();
       const isPb = state.yearlyMode === 'PULLBACK';
-      const allEvaluated = evaluateYearlyList(state.yearlyMode);
+      const allEvaluated = evaluateYearlyList(state.yearlyMode, targetYear);
       const marketFiltered = filterByYearlyMarket(allEvaluated).filter((x) => x.matched);
 
       const pureMatched = marketFiltered.filter((x) => x.passA || x.passB);
@@ -4365,20 +4682,24 @@
             : '';
 
           const subLine1 = isPb
-            ? `<span>2025 기준봉 <strong class="tabular-nums text-rose-300">+${st.bodyGainPct.toFixed(1)}%</strong> (${fmtNum(st.prevOpen)}→${fmtNum(st.prevClose)}원)</span>`
+            ? `<span>${st.prevYear} 기준봉 <strong class="tabular-nums text-rose-300">+${st.bodyGainPct.toFixed(1)}%</strong> (${fmtNum(st.prevOpen)}→${fmtNum(st.prevClose)}원)</span>`
             : (st.passA
               ? `<span>5년고점 <strong class="tabular-nums text-blue-300">${fmtNum(st.prev5High)}원</strong> 돌파(${fmtPct(st.breakoutPct)})</span>`
               : `<span>5년고점 <strong class="tabular-nums text-slate-300">${fmtNum(st.prev5High)}원</strong></span>`);
           const subLine2 = isPb
-            ? `<span>기준봉 중심값 <strong class="tabular-nums text-amber-300">${fmtNum(st.prevMidPrice)}원</strong> · 전고점 <strong class="tabular-nums text-blue-300">${fmtNum(st.prev5High)}원</strong></span>`
+            ? `<span>기준봉 중심 <strong class="tabular-nums text-amber-300">${fmtNum(st.prevMidPrice)}원</strong> · 전고점 <strong class="tabular-nums text-blue-300">${fmtNum(st.prev5High)}원</strong></span>`
             : (st.ma10
               ? `<span>10이평 <strong class="tabular-nums text-rose-300">${fmtNum(st.ma10)}원</strong>${st.belowMa10Years >= 3 ? ` (${st.belowMa10Years}년침체탈출)` : ''}</span>`
               : `<span>상장 ${st.listedYears}년차 (10선 미생성)</span>`);
 
+          const futureTag = st.isHistoricalYear && st.futureMaxGainPct !== null
+            ? `<span class="tabular-nums rounded bg-amber-500/15 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">이후최고 ${fmtPct(st.futureMaxGainPct)}(${String(st.futureMaxYear).slice(2)}년)</span>`
+            : '';
+
           const rightCandleTxt = isPb
-            ? `<div class="tabular-nums mt-0.5 text-xs font-bold text-sky-400">음봉 ${(st.pullbackPct || 0).toFixed(1)}%</div>
-               <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">작년대비 거래량 ${Math.round(st.volRatioPct)}%</div>`
-            : `<div class="tabular-nums mt-0.5 text-xs font-bold ${st.bodyGainPct >= 0 ? 'text-rose-400' : 'text-sky-400'}">양봉 ${fmtPct(st.bodyGainPct)}</div>
+            ? `<div class="tabular-nums mt-0.5 text-xs font-bold text-sky-400">${st.year}음봉 ${(st.pullbackPct || 0).toFixed(1)}%</div>
+               <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">전년대비 거래량 ${Math.round(st.volRatioPct)}%</div>`
+            : `<div class="tabular-nums mt-0.5 text-xs font-bold ${st.bodyGainPct >= 0 ? 'text-rose-400' : 'text-sky-400'}">${st.year}양봉 ${fmtPct(st.bodyGainPct)}</div>
                <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">거래량 ${Math.round(st.volRatioPct)}%</div>`;
 
           return `
@@ -4393,7 +4714,8 @@
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
-                    <span class="tabular-nums text-[10px] text-slate-400">${isPb ? '25년윗꼬리' : '윗꼬리'} ${st.upperWickPct.toFixed(0)}%</span>
+                    <span class="tabular-nums text-[10px] text-slate-400">${isPb ? `${String(st.prevYear).slice(2)}년윗꼬리` : '윗꼬리'} ${st.upperWickPct.toFixed(0)}%</span>
+                    ${futureTag}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400">
                     ${subLine1}
@@ -4451,19 +4773,19 @@
         window.lucide.createIcons();
       }
 
-      document.getElementById('ymetric-cur-price').textContent = `${fmtNum(st.close)}원`;
+      document.getElementById('ymetric-cur-price').textContent = `${fmtNum(st.close)}원 (${st.year}년)`;
       const bodyEl = document.getElementById('ymetric-body-gain');
       if (st.isPullbackItem) {
-        bodyEl.textContent = `올해 시가 ${fmtNum(st.open)}원 → 음봉 ${(st.pullbackPct || 0).toFixed(1)}%`;
+        bodyEl.textContent = `${st.year}년 시가 ${fmtNum(st.open)}원 → 음봉 ${(st.pullbackPct || 0).toFixed(1)}%`;
         bodyEl.className = 'tabular-nums text-[10px] font-semibold text-sky-400';
       } else {
-        bodyEl.textContent = `시가 ${fmtNum(st.open)}원 → 몸통 ${fmtPct(st.bodyGainPct)}`;
+        bodyEl.textContent = `${st.year}년 시가 ${fmtNum(st.open)}원 → 양봉 ${fmtPct(st.bodyGainPct)}`;
         bodyEl.className = 'tabular-nums text-[10px] font-semibold text-rose-400';
       }
 
       document.getElementById('ymetric-prev5-high').textContent = st.prev5High > 0 ? `${fmtNum(st.prev5High)}원` : '-';
       document.getElementById('ymetric-prev5-sub').textContent = st.isPullbackItem
-        ? `2025 기준봉 중심값: ${fmtNum(st.prevMidPrice)}원 (시가 ${fmtNum(st.prevOpen)}원)`
+        ? `${st.prevYear} 기준봉 중심값: ${fmtNum(st.prevMidPrice)}원 (시가 ${fmtNum(st.prevOpen)}원)`
         : (st.condABase
           ? `몸통 돌파 완료 (${fmtPct(st.breakoutPct)}) · 몸통고점 ${fmtNum(st.prev5BodyHigh)}원`
           : `전고점 대비 ${fmtPct(st.breakoutPct)} (미돌파)`);
@@ -4471,34 +4793,37 @@
       document.getElementById('ymetric-ma10').textContent = st.ma10 ? `${fmtNum(st.ma10)}원` : '미생성 (10년 미만)';
       document.getElementById('ymetric-ma10-sub').textContent = st.ma10
         ? (st.isPullbackItem
-          ? `5선 ${st.ma5 ? fmtNum(st.ma5) + '원' : '-'} · 현재 10선 대비 ${fmtPct(st.aboveMa10Pct || 0)}`
+          ? `5선 ${st.ma5 ? fmtNum(st.ma5) + '원' : '-'} · ${st.year}종가 10선 대비 ${fmtPct(st.aboveMa10Pct || 0)}`
           : (st.condB
-            ? `직전 ${st.belowMa10Years}년 연속 10선 아래 → 올해 +${st.aboveMa10Pct.toFixed(1)}% 돌파!`
+            ? `직전 ${st.belowMa10Years}년 연속 10선 아래 → ${st.year}년 +${st.aboveMa10Pct.toFixed(1)}% 돌파!`
             : `10선 대비 ${fmtPct(st.aboveMa10Pct || 0)} (연속침체 ${st.belowMa10Years}년)`))
         : `상장 ${st.listedYears}년차 종목`;
 
       document.getElementById('ymetric-vol').textContent = st.isPullbackItem
-        ? `2025년 대비 ${Math.round(st.volRatioPct)}%`
+        ? `${st.prevYear}년 대비 ${Math.round(st.volRatioPct)}%`
         : `5년 평균 대비 ${Math.round(st.volRatioPct)}%`;
       document.getElementById('ymetric-wick').textContent = st.isPullbackItem
-        ? `2025 장대양봉 +${st.bodyGainPct.toFixed(1)}% (종가 ${fmtNum(st.prevClose)}원)`
-        : `고가 ${fmtNum(st.high)}원 (윗꼬리 ${st.upperWickPct.toFixed(1)}%)`;
+        ? `${st.prevYear} 기준봉 +${st.bodyGainPct.toFixed(1)}% (종가 ${fmtNum(st.prevClose)}원)`
+        : `${st.year}년 고가 ${fmtNum(st.high)}원 (윗꼬리 ${st.upperWickPct.toFixed(1)}%)`;
 
       const vBox = document.getElementById('ydetail-verdict-box');
       const lines = [];
       if (st.isPullbackItem) {
-        lines.push(`• <strong class="text-sky-300">[🎯 2025 연봉 포착 → 2026 음봉 눌림]</strong> 작년(<strong>2025년</strong>) 시가 <strong class="tabular-nums">${fmtNum(st.prevOpen)}원</strong> → 종가 <strong class="tabular-nums">${fmtNum(st.prevClose)}원(+${st.bodyGainPct.toFixed(1)}%)</strong>으로 연봉 돌파 기준봉을 세운 뒤, 올해(<strong>2026년</strong>) 시가 <strong class="tabular-nums">${fmtNum(st.open)}원</strong> 대비 현재가 <strong class="tabular-nums">${fmtNum(st.close)}원(${(st.pullbackPct || 0).toFixed(1)}%)</strong> 파란 음봉으로 눌림목이 진행 중입니다.`);
-        lines.push(`• <strong class="text-amber-300">[기준선 및 거래량 점검]</strong> 2025년 기준봉 중심값 <strong class="tabular-nums">${fmtNum(st.prevMidPrice)}원</strong> · 돌파했던 5년 전고점 <strong class="tabular-nums">${fmtNum(st.prev5High)}원</strong> · 2025년 대비 올해 거래량 비율 <strong class="tabular-nums">${st.volRatioPct.toFixed(1)}%</strong>.`);
+        lines.push(`• <strong class="text-sky-300">[🎯 ${st.prevYear}년 연봉 포착 → ${st.year}년 음봉 눌림]</strong> <strong>${st.prevYear}년</strong> 시가 <strong class="tabular-nums">${fmtNum(st.prevOpen)}원</strong> → 종가 <strong class="tabular-nums">${fmtNum(st.prevClose)}원(+${st.bodyGainPct.toFixed(1)}%)</strong>으로 연봉 돌파 기준봉을 세운 뒤, <strong>${st.year}년</strong> 시가 <strong class="tabular-nums">${fmtNum(st.open)}원</strong> 대비 종가 <strong class="tabular-nums">${fmtNum(st.close)}원(${(st.pullbackPct || 0).toFixed(1)}%)</strong> 파란 음봉으로 눌림목이 발생한 종목입니다.`);
+        lines.push(`• <strong class="text-amber-300">[기준선 및 거래량 점검]</strong> ${st.prevYear}년 기준봉 중심값 <strong class="tabular-nums">${fmtNum(st.prevMidPrice)}원</strong> · 돌파했던 5년 전고점 <strong class="tabular-nums">${fmtNum(st.prev5High)}원</strong> · ${st.prevYear}년 대비 거래량 비율 <strong class="tabular-nums">${st.volRatioPct.toFixed(1)}%</strong>.`);
       } else {
         if (st.passA) {
-          lines.push(`• <strong class="text-emerald-300">[🅰 5년 전고점 몸통돌파]</strong> 직전 ${st.prev5Count}개년 최고가(꼬리 포함 <strong class="tabular-nums">${fmtNum(st.prev5High)}원</strong>, 몸통 최고가 <strong class="tabular-nums">${fmtNum(st.prev5BodyHigh)}원</strong>)를 올해 양봉 몸통(<strong class="tabular-nums">${fmtNum(st.close)}원</strong>)으로 완전히 넘어섰으며, 윗꼬리 비중도 ${st.upperWickPct.toFixed(1)}%로 짧게 유지 중입니다.`);
+          lines.push(`• <strong class="text-emerald-300">[🅰 ${st.year}년 기준 5년 전고점 몸통돌파]</strong> 직전 ${st.prev5Count}개년 최고가(꼬리 포함 <strong class="tabular-nums">${fmtNum(st.prev5High)}원</strong>, 몸통 최고가 <strong class="tabular-nums">${fmtNum(st.prev5BodyHigh)}원</strong>)를 <strong>${st.year}년</strong> 양봉 몸통(<strong class="tabular-nums">${fmtNum(st.close)}원</strong>)으로 완전히 넘어섰으며, 윗꼬리 비중도 ${st.upperWickPct.toFixed(1)}%로 짧습니다.`);
         }
         if (st.passB) {
-          lines.push(`• <strong class="text-sky-300">[🅱 장기 10 이동평균선 돌파]</strong> 직전 <strong>${st.belowMa10Years}년 연속</strong>으로 연봉 종가가 빨간 10 이동평균선을 넘지 못하다가, 올해 양봉(<strong class="tabular-nums">${fmtPct(st.bodyGainPct)}</strong>)으로 10선(<strong class="tabular-nums">${fmtNum(st.ma10)}원</strong>) 위에 강하게 안착했습니다.`);
+          lines.push(`• <strong class="text-sky-300">[🅱 ${st.year}년 기준 장기 10 이동평균선 돌파]</strong> 직전 <strong>${st.belowMa10Years}년 연속</strong>으로 연봉 종가가 빨간 10 이동평균선을 넘지 못하다가, <strong>${st.year}년</strong> 양봉(<strong class="tabular-nums">${fmtPct(st.bodyGainPct)}</strong>)으로 10선(<strong class="tabular-nums">${fmtNum(st.ma10)}원</strong>) 위에 안착했습니다.`);
         }
         if (!st.passA && !st.passB) {
-          lines.push(`• 직접 조회한 종목입니다. 올해 시가 ${fmtNum(st.open)}원 → 현재가 ${fmtNum(st.close)}원 (${st.close > st.open ? '양봉' : '음봉'}, 윗꼬리 ${st.upperWickPct.toFixed(1)}%).`);
+          lines.push(`• 직접 조회한 종목입니다. ${st.year}년 시가 ${fmtNum(st.open)}원 → 종가 ${fmtNum(st.close)}원 (${st.close > st.open ? '양봉' : '음봉'}, 윗꼬리 ${st.upperWickPct.toFixed(1)}%).`);
         }
+      }
+      if (st.isHistoricalYear && st.futureMaxHigh !== null) {
+        lines.push(`• <strong class="text-amber-300">[📈 ${st.year}년 이후 실전 결과 복기]</strong> ${st.year}년 종가(<strong class="tabular-nums">${fmtNum(st.close)}원</strong>) 이후 최고 <strong class="tabular-nums">${fmtNum(st.futureMaxHigh)}원(${st.futureMaxYear}년, ${fmtPct(st.futureMaxGainPct)})</strong>까지 도달 · 현재 종가 <strong class="tabular-nums">${fmtNum(st.latestClose)}원</strong>.`);
       }
       vBox.innerHTML = lines.join('<br/>');
 
@@ -4520,15 +4845,16 @@
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const bars = Array.isArray(st.bars) ? st.bars : [];
-      if (bars.length === 0) {
+      const fullBars = Array.isArray(st.bars) ? st.bars : [];
+      if (fullBars.length === 0) {
         ctx.restore();
         return;
       }
-
-      const allCloses = Array.isArray(st.allClosesForMa) && st.allClosesForMa.length >= bars.length
+      // Show last 15 yearly candles so chart stays crisp while fullBars (from 2005) provides exact MA5/MA10!
+      const bars = fullBars.slice(-15);
+      const allCloses = Array.isArray(st.allClosesForMa) && st.allClosesForMa.length > fullBars.length
         ? st.allClosesForMa
-        : bars.map((b) => b[4]);
+        : fullBars.map((b) => b[4]);
       const offsetMa = allCloses.length - bars.length;
 
       const ma5Arr = bars.map((_, i) => {
@@ -4632,9 +4958,12 @@
         const isUp = c >= o;
         const color = isUp ? '#ef4444' : '#2563eb';
 
-        // Highlight hovered column
+        // Highlight hovered column or selected historical year column
         if (i === hoverIdx) {
           ctx.fillStyle = 'rgba(148, 163, 184, 0.09)';
+          ctx.fillRect(cx - step / 2, padT, step, cssH - padT - padB);
+        } else if (yr === st.year && st.isHistoricalYear) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.11)';
           ctx.fillRect(cx - step / 2, padT, step, cssH - padT - padB);
         }
 
@@ -4662,11 +4991,27 @@
         ctx.fillRect(cx - bodyW / 2, vy, bodyW, Math.max(1.5, volTop + volH - vy));
 
         // Year X-axis label
-        ctx.fillStyle = i === bars.length - 1 ? '#fde047' : '#94a3b8';
-        ctx.font = i === bars.length - 1 ? '700 10px Inter, sans-serif' : '10px Inter, sans-serif';
+        const isTargetYr = yr === st.year;
+        ctx.fillStyle = isTargetYr ? '#fde047' : '#94a3b8';
+        ctx.font = isTargetYr ? '700 10px Inter, sans-serif' : '10px Inter, sans-serif';
         ctx.textAlign = 'center';
-        if (bars.length <= 12 || i % 2 === (bars.length - 1) % 2 || i === bars.length - 1) {
+        if (bars.length <= 12 || i % 2 === (bars.length - 1) % 2 || isTargetYr || i === bars.length - 1) {
           ctx.fillText(String(yr), cx, cssH - 11);
+        }
+
+        // Golden marker pill on selected historical year candle!
+        if (isTargetYr && st.isHistoricalYear) {
+          ctx.save();
+          const mTxt = `▼${String(yr).slice(2)}년기준`;
+          ctx.font = '700 9.5px Inter, "Malgun Gothic", sans-serif';
+          const mw = ctx.measureText(mTxt).width + 8;
+          const mx = Math.min(Math.max(cx - mw / 2, padL + 2), padL + plotW - mw - 2);
+          const my = Math.max(padT + 2, yH - 18);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(mx, my, mw, 14);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(mTxt, mx + mw / 2, my + 7.5);
+          ctx.restore();
         }
 
         hitBoxes.push({ xLeft: cx - step / 2, xRight: cx + step / 2, idx: i, bar: b, ma5: ma5Arr[i], ma10: ma10Arr[i] });
@@ -4693,7 +5038,7 @@
       drawMaLine(ma5Arr, '#38bdf8', 1.8);
       drawMaLine(ma10Arr, '#fb7185', 2.6);
 
-      // Optional 2025 Reference Mid-Price Dotted Line in Pullback Mode!
+      // Optional Reference Mid-Price Dotted Line in Pullback Mode!
       if (st.isPullbackItem && st.prevMidPrice > 0 && st.prevMidPrice >= minP && st.prevMidPrice <= maxP) {
         const ym = yPrice(st.prevMidPrice);
         ctx.save();
@@ -4706,7 +5051,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(180, 83, 9, 0.9)';
-        const mlbl = `25년중심 ${fmtNum(st.prevMidPrice)}`;
+        const mlbl = `${String(st.prevYear || '').slice(2)}년중심 ${fmtNum(st.prevMidPrice)}`;
         const mlw = ctx.measureText(mlbl).width + 8;
         ctx.fillRect(padL + plotW - mlw - 4, Math.max(padT + 2, ym - 15), mlw, 14);
         ctx.fillStyle = '#fef3c7';
@@ -4750,10 +5095,9 @@
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || '연봉 조회 실패');
         const ys = data.yearlyStock;
-        const targetKey = state.yearlyMode === 'PULLBACK' ? 'yearlyPullbackStocks' : 'yearlyStocks';
-        if (!Array.isArray(state.dataset[targetKey])) state.dataset[targetKey] = [];
-        state.dataset[targetKey] = state.dataset[targetKey].filter((x) => x.code !== ys.code);
-        state.dataset[targetKey].unshift(ys);
+        if (!Array.isArray(state.dataset.yearlyArchive)) state.dataset.yearlyArchive = [];
+        state.dataset.yearlyArchive = state.dataset.yearlyArchive.filter((x) => x.code !== ys.code);
+        state.dataset.yearlyArchive.unshift(ys);
         state.selectedYearlyCode = ys.code;
         state.yearlySearchQuery = '';
         state.yearlySectorFilter = 'ALL';
@@ -5175,6 +5519,7 @@
       });
 
       // Yearly Scanner Tab Event Bindings
+      document.getElementById('btn-export-yearly-csv')?.addEventListener('click', exportYearlyCsv);
       document.getElementById('btn-ymode-breakout').addEventListener('click', () => {
         if (state.yearlyMode === 'BREAKOUT') return;
         state.yearlyMode = 'BREAKOUT';
@@ -5336,6 +5681,7 @@
         state.regimeAnchorOffset = 0;
         state.manualRegime = null;
         state.selectedCode = null;
+        state.yearlySelectedYear = null;
         populateRefDateDropdown();
 
         const latestDate = data.dates[data.dates.length - 1] || '';
