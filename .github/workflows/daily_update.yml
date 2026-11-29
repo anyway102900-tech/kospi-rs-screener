@@ -1,0 +1,61 @@
+name: KOSPI RS Daily Market & Yearly Auto-Update
+
+on:
+  schedule:
+    # Runs every weekday (Mon-Fri) at 07:40 UTC = 16:40 KST (after KRX market close)
+    - cron: '40 7 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kospi-rs-daily-market-update
+  cancel-in-progress: false
+
+jobs:
+  update-market-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Restore sector & yearly candle caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            sector_theme_cache.json
+            yearly_candles_cache.json
+          key: krx-yearly-cache-${{ github.run_id }}
+          restore-keys: |
+            krx-yearly-cache-
+
+      - name: Collect full KRX 4-month daily + multi-year (2021~present) stock & ETF data
+        run: python live_server.py --fetch-only
+
+      - name: Commit and push updated live_market_data.json
+        run: |
+          cp live_market_data.json /tmp/live_market_data_fresh.json
+          git fetch origin main
+          git reset --hard origin/main
+          cp /tmp/live_market_data_fresh.json live_market_data.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live_market_data.json
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Auto-update daily KRX & Yearly market data ($(date +'%Y-%m-%d %H:%M KST'))"
+            git push origin main
+          fi
