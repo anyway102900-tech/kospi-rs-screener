@@ -576,19 +576,24 @@
               </div>
             </div>
 
-            <!-- Fixed-height Chart Container -->
-            <div class="relative h-64 sm:h-72 w-full">
-              <canvas id="comparisonChart"></canvas>
+            <!-- Synchronized Daily Candle Hover Readout -->
+            <div id="daily-candle-readout" class="mb-2 truncate rounded-md border border-slate-800/90 bg-slate-950/90 px-2.5 py-1.5 tabular-nums text-[11px] font-medium text-amber-300">
+              차트 봉 위에 마우스를 올리면 해당 날짜의 종목·코스피 시·고·저·종가가 동시에 표시됩니다
+            </div>
+
+            <!-- 2-Tier Vertically Synchronized Candlestick Chart (Top 65%: Stock, Bottom 35%: KOSPI) -->
+            <div class="relative h-[340px] sm:h-[400px] w-full rounded-lg border border-slate-800/80 bg-slate-950/80 p-1">
+              <canvas id="comparisonChart" class="h-full w-full cursor-crosshair"></canvas>
             </div>
 
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>종목 수익률</span>
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>코스피↑</span>
-                <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>코스피↓</span>
-                <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>2,000억 기준봉</span>
+                <span class="flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉(상승)</span>
+                <span class="flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉(하락)</span>
+                <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>기준봉(검색일)</span>
                 <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림 매수타점</span>
-                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>직전 박스권 상단</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>매수존(박스상단)</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-rose-400"></span>손절선(기준봉시가)</span>
               </div>
               <span id="detail-period-summary" class="tabular-nums font-medium text-slate-300">-</span>
             </div>
@@ -2844,13 +2849,373 @@
       renderComparisonChart(st);
     }
 
+    let dailyDualCandleState = null;
+
+    function drawDailyDualCandles(hoverIdx = -1) {
+      const ds = dailyDualCandleState;
+      if (!ds) return;
+      const canvas = document.getElementById('comparisonChart');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const cssW = Math.max(300, (rect.width || 640) - 8);
+      const cssH = Math.max(300, (rect.height || 380) - 8);
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const { st, fullDates, stockBars, kospiBars, isDownDay, buySignals, breakoutSet, pullbackSet } = ds;
+      const n = stockBars.length;
+      if (n === 0) {
+        ctx.restore();
+        return;
+      }
+
+      const padL = 10;
+      const padR = 68;
+      const padT = 18;
+      const padB = 22;
+      const gapMid = 20;
+      const usableH = cssH - padT - padB - gapMid;
+      const stockH = Math.round(usableH * 0.65);   // Top 65%: Stock Daily Candlesticks (No volume pane)
+      const kospiTop = padT + stockH + gapMid;
+      const kospiH = usableH - stockH;             // Bottom 35%: KOSPI Daily Candlesticks
+      const plotW = cssW - padL - padR;
+
+      // Compute Stock Y-range
+      let sMin = Infinity;
+      let sMax = -Infinity;
+      stockBars.forEach((b) => {
+        sMin = Math.min(sMin, b.low);
+        sMax = Math.max(sMax, b.high);
+      });
+      if (state.showBuySignals && st.priorBoxHigh > 0) {
+        sMin = Math.min(sMin, st.priorBoxHigh);
+        sMax = Math.max(sMax, st.priorBoxHigh);
+      }
+      if (state.showBuySignals && st.hasValidBreakout && st.refStopPrice > 0) {
+        sMin = Math.min(sMin, st.refStopPrice);
+        sMax = Math.max(sMax, st.refStopPrice);
+      }
+      const sPad = Math.max(10, (sMax - sMin) * 0.08);
+      sMin = Math.max(0, sMin - sPad);
+      sMax = sMax + sPad;
+
+      // Compute KOSPI Y-range
+      let kMin = Infinity;
+      let kMax = -Infinity;
+      kospiBars.forEach((kb) => {
+        kMin = Math.min(kMin, kb[2]);
+        kMax = Math.max(kMax, kb[1]);
+      });
+      const kPad = Math.max(5, (kMax - kMin) * 0.10);
+      kMin = Math.max(0, kMin - kPad);
+      kMax = kMax + kPad;
+
+      const yStock = (p) => padT + stockH - ((p - sMin) / Math.max(1, sMax - sMin)) * stockH;
+      const yKospi = (p) => kospiTop + kospiH - ((p - kMin) / Math.max(1, kMax - kMin)) * kospiH;
+
+      const step = plotW / n;
+      const bodyW = Math.max(2, Math.min(11, step * 0.68));
+      const hitBoxes = [];
+
+      // 1. Optional KOSPI Down-Day Background Shading across BOTH panes
+      if (state.shadeDownDays) {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.075)';
+        for (let i = 0; i < n; i++) {
+          if (isDownDay[i]) {
+            const xLeft = padL + step * i;
+            ctx.fillRect(xLeft, padT, step, stockH);
+            ctx.fillRect(xLeft, kospiTop, step, kospiH);
+          }
+        }
+      }
+
+      // 2. Horizontal Gridlines & Right-Axis Ticks (Top Stock Pane)
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.30)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px Inter, "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      for (let t = 0; t <= 4; t++) {
+        const val = sMin + ((sMax - sMin) * t) / 4;
+        const y = yStock(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(fmtNum(Math.round(val)), padL + plotW + 5, y);
+      }
+
+      // Horizontal Gridlines & Right-Axis Ticks (Bottom KOSPI Pane)
+      for (let t = 0; t <= 2; t++) {
+        const val = kMin + ((kMax - kMin) * t) / 2;
+        const y = yKospi(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(0), padL + plotW + 5, y);
+      }
+
+      // Pane Divider & Titles
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, kospiTop - gapMid / 2);
+      ctx.lineTo(padL + plotW + padR, kospiTop - gapMid / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 10.5px Inter, "Malgun Gothic", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${st.name} 일봉 (원)`, padL + 4, padT + 7);
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillText('KOSPI 일봉 (날짜 세로 연동)', padL + 4, kospiTop + 7);
+
+      // 3. Draw Stock Candlesticks (Top 65%) & KOSPI Candlesticks (Bottom 35%)
+      for (let i = 0; i < n; i++) {
+        const b = stockBars[i];
+        const kb = kospiBars[i];
+        const cx = padL + step * i + step / 2;
+
+        // Hover column highlight across BOTH panes
+        if (i === hoverIdx) {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.10)';
+          ctx.fillRect(cx - step / 2, padT, step, stockH);
+          ctx.fillRect(cx - step / 2, kospiTop, step, kospiH);
+        }
+
+        // --- TOP: Stock Daily Candle (Kiwoom Red #ef4444 / Blue #2563eb) ---
+        const sUp = b.close >= b.open;
+        const sCol = sUp ? '#ef4444' : '#2563eb';
+        const syH = yStock(b.high);
+        const syL = yStock(b.low);
+        const syO = yStock(b.open);
+        const syC = yStock(b.close);
+
+        ctx.strokeStyle = sCol;
+        ctx.lineWidth = Math.max(1, Math.min(1.5, step * 0.25));
+        ctx.beginPath();
+        ctx.moveTo(cx, syH);
+        ctx.lineTo(cx, syL);
+        ctx.stroke();
+
+        const sbTop = Math.min(syO, syC);
+        const sbH = Math.max(1.5, Math.abs(syC - syO));
+        ctx.fillStyle = sCol;
+        ctx.fillRect(cx - bodyW / 2, sbTop, bodyW, sbH);
+
+        // Highlight breakout candle body with crisp emerald outline
+        if (state.showBuySignals && breakoutSet.has(i)) {
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(cx - bodyW / 2 - 1, sbTop - 1, bodyW + 2, sbH + 2);
+        }
+
+        // --- BOTTOM: KOSPI Daily Candle (Kiwoom Red #ef4444 / Blue #2563eb) ---
+        const [ko, kh, kl, kc] = kb;
+        const kUp = kc >= ko;
+        const kCol = kUp ? '#ef4444' : '#2563eb';
+        const kyH = yKospi(kh);
+        const kyL = yKospi(kl);
+        const kyO = yKospi(ko);
+        const kyC = yKospi(kc);
+
+        ctx.strokeStyle = kCol;
+        ctx.lineWidth = Math.max(1, Math.min(1.4, step * 0.25));
+        ctx.beginPath();
+        ctx.moveTo(cx, kyH);
+        ctx.lineTo(cx, kyL);
+        ctx.stroke();
+
+        const kbTop = Math.min(kyO, kyC);
+        const kbH = Math.max(1.5, Math.abs(kyC - kyO));
+        ctx.fillStyle = kCol;
+        ctx.fillRect(cx - bodyW / 2, kbTop, bodyW, kbH);
+
+        hitBoxes.push({ xLeft: padL + step * i, xRight: padL + step * (i + 1), idx: i, cx });
+      }
+
+      // 4. Shared Bottom X-axis Date Labels
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '10px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const maxLabels = Math.min(7, n);
+      const labelStep = Math.max(1, Math.floor((n - 1) / Math.max(1, maxLabels - 1)));
+      for (let i = 0; i < n; i += labelStep) {
+        const cx = padL + step * i + step / 2;
+        const dt = fullDates[i] || '';
+        ctx.fillText(n > 180 ? dt.slice(2) : dt.slice(5), cx, cssH - 9);
+      }
+      if (n > 1 && ((n - 1) % labelStep) > labelStep * 0.45) {
+        const lastCx = padL + step * (n - 1) + step / 2;
+        const lastDt = fullDates[n - 1] || '';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(n > 180 ? lastDt.slice(2) : lastDt.slice(5), Math.min(padL + plotW - 14, lastCx), cssH - 9);
+      }
+
+      // 5. Prior Box Buy Zone, Stop-Support Line, Breakout & Pullback Markers (Top Pane)
+      if (state.showBuySignals) {
+        // 5a. Prior Box Upper Buy Zone Band
+        const yBox = yStock(st.priorBoxHigh);
+        if (yBox >= padT && yBox <= padT + stockH) {
+          const boxStartIdx = Math.max(0, (st.refBarIdx - st.startIdx) - state.boxWindow);
+          const boxStartX = padL + step * boxStartIdx;
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.13)';
+          ctx.fillRect(boxStartX, yBox - 5, (padL + plotW) - boxStartX, 10);
+
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.92)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(boxStartX, yBox);
+          ctx.lineTo(padL + plotW, yBox);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const boxText = `매수존 ${fmtNum(st.priorBoxHigh)}원`;
+          ctx.font = '600 10px Inter, "Malgun Gothic", sans-serif';
+          const bw = ctx.measureText(boxText).width + 10;
+          const bx = Math.min(padL + plotW - bw - 4, Math.max(padL + 4, boxStartX + 4));
+          const by = Math.max(padT + 14, Math.min(padT + stockH - 18, yBox - 17));
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
+          ctx.fillRect(bx, by, bw, 15);
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(boxText, bx + bw / 2, by + 7.5);
+        }
+
+        // 5b. Breakout Open Stop-Support Line
+        const yStop = yStock(st.refStopPrice);
+        if (st.hasValidBreakout && yStop >= padT && yStop <= padT + stockH) {
+          const refChartIdx = Math.max(0, st.refBarIdx - st.startIdx);
+          const sx = padL + step * refChartIdx;
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sx, yStop);
+          ctx.lineTo(padL + plotW, yStop);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 5c. Breakout Search-Date Vertical Guides & Pills + Pullback Markers
+        ctx.font = '600 10px Inter, "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        buySignals.forEach((sig, sIdx) => {
+          const cx = padL + step * sig.chartIdx + step / 2;
+          const yHigh = yStock(stockBars[sig.chartIdx].high);
+          const isActiveRef = sig.date === st.breakoutBarDate;
+
+          if (isActiveRef || sIdx === buySignals.length - 1) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.50)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(cx, padT);
+            ctx.lineTo(cx, kospiTop + kospiH);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Emerald ▲ triangle right below breakout low or above high
+          const triY = Math.max(padT + 18, yHigh - 6);
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.moveTo(cx, triY - 5);
+          ctx.lineTo(cx - 4, triY + 2);
+          ctx.lineTo(cx + 4, triY + 2);
+          ctx.closePath();
+          ctx.fill();
+
+          const text = `▲검색일 ${sig.date ? sig.date.slice(5) : ''}`;
+          const boxW = ctx.measureText(text).width + 8;
+          const clampedX = Math.min(Math.max(cx, padL + boxW / 2 + 2), padL + plotW - boxW / 2 - 2);
+          const pillY = Math.max(padT + 14, yHigh - 24);
+          ctx.fillStyle = isActiveRef ? 'rgba(16, 185, 129, 0.96)' : 'rgba(16, 185, 129, 0.78)';
+          ctx.fillRect(clampedX - boxW / 2, pillY, boxW, 15);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(text, clampedX, pillY + 7.5);
+
+          if (sig.pullbackDate) {
+            const pbIdx = fullDates.indexOf(sig.pullbackDate);
+            if (pbIdx !== -1 && Math.abs(pbIdx - sig.chartIdx) >= 2) {
+              const px = padL + step * pbIdx + step / 2;
+              const pyLow = yStock(stockBars[pbIdx].low);
+              ctx.fillStyle = '#fbbf24';
+              ctx.beginPath();
+              ctx.arc(px, Math.min(padT + stockH - 6, pyLow + 5), 3.5, 0, Math.PI * 2);
+              ctx.fill();
+
+              const pbText = `타점 ${sig.pullbackDate.slice(5)}`;
+              const pbW = ctx.measureText(pbText).width + 8;
+              const clampedPx = Math.min(Math.max(px, padL + pbW / 2 + 2), padL + plotW - pbW / 2 - 2);
+              const pbY = Math.min(padT + stockH - 17, pyLow + 10);
+              ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
+              ctx.fillRect(clampedPx - pbW / 2, pbY, pbW, 14);
+              ctx.fillStyle = '#0f172a';
+              ctx.fillText(pbText, clampedPx, pbY + 7);
+            }
+          }
+        });
+      }
+
+      // 6. Right-Axis Latest Price Tags (Stock + KOSPI, Kiwoom Red/Blue Style!)
+      const lastS = stockBars[n - 1];
+      const lastSY = yStock(lastS.close);
+      ctx.fillStyle = lastS.close >= lastS.open ? '#dc2626' : '#2563eb';
+      ctx.fillRect(padL + plotW + 2, lastSY - 8.5, padR - 4, 17);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(fmtNum(lastS.close), padL + plotW + 4, lastSY + 0.5);
+
+      const lastK = kospiBars[n - 1];
+      const lastKY = yKospi(lastK[3]);
+      ctx.fillStyle = lastK[3] >= lastK[0] ? '#dc2626' : '#2563eb';
+      ctx.fillRect(padL + plotW + 2, lastKY - 8.5, padR - 4, 17);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(Number(lastK[3]).toFixed(1), padL + plotW + 4, lastKY + 0.5);
+
+      // 7. Simultaneous Vertical Crosshair across BOTH panes on hover!
+      if (hoverIdx >= 0 && hoverIdx < n) {
+        const hx = padL + step * hoverIdx + step / 2;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, kospiTop + kospiH);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      dailyDualCandleState.hitBoxes = hitBoxes;
+      ctx.restore();
+    }
+
     function renderComparisonChart(st) {
-      const { dates, kospi, isSnapshot } = state.dataset;
-      if (chartInstance) chartInstance.destroy();
-      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      const { dates, kospi, kospiOhlc, isSnapshot } = state.dataset;
+      if (chartInstance) {
+        chartInstance.destroy();
+        chartInstance = null;
+      }
 
       // Special clean visual chart for 1-day Snapshot CSV uploads!
       if (isSnapshot) {
+        dailyDualCandleState = null;
+        const ctx = document.getElementById('comparisonChart').getContext('2d');
         document.getElementById('buy-signals-count').textContent = st.hasValidBreakout ? '당일 기준봉 포착' : '기준봉 미해당';
         document.getElementById('buy-signals-list').innerHTML = `
           <div class="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2 text-[11px] text-slate-300">
@@ -2881,11 +3246,7 @@
             maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: (item) => `${fmtNum(item.parsed.y)}원`
-                }
-              }
+              tooltip: { callbacks: { label: (item) => `${fmtNum(item.parsed.y)}원` } }
             },
             scales: {
               x: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } },
@@ -2900,19 +3261,13 @@
         return;
       }
 
-      const labels = [];
       const fullDates = [];
-      const stockPct = [];
-      const kospiPct = [];
+      const stockBars = [];
+      const kospiBars = [];
       const isDownDay = [];
       const buySignals = [];
-      const breakoutPoints = [];
-      const pullbackEntryPoints = [];
-
-      const kBase = kospi[st.startIdx] || 1;
-      const sBase = st.aligned[st.startIdx]?.close || 1;
-      const priorBoxTopPct = Number((((st.priorBoxHigh - sBase) / sBase) * 100).toFixed(2));
-      const refOpenPct = Number((((st.refStopPrice - sBase) / sBase) * 100).toFixed(2));
+      const breakoutSet = new Set();
+      const pullbackSet = new Set();
 
       let activeBoSignal = null;
 
@@ -2920,14 +3275,18 @@
         const chartIdx = idx - st.startIdx;
         const bar = st.aligned[idx];
         fullDates.push(dates[idx]);
-        labels.push(st.lookback > 180 ? dates[idx].slice(2) : dates[idx].slice(5));
+        stockBars.push(bar);
 
-        const kVal = ((kospi[idx] - kBase) / kBase) * 100;
-        const sVal = ((bar.close - sBase) / sBase) * 100;
-        const kRounded = Number(kVal.toFixed(2));
-        const sRounded = Number(sVal.toFixed(2));
-        kospiPct.push(kRounded);
-        stockPct.push(sRounded);
+        // Real KOSPI OHLC if present, otherwise clean synthetic candle from KOSPI close path
+        if (Array.isArray(kospiOhlc) && kospiOhlc[idx] && kospiOhlc[idx].length >= 4) {
+          kospiBars.push(kospiOhlc[idx]);
+        } else {
+          const kc = Number(kospi[idx] || 0);
+          const kp = idx > 0 ? Number(kospi[idx - 1] || kc) : kc;
+          const kh = Number((Math.max(kp, kc) * 1.003).toFixed(2));
+          const kl = Number((Math.min(kp, kc) * 0.997).toFixed(2));
+          kospiBars.push([kp, kh, kl, kc]);
+        }
         isDownDay.push(idx > st.startIdx && kospi[idx] < kospi[idx - 1]);
 
         const cStats = calcCandleStats(bar);
@@ -2947,8 +3306,7 @@
           cStats.upperWickPct <= state.maxUpperWick;
 
         if (isBreakout) {
-          breakoutPoints.push(sRounded);
-          pullbackEntryPoints.push(null);
+          breakoutSet.add(chartIdx);
           const bStart = Math.max(0, idx - state.boxWindow);
           const boxSlice = st.aligned.slice(bStart, idx).filter((b) => !b.synthetic);
           const boxHigh = boxSlice.length > 0 ? Math.max(...boxSlice.map((b) => b.high)) : bar.open;
@@ -2960,30 +3318,24 @@
             closePrice: bar.close,
             openPrice: bar.open,
             boxTopPrice: boxHigh,
-            bodyGain: cStats.bodyGain,
+            bodyGain: Math.max(cStats.bodyGain, bChg),
             tradingValue: bar.tradingValue,
             retFromBox,
             pullbackDate: null,
             pullbackPrice: null
           };
           buySignals.push(activeBoSignal);
-        } else {
-          breakoutPoints.push(null);
-          // Mark first clean pullback touch into prior box top zone within 20 trading days after breakout!
-          if (
-            activeBoSignal &&
-            !activeBoSignal.pullbackDate &&
-            idx - activeBoSignal.globalIdx <= 20 &&
-            bar.close >= activeBoSignal.openPrice * 0.985 &&
-            bar.low <= activeBoSignal.boxTopPrice * 1.03 &&
-            bar.close <= activeBoSignal.boxTopPrice * 1.038
-          ) {
-            activeBoSignal.pullbackDate = dates[idx];
-            activeBoSignal.pullbackPrice = bar.close;
-            pullbackEntryPoints.push(sRounded);
-          } else {
-            pullbackEntryPoints.push(null);
-          }
+        } else if (
+          activeBoSignal &&
+          !activeBoSignal.pullbackDate &&
+          idx - activeBoSignal.globalIdx <= 40 &&
+          bar.close >= activeBoSignal.openPrice * 0.985 &&
+          bar.low <= activeBoSignal.boxTopPrice * 1.035 &&
+          bar.close <= activeBoSignal.boxTopPrice * 1.04
+        ) {
+          activeBoSignal.pullbackDate = dates[idx];
+          activeBoSignal.pullbackPrice = bar.close;
+          pullbackSet.add(chartIdx);
         }
       }
 
@@ -3016,254 +3368,14 @@
         }).join('');
       }
 
-      const shadePlugin = {
-        id: 'kospiDownShade',
-        beforeDatasetsDraw(chart) {
-          if (!state.shadeDownDays) return;
-          const { ctx: c, chartArea, scales } = chart;
-          if (!chartArea || !scales.x) return;
-          c.save();
-          c.fillStyle = 'rgba(239, 68, 68, 0.08)';
-          const step = chartArea.width / Math.max(1, labels.length - 1);
-          for (let i = 0; i < isDownDay.length; i++) {
-            if (isDownDay[i]) {
-              const xPos = scales.x.getPixelForValue(i);
-              c.fillRect(xPos - step / 2, chartArea.top, step, chartArea.bottom - chartArea.top);
-            }
-          }
-          c.restore();
-        }
-      };
-
-      const boxAndSignalPlugin = {
-        id: 'boxAndSignalOverlay',
-        afterDatasetsDraw(chart) {
-          if (!state.showBuySignals) return;
-          const { ctx: c, chartArea, scales } = chart;
-          if (!chartArea || !scales.x || !scales.y) return;
-          c.save();
-
-          // 1. Prior Box Upper Buy Zone Band
-          const yBox = scales.y.getPixelForValue(priorBoxTopPct);
-          if (yBox >= chartArea.top && yBox <= chartArea.bottom) {
-            const boxStartChartIdx = Math.max(0, (st.refBarIdx - st.startIdx) - state.boxWindow);
-            const boxStartX = scales.x.getPixelForValue(boxStartChartIdx);
-            c.fillStyle = 'rgba(245, 158, 11, 0.13)';
-            c.fillRect(boxStartX, yBox - 6, chartArea.right - boxStartX, 12);
-
-            c.strokeStyle = 'rgba(245, 158, 11, 0.92)';
-            c.lineWidth = 1.5;
-            c.setLineDash([4, 3]);
-            c.beginPath();
-            c.moveTo(boxStartX, yBox);
-            c.lineTo(chartArea.right, yBox);
-            c.stroke();
-            c.setLineDash([]);
-
-            const boxText = `매수존 ${fmtNum(st.priorBoxHigh)}원`;
-            c.font = '600 10px Inter, "Malgun Gothic", sans-serif';
-            const bw = c.measureText(boxText).width + 10;
-            const bx = Math.min(chartArea.right - bw - 4, Math.max(chartArea.left + 4, boxStartX + 4));
-            const by = Math.max(chartArea.top + 4, Math.min(chartArea.bottom - 20, yBox - 18));
-            c.fillStyle = 'rgba(245, 158, 11, 0.95)';
-            c.beginPath();
-            if (typeof c.roundRect === 'function') c.roundRect(bx, by, bw, 15, 4);
-            else c.rect(bx, by, bw, 15);
-            c.fill();
-            c.fillStyle = '#0f172a';
-            c.textAlign = 'center';
-            c.textBaseline = 'middle';
-            c.fillText(boxText, bx + bw / 2, by + 8);
-          }
-
-          // 2. Breakout Open Stop-Support Line (subtle rose dashed line on recent segment)
-          const yStop = scales.y.getPixelForValue(refOpenPct);
-          if (st.hasValidBreakout && yStop >= chartArea.top && yStop <= chartArea.bottom) {
-            const refChartIdx = Math.max(0, st.refBarIdx - st.startIdx);
-            const sx = scales.x.getPixelForValue(refChartIdx);
-            c.strokeStyle = 'rgba(244, 63, 94, 0.65)';
-            c.lineWidth = 1.2;
-            c.setLineDash([2, 3]);
-            c.beginPath();
-            c.moveTo(sx, yStop);
-            c.lineTo(chartArea.right, yStop);
-            c.stroke();
-            c.setLineDash([]);
-          }
-
-          // 3. Breakout Search-Date Vertical Guide & Pill Labels + Pullback Date Labels
-          c.font = '600 10px Inter, "Malgun Gothic", sans-serif';
-          c.textAlign = 'center';
-          c.textBaseline = 'middle';
-          buySignals.forEach((sig, sIdx) => {
-            const x = scales.x.getPixelForValue(sig.chartIdx);
-            const y = scales.y.getPixelForValue(stockPct[sig.chartIdx]);
-            const isActiveRef = sig.date === st.breakoutBarDate;
-
-            // Vertical dashed guide line on the active search date
-            if (isActiveRef || sIdx === buySignals.length - 1) {
-              c.save();
-              c.strokeStyle = 'rgba(16, 185, 129, 0.55)';
-              c.lineWidth = 1.2;
-              c.setLineDash([3, 3]);
-              c.beginPath();
-              c.moveTo(x, chartArea.top);
-              c.lineTo(x, chartArea.bottom);
-              c.stroke();
-              c.restore();
-            }
-
-            const shortDate = sig.date ? sig.date.slice(5) : '';
-            const text = `검색일 ${shortDate}`;
-            const boxW = c.measureText(text).width + 10;
-            const clampedX = Math.min(Math.max(x, chartArea.left + boxW / 2 + 2), chartArea.right - boxW / 2 - 2);
-            const pillY = Math.max(chartArea.top + 4, y - 24);
-            c.fillStyle = isActiveRef ? 'rgba(16, 185, 129, 0.96)' : 'rgba(16, 185, 129, 0.78)';
-            c.beginPath();
-            if (typeof c.roundRect === 'function') c.roundRect(clampedX - boxW / 2, pillY, boxW, 16, 4);
-            else c.rect(clampedX - boxW / 2, pillY, boxW, 16);
-            c.fill();
-            c.fillStyle = '#0f172a';
-            c.fillText(text, clampedX, pillY + 8.5);
-
-            // Pullback entry date pill if present and spaced cleanly
-            if (sig.pullbackDate) {
-              const pbChartIdx = fullDates.indexOf(sig.pullbackDate);
-              if (pbChartIdx !== -1 && Math.abs(pbChartIdx - sig.chartIdx) >= 3) {
-                const px = scales.x.getPixelForValue(pbChartIdx);
-                const py = scales.y.getPixelForValue(stockPct[pbChartIdx]);
-                const pbText = `타점 ${sig.pullbackDate.slice(5)}`;
-                const pbW = c.measureText(pbText).width + 8;
-                const clampedPx = Math.min(Math.max(px, chartArea.left + pbW / 2 + 2), chartArea.right - pbW / 2 - 2);
-                const pbY = Math.min(chartArea.bottom - 20, py + 10);
-                c.fillStyle = 'rgba(251, 191, 36, 0.95)';
-                c.beginPath();
-                if (typeof c.roundRect === 'function') c.roundRect(clampedPx - pbW / 2, pbY, pbW, 15, 4);
-                else c.rect(clampedPx - pbW / 2, pbY, pbW, 15);
-                c.fill();
-                c.fillStyle = '#0f172a';
-                c.fillText(pbText, clampedPx, pbY + 8);
-              }
-            }
-          });
-
-          c.restore();
-        }
-      };
-
-      const datasets = [
-        {
-          label: `${st.name} (%)`,
-          data: stockPct,
-          borderColor: '#38bdf8',
-          borderWidth: 2.3,
-          tension: 0.16,
-          fill: false,
-          pointRadius: stockPct.map((_, idx) => (idx === stockPct.length - 1 ? 4 : 0)),
-          pointHoverRadius: 5,
-          pointBackgroundColor: '#38bdf8',
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 1.5
-        },
-        {
-          label: 'KOSPI 지수 (%)',
-          data: kospiPct,
-          borderColor: '#22c55e',
-          segment: {
-            borderColor: (segCtx) => (segCtx.p1.parsed.y >= segCtx.p0.parsed.y ? '#22c55e' : '#ef4444')
-          },
-          borderWidth: 2.0,
-          tension: 0.12,
-          fill: false,
-          pointRadius: 0,
-          pointHoverRadius: 4
-        }
-      ];
-
-      if (state.showBuySignals) {
-        datasets.push({
-          label: '2,000억 기준봉',
-          data: breakoutPoints,
-          showLine: false,
-          pointStyle: 'triangle',
-          pointRadius: 8,
-          pointHoverRadius: 10,
-          pointBackgroundColor: '#10b981',
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 1.5
-        });
-        datasets.push({
-          label: '눌림 매수타점',
-          data: pullbackEntryPoints,
-          showLine: false,
-          pointStyle: 'circle',
-          pointRadius: 6.5,
-          pointHoverRadius: 9,
-          pointBackgroundColor: '#fbbf24',
-          pointBorderColor: '#ffffff',
-          pointBorderWidth: 2
-        });
+      dailyDualCandleState = { st, fullDates, stockBars, kospiBars, isDownDay, buySignals, breakoutSet, pullbackSet, hitBoxes: [] };
+      const roEl = document.getElementById('daily-candle-readout');
+      if (roEl && stockBars.length > 0) {
+        const lastB = stockBars[stockBars.length - 1];
+        const lastK = kospiBars[kospiBars.length - 1];
+        roEl.textContent = `[${fullDates[fullDates.length - 1]}] ${st.name} 시 ${fmtNum(lastB.open)} · 고 ${fmtNum(lastB.high)} · 저 ${fmtNum(lastB.low)} · 종 ${fmtNum(lastB.close)}원 (${fmtNum(Math.round(lastB.tradingValue))}억)  |  KOSPI 시 ${lastK[0].toFixed(1)} · 고 ${lastK[1].toFixed(1)} · 저 ${lastK[2].toFixed(1)} · 종 ${lastK[3].toFixed(1)}`;
       }
-
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: { labels, datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: 'rgba(15, 23, 42, 0.96)',
-              borderColor: '#334155',
-              borderWidth: 1,
-              padding: 9,
-              callbacks: {
-                title(items) {
-                  const idx = items[0]?.dataIndex ?? 0;
-                  return fullDates[idx] || '';
-                },
-                label(item) {
-                  const idx = item.dataIndex;
-                  const gIdx = st.startIdx + idx;
-                  if (item.datasetIndex === 0) {
-                    const b = st.aligned[gIdx];
-                    return `${st.name}: ${fmtNum(b.close)}원 (${item.parsed.y >= 0 ? '+' : ''}${item.parsed.y.toFixed(2)}%) · 대금 ${fmtNum(Math.round(b.tradingValue))}억`;
-                  }
-                  if (item.datasetIndex === 1) {
-                    return `KOSPI: ${Number(kospi[gIdx]).toFixed(2)} (${item.parsed.y >= 0 ? '+' : ''}${item.parsed.y.toFixed(2)}%)`;
-                  }
-                  if (item.datasetIndex === 2 && item.parsed.y !== null) {
-                    return `▲ [2,000억 기준봉 발생]`;
-                  }
-                  if (item.datasetIndex === 3 && item.parsed.y !== null) {
-                    return `● [직전 박스권 상단 눌림 매수타점!]`;
-                  }
-                  return null;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              grid: { color: 'rgba(51, 65, 85, 0.22)' },
-              ticks: { color: '#94a3b8', maxTicksLimit: 7, font: { size: 10 } }
-            },
-            y: {
-              grid: {
-                color: (ctxItem) => (ctxItem.tick && ctxItem.tick.value === 0 ? 'rgba(226, 232, 240, 0.4)' : 'rgba(51, 65, 85, 0.22)')
-              },
-              ticks: {
-                color: '#94a3b8',
-                font: { size: 10 },
-                callback: (v) => `${v > 0 ? '+' : ''}${v}%`
-              }
-            }
-          }
-        },
-        plugins: [shadePlugin, boxAndSignalPlugin]
-      });
+      drawDailyDualCandles(-1);
     }
 
     // =========================================================================
@@ -5624,7 +5736,36 @@
         document.getElementById('ychart-hover-readout').textContent = '차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다';
         drawKiwoomYearlyChart(yearlyHoverState.item, -1);
       });
+      // Synchronized Dual Daily Candlestick Chart Hover & Resize Events
+      const dCanvas = document.getElementById('comparisonChart');
+      dCanvas.addEventListener('mousemove', (e) => {
+        if (!dailyDualCandleState || !dailyDualCandleState.hitBoxes.length) return;
+        const r = dCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const hit = dailyDualCandleState.hitBoxes.find((hb) => x >= hb.xLeft && x <= hb.xRight);
+        if (hit) {
+          const { st, fullDates, stockBars, kospiBars } = dailyDualCandleState;
+          const b = stockBars[hit.idx];
+          const kb = kospiBars[hit.idx];
+          const prevB = hit.idx > 0 ? stockBars[hit.idx - 1] : null;
+          const prevK = hit.idx > 0 ? kospiBars[hit.idx - 1] : null;
+          const sChg = prevB && prevB.close > 0 ? ((b.close - prevB.close) / prevB.close) * 100 : (b.open > 0 ? ((b.close - b.open) / b.open) * 100 : 0);
+          const kChg = prevK && prevK[3] > 0 ? ((kb[3] - prevK[3]) / prevK[3]) * 100 : (kb[0] > 0 ? ((kb[3] - kb[0]) / kb[0]) * 100 : 0);
+          const roEl = document.getElementById('daily-candle-readout');
+          if (roEl) {
+            roEl.textContent = `[${fullDates[hit.idx]}] ${st.name} 시 ${fmtNum(b.open)} · 고 ${fmtNum(b.high)} · 저 ${fmtNum(b.low)} · 종 ${fmtNum(b.close)}원 (${fmtPct(sChg)} · ${fmtNum(Math.round(b.tradingValue))}억)  |  KOSPI 시 ${kb[0].toFixed(1)} · 고 ${kb[1].toFixed(1)} · 저 ${kb[2].toFixed(1)} · 종 ${kb[3].toFixed(1)} (${fmtPct(kChg)})`;
+          }
+          drawDailyDualCandles(hit.idx);
+        }
+      });
+      dCanvas.addEventListener('mouseleave', () => {
+        if (!dailyDualCandleState) return;
+        drawDailyDualCandles(-1);
+      });
       window.addEventListener('resize', () => {
+        if (state.activeTab === 'screener' && dailyDualCandleState) {
+          drawDailyDualCandles(-1);
+        }
         if (state.activeTab === 'yearly' && yearlyHoverState.item) {
           drawKiwoomYearlyChart(yearlyHoverState.item, -1);
         }

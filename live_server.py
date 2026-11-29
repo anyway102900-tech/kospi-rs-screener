@@ -104,6 +104,7 @@ def infer_security_type(code, name, stock_end_type=""):
 
 def fetch_index_history(symbol="KOSPI", pages=4, page_size=60):
     rows_by_date = {}
+    ohlc_by_date = {}
     for page in range(1, pages + 1):
         try:
             items = naver_get_json(f"/api/index/{symbol}/price?pageSize={page_size}&page={page}")
@@ -113,11 +114,17 @@ def fetch_index_history(symbol="KOSPI", pages=4, page_size=60):
                 d = it.get("localTradedAt")
                 c = parse_num(it.get("closePrice"))
                 if d and c > 0:
-                    rows_by_date[d] = c
+                    o = parse_num(it.get("openPrice")) or c
+                    h = parse_num(it.get("highPrice")) or max(o, c)
+                    l = parse_num(it.get("lowPrice")) or min(o, c)
+                    h = max(h, o, c)
+                    l = min(l, o, c)
+                    rows_by_date[d] = round(c, 2)
+                    ohlc_by_date[d] = [round(o, 2), round(h, 2), round(l, 2), round(c, 2)]
         except Exception:
             break
     dates = sorted(rows_by_date.keys())
-    return dates, [rows_by_date[d] for d in dates]
+    return dates, [rows_by_date[d] for d in dates], [ohlc_by_date[d] for d in dates]
 
 
 def parse_price_items(items, latest_exact_tv_eok=None, is_first_page=False):
@@ -1003,7 +1010,7 @@ def collect_live_dataset():
         t0 = time.time()
         _fetch_status = {"running": True, "progress": 2, "message": "코스피 지수 및 전 종목 목록 수집 중...", "lastError": None}
         try:
-            dates, kospi = fetch_index_history("KOSPI", pages=4, page_size=60)
+            dates, kospi, kospi_ohlc = fetch_index_history("KOSPI", pages=4, page_size=60)
             if not dates:
                 raise RuntimeError("코스피 지수 데이터를 불러오지 못했습니다.")
 
@@ -1159,6 +1166,7 @@ def collect_live_dataset():
             dataset = {
                 "dates": dates,
                 "kospi": kospi,
+                "kospiOhlc": kospi_ohlc,
                 "samsung": samsung_aligned,
                 "hasSamsung": len(samsung_aligned) == len(dates) and last_sam > 0,
                 "hasKospi": True,
@@ -1466,8 +1474,37 @@ def enrich_cached_yearly(force_rebuild=False):
     return ds
 
 
+def enrich_cached_kospi_ohlc():
+    """Fast-enrich live_market_data.json with exact daily KOSPI OHLC candles."""
+    if not os.path.exists(CACHE_FILE):
+        return collect_live_dataset()
+    dates, kospi, kospi_ohlc = fetch_index_history("KOSPI", pages=4, page_size=60)
+    ohlc_map = {d: ohlc for d, ohlc in zip(dates, kospi_ohlc)}
+    with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+        ds = json.load(fp)
+    ds_dates = ds.get("dates") or []
+    ds_kospi = ds.get("kospi") or []
+    aligned_ohlc = []
+    for i, d in enumerate(ds_dates):
+        if d in ohlc_map:
+            aligned_ohlc.append(ohlc_map[d])
+        else:
+            c = ds_kospi[i] if i < len(ds_kospi) else 0
+            p = ds_kospi[i - 1] if i > 0 and i - 1 < len(ds_kospi) else c
+            aligned_ohlc.append([p, max(p, c), min(p, c), c])
+    ds["kospiOhlc"] = aligned_ohlc
+    with open(CACHE_FILE, "w", encoding="utf-8") as fp:
+        json.dump(ds, fp, ensure_ascii=False, separators=(",", ":"))
+    return ds
+
+
 def main():
     import sys
+    if "--enrich-kospi-ohlc" in sys.argv:
+        t0 = time.time()
+        ds = enrich_cached_kospi_ohlc()
+        print(f"[OK] Enriched {len(ds.get('kospiOhlc', []))} KOSPI OHLC candles in {time.time()-t0:.2f}s")
+        return
     if "--enrich-yearly" in sys.argv:
         t0 = time.time()
         ds = enrich_cached_yearly(force_rebuild=("--force" in sys.argv))
