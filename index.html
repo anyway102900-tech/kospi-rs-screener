@@ -728,7 +728,11 @@
         </div>
         <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
           <span id="yearly-archive-note" class="text-[11px] text-slate-400">해가 바뀌면 새 연도가 자동 추가됩니다</span>
-          <button id="btn-export-yearly-csv" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95" title="현재 선택한 연도·모드의 포착 리스트를 엑셀(CSV) 파일로 저장합니다">
+          <button id="btn-export-yearly-kiwoom" type="button" class="flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 active:scale-95" title="현재 연봉 리스트 종목을 키움증권 영웅문4 [0130] 관심종목에 한 번에 일괄 등록할 수 있는 6자리 종목코드 전용 CSV로 저장합니다">
+            <i data-lucide="file-spreadsheet" class="h-3.5 w-3.5"></i>
+            <span>키움 관심종목 CSV</span>
+          </button>
+          <button id="btn-export-yearly-csv" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95" title="현재 선택한 연도·모드의 포착 리스트를 엑셀(CSV) 분석표로 저장합니다">
             <i data-lucide="download" class="h-3.5 w-3.5"></i>
             <span>연도별 CSV 저장</span>
           </button>
@@ -5143,6 +5147,50 @@
       showToast(`${fname} 파일을 저장했습니다! (엑셀에서 바로 열림)`);
     }
 
+    function exportYearlyKiwoomCsv() {
+      const targetYear = getActiveYearlyTargetYear();
+      const isPb = state.yearlyMode === 'PULLBACK';
+      let rowsToExport = Array.isArray(lastVisibleYearlyList) && lastVisibleYearlyList.length > 0
+        ? lastVisibleYearlyList
+        : [];
+      if (rowsToExport.length === 0) {
+        const allEvaluated = evaluateYearlyList(state.yearlyMode, targetYear);
+        rowsToExport = filterByYearlyMarket(allEvaluated).filter((x) => x.matched);
+      }
+      if (rowsToExport.length === 0) {
+        showToast('키움 관심종목으로 내보낼 포착 종목이 없습니다.', true);
+        return;
+      }
+
+      // Pure 6-digit codes (NO BOM, ASCII + CRLF) so Kiwoom HTS [0130] imports 100% including row 1 without encoding issues!
+      const codes = [];
+      const seen = new Set();
+      rowsToExport.forEach((s) => {
+        const c = String(s.code || '').trim();
+        if (c && !seen.has(c)) {
+          seen.add(c);
+          codes.push(c);
+        }
+      });
+
+      const modeSlug = isPb ? `${targetYear - 1}포착_${targetYear}눌림` : `${targetYear}_연봉돌파`;
+      const fname = `키움관심종목_${modeSlug}_${codes.length}종목.csv`;
+      const blob = new Blob([codes.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      const extraNote = codes.length > 100
+        ? ' (키움 1그룹 최대 100종목: 필터로 좁히거나 100개씩 나눠 등록)'
+        : ' — 영웅문4 [0130] 관심종목 → 파일 불러오기로 바로 등록!';
+      showToast(`${fname} 저장 완료!${extraNote}`);
+    }
+
     function renderYearlyTab(scrollToDetailOnMobile = false) {
       renderYearlyYearButtons();
       syncYearlyModeUI();
@@ -6107,6 +6155,7 @@
 
       // Yearly Scanner Tab Event Bindings
       document.getElementById('btn-export-yearly-csv')?.addEventListener('click', exportYearlyCsv);
+      document.getElementById('btn-export-yearly-kiwoom')?.addEventListener('click', exportYearlyKiwoomCsv);
       document.getElementById('btn-ymode-breakout').addEventListener('click', () => {
         if (state.yearlyMode === 'BREAKOUT') return;
         state.yearlyMode = 'BREAKOUT';
