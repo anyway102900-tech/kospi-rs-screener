@@ -2,8 +2,10 @@ name: KOSPI RS Daily Market & Yearly Auto-Update
 
 on:
   schedule:
-    # Runs every weekday (Mon-Fri) at 07:40 UTC = 16:40 KST (after KRX market close)
-    - cron: '40 7 * * 1-5'
+    # 1차 실행: 평일(월~금) 16:43 KST (07:43 UTC) — 정각/10분 단위 혼잡 회피
+    - cron: '43 7 * * 1-5'
+    # 2차 보험 실행: 평일(월~금) 17:23 KST (08:23 UTC) — 1차 누락 시 자동 백업
+    - cron: '23 8 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -31,7 +33,21 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Check if today's market data is already up to date
+        id: check_fresh
+        run: |
+          TODAY_KST=$(date +'%Y-%m-%d')
+          LAST_DATE=$(python -c "import json; d=json.load(open('live_market_data.json', encoding='utf-8')).get('dates', []); print(d[-1] if d else '')")
+          echo "Today (KST): $TODAY_KST | Latest saved date: $LAST_DATE"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$LAST_DATE" = "$TODAY_KST" ]; then
+            echo "Already updated for $TODAY_KST — skipping duplicate backup run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Restore sector & yearly candle caches
+        if: steps.check_fresh.outputs.skip != 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -42,9 +58,11 @@ jobs:
             krx-yearly-cache-
 
       - name: Collect full KRX 4-month daily + multi-year (2021~present) stock & ETF data
+        if: steps.check_fresh.outputs.skip != 'true'
         run: python live_server.py --fetch-only
 
       - name: Commit and push updated live_market_data.json
+        if: steps.check_fresh.outputs.skip != 'true'
         run: |
           cp live_market_data.json /tmp/live_market_data_fresh.json
           git fetch origin main
