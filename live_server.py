@@ -836,11 +836,19 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
 
     if not force_rebuild and os.path.exists(YEARLY_CACHE_FILE):
         try:
-            age_hours = (time.time() - os.path.getmtime(YEARLY_CACHE_FILE)) / 3600.0
             with open(YEARLY_CACHE_FILE, "r", encoding="utf-8") as fp:
                 raw_cache = json.load(fp)
             if isinstance(raw_cache, dict) and isinstance(raw_cache.get("items"), dict):
                 cache_items = raw_cache["items"]
+            # Use internal updatedAt timestamp (immune to GitHub Actions cache restore mtime reset!)
+            age_hours = (time.time() - os.path.getmtime(YEARLY_CACHE_FILE)) / 3600.0
+            ts_str = raw_cache.get("fullBuiltAt") or raw_cache.get("updatedAt")
+            if isinstance(ts_str, str) and len(ts_str) >= 19:
+                try:
+                    dt_cached = datetime.strptime(ts_str[:19], "%Y-%m-%d %H:%M:%S")
+                    age_hours = max(0.0, (datetime.now() - dt_cached).total_seconds() / 3600.0)
+                except Exception:
+                    pass
             if age_hours >= 168 or len(cache_items) < int(len(combined_universe) * 0.90):
                 need_full = True
         except Exception:
@@ -848,62 +856,47 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
     else:
         need_full = True
 
+    def _needs_daily_yearly_refresh(cand, bars):
+        if not bars or len(bars) < 2:
+            return True
+        last = bars[-1]
+        if last[0] != cur_year:
+            return True
+        tc = cand.get("todayClose") or last[4]
+        if tc <= 0:
+            return False
+        # 1. Always refresh any stock currently in Breakout or Pullback list (so reversals/exits update immediately!)
+        if evaluate_yearly_bars(bars) is not None or evaluate_yearly_pullback_bars(bars) is not None:
+            return True
+        # 2. Large move since cached close (e.g. >= 15% jump/drop)
+        if last[4] > 0 and abs(tc - last[4]) / last[4] >= 0.15:
+            return True
+        # 3. Prior-year breakout candidate near/below current year open (potential new pullback entry)
+        if len(bars) >= 3 and tc < last[1] * 1.03 and evaluate_yearly_bars(bars[:-1]) is not None:
+            return True
+        # 4. Potential new breakout candidate near 5-year high or 10-year MA
+        if tc >= last[1] * 0.95:
+            prev5 = bars[-6:-1]
+            prev5_body_h = max(max(b[1], b[4]) for b in prev5) if prev5 else 0
+            near_a = prev5_body_h > 0 and tc >= prev5_body_h * 0.90
+            near_b = False
+            if len(bars) >= 13:
+                prev9_sum = sum(b[4] for b in bars[-10:-1])
+                near_b = tc >= (prev9_sum / 10.5)
+            if near_a or near_b:
+                return True
+        return False
+
     to_fetch = []
-    if need_full:
-        # Only fetch items not yet cached if building up, or all if force_rebuild
-        to_fetch = list(combined_universe) if force_rebuild else [
-            c for c in combined_universe if c["code"] not in cache_items or not cache_items.get(c["code"])
-        ]
-        # Also refresh candidates among already-cached items!
-        cached_set = set(c["code"] for c in to_fetch)
-        for cand in combined_universe:
-            if cand["code"] in cached_set:
-                continue
-            bars = cache_items.get(cand["code"])
-            if not bars or len(bars) < 2:
-                to_fetch.append(cand)
-                continue
-            last = bars[-1]
-            tc = cand.get("todayClose") or last[4]
-            if last[0] != cur_year or (last[4] > 0 and tc > 0 and abs(tc - last[4]) / last[4] >= 0.20):
-                to_fetch.append(cand)
-            elif tc >= last[1] * 0.96:
-                prev5 = bars[-6:-1]
-                prev5_body_h = max(max(b[1], b[4]) for b in prev5) if prev5 else 0
-                near_a = prev5_body_h > 0 and tc >= prev5_body_h * 0.90
-                near_b = len(bars) >= 13 and tc >= (sum(b[4] for b in bars[-10:-1]) / 10.5)
-                if near_a or near_b:
-                    to_fetch.append(cand)
+    if force_rebuild:
+        to_fetch = list(combined_universe)
     else:
         for cand in combined_universe:
-            code = cand["code"]
-            bars = cache_items.get(code)
-            if not bars or len(bars) < 2:
+            bars = cache_items.get(cand["code"])
+            if need_full and (not bars or len(bars) < 2):
                 to_fetch.append(cand)
-                continue
-            last = bars[-1]
-            if last[0] != cur_year:
+            elif _needs_daily_yearly_refresh(cand, bars):
                 to_fetch.append(cand)
-                continue
-            tc = cand.get("todayClose") or last[4]
-            if tc <= 0:
-                continue
-            if last[4] > 0 and abs(tc - last[4]) / last[4] >= 0.20:
-                to_fetch.append(cand)
-                continue
-            if len(bars) >= 3 and tc < last[1] * 1.02 and evaluate_yearly_bars(bars[:-1]) is not None:
-                to_fetch.append(cand)
-                continue
-            if tc >= last[1] * 0.96:
-                prev5 = bars[-6:-1]
-                prev5_body_h = max(max(b[1], b[4]) for b in prev5) if prev5 else 0
-                near_a = prev5_body_h > 0 and tc >= prev5_body_h * 0.90
-                near_b = False
-                if len(bars) >= 13:
-                    prev9_sum = sum(b[4] for b in bars[-10:-1])
-                    near_b = tc >= (prev9_sum / 10.5)
-                if near_a or near_b:
-                    to_fetch.append(cand)
 
     total_f = len(to_fetch)
     if total_f > 0:
