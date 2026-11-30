@@ -585,18 +585,33 @@
               </div>
             </div>
 
-            <!-- 1-Year Interactive Zoom & Pan Toolbar -->
-            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/80 px-2.5 py-1.5 text-[11px]">
-              <div class="flex flex-wrap items-center gap-1">
-                <span class="mr-1 font-semibold text-slate-400">차트 범위:</span>
-                <button id="btn-chart-zoom-in" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-bold text-slate-200 hover:border-sky-500 hover:text-white active:scale-95 transition" title="차트 확대 (마우스 휠 위로)">+ 확대</button>
-                <button id="btn-chart-zoom-out" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-bold text-slate-200 hover:border-sky-500 hover:text-white active:scale-95 transition" title="차트 축소 (마우스 휠 아래로)">− 축소</button>
-                <span class="mx-0.5 text-slate-700">|</span>
-                <button id="btn-chart-span-60" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition">3개월</button>
-                <button id="btn-chart-span-120" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition">6개월</button>
-                <button id="btn-chart-span-240" type="button" class="rounded border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200 hover:bg-amber-500/30 active:scale-95 transition" title="1년 전체 보기 (차트 더블클릭)">1년 전체</button>
+            <!-- 1-Year Interactive Zoom & Pan Toolbar + Drawing Tools (H-Line / V-Line / Fibonacci) -->
+            <div class="mb-2 space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-950/80 px-2.5 py-1.5 text-[11px]">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="mr-1 font-semibold text-slate-400">차트 범위:</span>
+                  <button id="btn-chart-zoom-in" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-bold text-slate-200 hover:border-sky-500 hover:text-white active:scale-95 transition" title="차트 확대 (마우스 휠 위로)">+ 확대</button>
+                  <button id="btn-chart-zoom-out" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-bold text-slate-200 hover:border-sky-500 hover:text-white active:scale-95 transition" title="차트 축소 (마우스 휠 아래로)">− 축소</button>
+                  <span class="mx-0.5 text-slate-700">|</span>
+                  <button id="btn-chart-span-60" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition">3개월</button>
+                  <button id="btn-chart-span-120" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition">6개월</button>
+                  <button id="btn-chart-span-240" type="button" class="rounded border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200 hover:bg-amber-500/30 active:scale-95 transition" title="1년 전체 보기 (차트 더블클릭)">1년 전체</button>
+                </div>
+                <span id="daily-zoom-status" class="tabular-nums text-[10px] text-slate-400">휠: 확대/축소 · 드래그: 좌우 이동</span>
               </div>
-              <span id="daily-zoom-status" class="tabular-nums text-[10px] text-slate-400">휠: 확대/축소 · 드래그: 좌우 이동</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-1.5">
+                <div class="flex flex-wrap items-center gap-1" id="daily-draw-toolbar">
+                  <span class="mr-1 font-semibold text-slate-400">작도 도구:</span>
+                  <button id="btn-draw-none" type="button" data-dtool="NONE" class="dtool-btn rounded border border-sky-500/60 bg-sky-500/20 px-2 py-0.5 font-bold text-sky-200 transition">🖱️ 이동</button>
+                  <button id="btn-draw-hline" type="button" data-dtool="HLINE" class="dtool-btn rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 transition" title="차트 클릭 위치에 수평 가격선을 그립니다">━ 수평선</button>
+                  <button id="btn-draw-vline" type="button" data-dtool="VLINE" class="dtool-btn rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-cyan-400 hover:text-cyan-200 transition" title="종목·코스피 차트를 동시에 관통하는 수직 기준선을 그립니다">┃ 수직선</button>
+                  <button id="btn-draw-fib" type="button" data-dtool="FIB" class="dtool-btn rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-violet-400 hover:text-violet-200 transition" title="시작점(저점/고점)과 끝점 두 곳을 클릭해 피보나치 조정대(0~100%)를 그립니다">📐 피보나치</button>
+                  <span class="mx-0.5 text-slate-700">|</span>
+                  <button id="btn-draw-undo" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-slate-500 hover:text-white active:scale-95 transition" title="마지막에 그린 작도 1개 취소">↩ 되돌리기</button>
+                  <button id="btn-draw-clear" type="button" class="rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-medium text-rose-300 hover:bg-rose-500/20 active:scale-95 transition" title="현재 종목의 모든 작도 삭제">🗑 삭제</button>
+                </div>
+                <span id="daily-draw-hint" class="text-[10px] text-slate-400">이동 모드 (ESC: 작도 해제)</span>
+              </div>
             </div>
 
             <!-- Synchronized Daily Candle Hover Readout -->
@@ -2889,10 +2904,50 @@
     }
 
     let dailyDualCandleState = null;
+    let dailyDrawTool = 'NONE'; // 'NONE' | 'HLINE' | 'VLINE' | 'FIB'
+    let dailyDrawingsByCode = {}; // { [code]: [{ type, ... }] }
+    let dailyFibPending = null; // { date1, p1, curDate, curP }
     let lastVisibleScreenerList = [];
     let lastRegimeRef = null;
     let lastVisibleYearlyList = [];
     let suppressScrollSyncUntil = 0;
+
+    function setDailyDrawTool(tool) {
+      dailyDrawTool = tool || 'NONE';
+      dailyFibPending = null;
+      const hintEl = document.getElementById('daily-draw-hint');
+      const hints = {
+        NONE: '이동 모드 (휠: 확대/축소 · 드래그: 좌우 이동)',
+        HLINE: '수평선 모드: 종목 차트에서 원하는 가격 위치를 클릭하세요 (ESC 해제)',
+        VLINE: '수직선 모드: 종목·코스피를 함께 비교할 날짜를 클릭하세요 (ESC 해제)',
+        FIB: '피보나치 모드: 시작점(저점/고점) 클릭 → 끝점 클릭 (ESC 해제)'
+      };
+      if (hintEl) hintEl.textContent = hints[dailyDrawTool] || hints.NONE;
+      document.querySelectorAll('#daily-draw-toolbar .dtool-btn').forEach((btn) => {
+        const t = btn.getAttribute('data-dtool');
+        const active = t === dailyDrawTool;
+        if (active) {
+          const activeCls = t === 'HLINE'
+            ? 'border-amber-400/70 bg-amber-500/20 text-amber-200 font-bold'
+            : t === 'VLINE'
+            ? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-200 font-bold'
+            : t === 'FIB'
+            ? 'border-violet-400/70 bg-violet-500/20 text-violet-200 font-bold'
+            : 'border-sky-500/60 bg-sky-500/20 text-sky-200 font-bold';
+          btn.className = `dtool-btn rounded border px-2 py-0.5 transition ${activeCls}`;
+        } else {
+          btn.className = 'dtool-btn rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-slate-500 hover:text-white transition';
+        }
+      });
+      if (dailyDualCandleState) drawDailyDualCandles(-1);
+    }
+
+    function getCurrentStockDrawings() {
+      const code = dailyDualCandleState?.st?.code;
+      if (!code) return [];
+      if (!dailyDrawingsByCode[code]) dailyDrawingsByCode[code] = [];
+      return dailyDrawingsByCode[code];
+    }
 
     function updateStockNavPosition(tabType) {
       if (tabType === 'yearly') {
@@ -3454,6 +3509,130 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillText(Number(lastK[3]).toFixed(1), padL + plotW + 4, lastKY + 0.5);
 
+      // 6.5. User Drawings: Horizontal Lines, Vertical Lines & Fibonacci Retracements
+      const drawings = getCurrentStockDrawings();
+      const fibLevels = [
+        { r: 0.0,   label: '0%',     col: '#94a3b8' },
+        { r: 0.236, label: '23.6%',  col: '#f87171' },
+        { r: 0.382, label: '38.2%',  col: '#fbbf24' },
+        { r: 0.5,   label: '50.0%',  col: '#34d399' },
+        { r: 0.618, label: '61.8%',  col: '#38bdf8' },
+        { r: 0.786, label: '78.6%',  col: '#a78bfa' },
+        { r: 1.0,   label: '100%',   col: '#94a3b8' }
+      ];
+
+      const renderFib = (d1, p1, d2, p2, isPreview = false) => {
+        const g1 = fullDates.indexOf(d1);
+        const g2 = fullDates.indexOf(d2);
+        const x1Raw = g1 >= 0 ? padL + step * (g1 - viewStart) + step / 2 : padL;
+        const x2Raw = g2 >= 0 ? padL + step * (g2 - viewStart) + step / 2 : padL + plotW;
+        const xLeft = Math.max(padL, Math.min(padL + plotW, Math.min(x1Raw, x2Raw)));
+        const xRight = padL + plotW;
+        const spanW = Math.max(20, xRight - xLeft);
+
+        ctx.save();
+        // Clip to Top Stock Pane
+        ctx.beginPath();
+        ctx.rect(padL, padT, plotW + padR, stockH);
+        ctx.clip();
+
+        // Highlight Golden Retracement Zone (38.2% ~ 61.8%)
+        const p382 = p2 - (p2 - p1) * 0.382;
+        const p618 = p2 - (p2 - p1) * 0.618;
+        const y382 = yStock(p382);
+        const y618 = yStock(p618);
+        ctx.fillStyle = isPreview ? 'rgba(139, 92, 246, 0.14)' : 'rgba(56, 189, 248, 0.10)';
+        ctx.fillRect(xLeft, Math.min(y382, y618), spanW, Math.abs(y618 - y382));
+
+        // Diagonal anchor line from point 1 -> point 2
+        ctx.strokeStyle = isPreview ? 'rgba(167, 139, 250, 0.85)' : 'rgba(148, 163, 184, 0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x1Raw, yStock(p1));
+        ctx.lineTo(x2Raw, yStock(p2));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw each Fibonacci retracement level (0% = p2 end, 100% = p1 start)
+        ctx.font = '600 10px Inter, "Malgun Gothic", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        fibLevels.forEach(({ r, label, col }) => {
+          const lvlPrice = Math.round(p2 - (p2 - p1) * r);
+          const yL = yStock(lvlPrice);
+          if (yL < padT - 2 || yL > padT + stockH + 2) return;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = (r === 0.382 || r === 0.5 || r === 0.618) ? 1.3 : 1.0;
+          ctx.setLineDash(r === 0 || r === 1 ? [] : [4, 2]);
+          ctx.beginPath();
+          ctx.moveTo(xLeft, yL);
+          ctx.lineTo(xRight, yL);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = col;
+          ctx.fillText(`${label} (${fmtNum(lvlPrice)}원)`, xLeft + 4, yL - 2);
+        });
+        ctx.restore();
+      };
+
+      drawings.forEach((dr) => {
+        if (dr.type === 'HLINE') {
+          const yH = yStock(dr.price);
+          if (yH >= padT && yH <= padT + stockH) {
+            ctx.save();
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(padL, yH);
+            ctx.lineTo(padL + plotW, yH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(padL + plotW + 2, yH - 7.5, padR - 4, 15);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '700 9.5px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fmtNum(Math.round(dr.price)), padL + plotW + 4, yH + 0.5);
+            ctx.restore();
+          }
+        } else if (dr.type === 'VLINE') {
+          const gIdx = fullDates.indexOf(dr.date);
+          if (gIdx >= viewStart && gIdx <= viewEnd) {
+            const vx = padL + step * (gIdx - viewStart) + step / 2;
+            ctx.save();
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(vx, padT);
+            ctx.lineTo(vx, kospiTop + kospiH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const dTag = dr.date ? dr.date.slice(5) : '';
+            ctx.font = '700 9.5px Inter, sans-serif';
+            const tw = ctx.measureText(dTag).width + 8;
+            const tx = Math.min(Math.max(vx - tw / 2, padL + 2), padL + plotW - tw - 2);
+            ctx.fillStyle = 'rgba(6, 182, 212, 0.92)';
+            ctx.fillRect(tx, padT + 1, tw, 14);
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(dTag, tx + tw / 2, padT + 8);
+            ctx.restore();
+          }
+        } else if (dr.type === 'FIB') {
+          renderFib(dr.date1, dr.p1, dr.date2, dr.p2, false);
+        }
+      });
+
+      if (dailyFibPending && dailyFibPending.curDate && Number.isFinite(dailyFibPending.curP)) {
+        renderFib(dailyFibPending.date1, dailyFibPending.p1, dailyFibPending.curDate, dailyFibPending.curP, true);
+      }
+
       // 7. Simultaneous Vertical Crosshair across BOTH panes on hover!
       if (hoverIdx >= viewStart && hoverIdx <= viewEnd) {
         const visH = hoverIdx - viewStart;
@@ -3472,6 +3651,7 @@
       dailyDualCandleState.hitBoxes = hitBoxes;
       dailyDualCandleState.plotW = plotW;
       dailyDualCandleState.padL = padL;
+      dailyDualCandleState.geom = { padL, padT, plotW, stockH, kospiTop, kospiH, sMin, sMax };
       updateDailyZoomUi();
       ctx.restore();
     }
@@ -6050,6 +6230,45 @@
 
       dCanvas.addEventListener('mousedown', (e) => {
         if (!dailyDualCandleState || !dailyDualCandleState.stockBars.length) return;
+        const r = dCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
+        const g = dailyDualCandleState.geom;
+
+        if (dailyDrawTool !== 'NONE' && g) {
+          const hit = dailyDualCandleState.hitBoxes.find((hb) => x >= hb.xLeft && x <= hb.xRight)
+            || dailyDualCandleState.hitBoxes[dailyDualCandleState.hitBoxes.length - 1];
+          const clampedY = Math.max(g.padT, Math.min(g.padT + g.stockH, y));
+          const clickedPrice = Math.round(g.sMax - ((clampedY - g.padT) / Math.max(1, g.stockH)) * (g.sMax - g.sMin));
+          const clickedDate = hit ? dailyDualCandleState.fullDates[hit.idx] : dailyDualCandleState.fullDates[dailyDualCandleState.viewEnd];
+          const list = getCurrentStockDrawings();
+
+          if (dailyDrawTool === 'HLINE') {
+            list.push({ type: 'HLINE', price: clickedPrice });
+            drawDailyDualCandles(hit ? hit.idx : -1);
+            return;
+          }
+          if (dailyDrawTool === 'VLINE') {
+            list.push({ type: 'VLINE', date: clickedDate });
+            drawDailyDualCandles(hit ? hit.idx : -1);
+            return;
+          }
+          if (dailyDrawTool === 'FIB') {
+            if (!dailyFibPending) {
+              dailyFibPending = { date1: clickedDate, p1: clickedPrice, curDate: clickedDate, curP: clickedPrice };
+              const hintEl = document.getElementById('daily-draw-hint');
+              if (hintEl) hintEl.textContent = `피보나치 시작점(${clickedDate.slice(5)} · ${fmtNum(clickedPrice)}원) 지정됨 → 끝점을 클릭하세요`;
+              drawDailyDualCandles(hit ? hit.idx : -1);
+            } else {
+              list.push({ type: 'FIB', date1: dailyFibPending.date1, p1: dailyFibPending.p1, date2: clickedDate, p2: clickedPrice });
+              dailyFibPending = null;
+              setDailyDrawTool('FIB');
+              drawDailyDualCandles(hit ? hit.idx : -1);
+            }
+            return;
+          }
+        }
+
         dailyDragActive = true;
         dailyDragLastX = e.clientX;
         dailyDragAccumPx = 0;
@@ -6063,7 +6282,7 @@
       });
 
       dCanvas.addEventListener('dblclick', () => {
-        if (!dailyDualCandleState) return;
+        if (!dailyDualCandleState || dailyDrawTool !== 'NONE') return;
         setDailyChartSpan(dailyDualCandleState.stockBars.length);
       });
 
@@ -6084,7 +6303,14 @@
         }
         const r = dCanvas.getBoundingClientRect();
         const x = e.clientX - r.left;
+        const y = e.clientY - r.top;
         const hit = dailyDualCandleState.hitBoxes.find((hb) => x >= hb.xLeft && x <= hb.xRight);
+        if (dailyFibPending && dailyDualCandleState.geom) {
+          const g = dailyDualCandleState.geom;
+          const clampedY = Math.max(g.padT, Math.min(g.padT + g.stockH, y));
+          dailyFibPending.curP = Math.round(g.sMax - ((clampedY - g.padT) / Math.max(1, g.stockH)) * (g.sMax - g.sMin));
+          if (hit) dailyFibPending.curDate = dailyDualCandleState.fullDates[hit.idx];
+        }
         if (hit) {
           const { st, fullDates, stockBars, kospiBars } = dailyDualCandleState;
           const b = stockBars[hit.idx];
@@ -6117,6 +6343,32 @@
       document.getElementById('btn-chart-span-240')?.addEventListener('click', () => {
         setDailyChartSpan(dailyDualCandleState ? dailyDualCandleState.stockBars.length : 240);
       });
+
+      // Drawing Toolbar Buttons (Move / H-Line / V-Line / Fibonacci / Undo / Clear)
+      document.getElementById('btn-draw-none')?.addEventListener('click', () => setDailyDrawTool('NONE'));
+      document.getElementById('btn-draw-hline')?.addEventListener('click', () => setDailyDrawTool(dailyDrawTool === 'HLINE' ? 'NONE' : 'HLINE'));
+      document.getElementById('btn-draw-vline')?.addEventListener('click', () => setDailyDrawTool(dailyDrawTool === 'VLINE' ? 'NONE' : 'VLINE'));
+      document.getElementById('btn-draw-fib')?.addEventListener('click', () => setDailyDrawTool(dailyDrawTool === 'FIB' ? 'NONE' : 'FIB'));
+      document.getElementById('btn-draw-undo')?.addEventListener('click', () => {
+        if (dailyFibPending) {
+          dailyFibPending = null;
+          setDailyDrawTool(dailyDrawTool);
+          return;
+        }
+        const list = getCurrentStockDrawings();
+        if (list.length > 0) {
+          list.pop();
+          drawDailyDualCandles(-1);
+        }
+      });
+      document.getElementById('btn-draw-clear')?.addEventListener('click', () => {
+        dailyFibPending = null;
+        const code = dailyDualCandleState?.st?.code;
+        if (code && dailyDrawingsByCode[code]) {
+          dailyDrawingsByCode[code] = [];
+        }
+        drawDailyDualCandles(-1);
+      });
       window.addEventListener('resize', () => {
         if (state.activeTab === 'screener' && dailyDualCandleState) {
           drawDailyDualCandles(-1);
@@ -6126,8 +6378,12 @@
         }
       });
 
-      // Keyboard ArrowUp / ArrowDown Quick Chart Navigation (Screener & Yearly Tabs)
+      // Keyboard ArrowUp / ArrowDown Quick Chart Navigation + ESC Drawing Cancel
       window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && (dailyDrawTool !== 'NONE' || dailyFibPending)) {
+          setDailyDrawTool('NONE');
+          return;
+        }
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
