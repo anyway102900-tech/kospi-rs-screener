@@ -564,7 +564,7 @@
             </div>
 
             <!-- Chart Toolbar -->
-            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2">
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/60 px-3 py-2">
               <div class="flex flex-wrap items-center gap-3">
                 <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-300">
                   <input id="check-show-buy-signals" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500" />
@@ -583,6 +583,20 @@
                   <option value="60">직전 60일</option>
                 </select>
               </div>
+            </div>
+
+            <!-- 1-Year Interactive Zoom & Pan Toolbar -->
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-950/80 px-2.5 py-1.5 text-[11px]">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="mr-1 font-semibold text-slate-400">차트 범위:</span>
+                <button id="btn-chart-zoom-in" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-bold text-slate-200 hover:border-sky-500 hover:text-white active:scale-95 transition" title="차트 확대 (마우스 휠 위로)">+ 확대</button>
+                <button id="btn-chart-zoom-out" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-bold text-slate-200 hover:border-sky-500 hover:text-white active:scale-95 transition" title="차트 축소 (마우스 휠 아래로)">− 축소</button>
+                <span class="mx-0.5 text-slate-700">|</span>
+                <button id="btn-chart-span-60" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition">3개월</button>
+                <button id="btn-chart-span-120" type="button" class="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition">6개월</button>
+                <button id="btn-chart-span-240" type="button" class="rounded border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200 hover:bg-amber-500/30 active:scale-95 transition" title="1년 전체 보기 (차트 더블클릭)">1년 전체</button>
+              </div>
+              <span id="daily-zoom-status" class="tabular-nums text-[10px] text-slate-400">휠: 확대/축소 · 드래그: 좌우 이동</span>
             </div>
 
             <!-- Synchronized Daily Candle Hover Readout -->
@@ -1487,6 +1501,7 @@
       shadeDownDays: true,
       showBuySignals: true,
       autoScrollSync: true,
+      chartZoomBars: 240, // 1-year default view (zoomable 20 ~ 240+ bars)
       selectedCode: null,
       yearlySelectedYear: null, // null = auto-select latest year (e.g. 2026, 2027, 2028...)
       yearlyMode: 'BREAKOUT', // 'BREAKOUT' (Y년 연봉 돌파) | 'PULLBACK' ((Y-1)년 포착 -> Y년 눌림)
@@ -3012,6 +3027,82 @@
       if (code) onSelect(code);
     }
 
+    function updateDailyZoomUi() {
+      const ds = dailyDualCandleState;
+      const statusEl = document.getElementById('daily-zoom-status');
+      if (!ds || !ds.fullDates.length) return;
+      const total = ds.fullDates.length;
+      const visN = Math.max(1, ds.viewEnd - ds.viewStart + 1);
+      if (statusEl) {
+        const d0 = ds.fullDates[ds.viewStart] || '';
+        const d1 = ds.fullDates[ds.viewEnd] || '';
+        statusEl.textContent = `${visN}일 / 전체 ${total}일 (${d0.slice(2)} ~ ${d1.slice(2)}) · 휠 확대/축소 · 드래그 이동`;
+      }
+      const btnMap = [
+        { id: 'btn-chart-span-60', target: 60 },
+        { id: 'btn-chart-span-120', target: 120 },
+        { id: 'btn-chart-span-240', target: total }
+      ];
+      btnMap.forEach(({ id, target }) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        const active = Math.abs(visN - Math.min(total, target)) <= 2 && ds.viewEnd === total - 1;
+        b.className = active
+          ? 'rounded border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 font-bold text-amber-200 hover:bg-amber-500/30 active:scale-95 transition'
+          : 'rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 hover:border-amber-400 hover:text-amber-200 active:scale-95 transition';
+      });
+    }
+
+    function setDailyChartSpan(bars) {
+      const ds = dailyDualCandleState;
+      if (!ds || !ds.stockBars.length) return;
+      const total = ds.stockBars.length;
+      const clamped = Math.max(20, Math.min(total, Math.round(bars)));
+      state.chartZoomBars = clamped;
+      ds.viewEnd = total - 1;
+      ds.viewStart = Math.max(0, ds.viewEnd - clamped + 1);
+      drawDailyDualCandles(-1);
+    }
+
+    function zoomDailyChart(factor, anchorRatio = 0.85) {
+      const ds = dailyDualCandleState;
+      if (!ds || !ds.stockBars.length) return;
+      const total = ds.stockBars.length;
+      const curSpan = ds.viewEnd - ds.viewStart + 1;
+      const newSpan = Math.max(20, Math.min(total, Math.round(curSpan * factor)));
+      if (newSpan === curSpan) return;
+      const anchorIdx = ds.viewStart + (curSpan - 1) * anchorRatio;
+      let newStart = Math.round(anchorIdx - (newSpan - 1) * anchorRatio);
+      let newEnd = newStart + newSpan - 1;
+      if (newStart < 0) {
+        newStart = 0;
+        newEnd = Math.min(total - 1, newSpan - 1);
+      }
+      if (newEnd > total - 1) {
+        newEnd = total - 1;
+        newStart = Math.max(0, newEnd - newSpan + 1);
+      }
+      ds.viewStart = newStart;
+      ds.viewEnd = newEnd;
+      state.chartZoomBars = newEnd - newStart + 1;
+      drawDailyDualCandles(-1);
+    }
+
+    function panDailyChart(deltaBars) {
+      const ds = dailyDualCandleState;
+      if (!ds || !ds.stockBars.length || !deltaBars) return;
+      const total = ds.stockBars.length;
+      const span = ds.viewEnd - ds.viewStart + 1;
+      if (span >= total) return;
+      let newStart = ds.viewStart + deltaBars;
+      if (newStart < 0) newStart = 0;
+      if (newStart + span - 1 > total - 1) newStart = total - span;
+      if (newStart === ds.viewStart) return;
+      ds.viewStart = newStart;
+      ds.viewEnd = newStart + span - 1;
+      drawDailyDualCandles(-1);
+    }
+
     function drawDailyDualCandles(hoverIdx = -1) {
       const ds = dailyDualCandleState;
       if (!ds) return;
@@ -3029,12 +3120,18 @@
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, cssW, cssH);
 
-      const { st, fullDates, stockBars, kospiBars, isDownDay, buySignals, breakoutSet, pullbackSet } = ds;
-      const n = stockBars.length;
-      if (n === 0) {
+      const { st, chartStartIdx, fullDates, stockBars, kospiBars, isDownDay, buySignals, breakoutSet } = ds;
+      const totalN = stockBars.length;
+      if (totalN === 0) {
         ctx.restore();
         return;
       }
+
+      const viewStart = Math.max(0, Math.min(totalN - 1, ds.viewStart ?? 0));
+      const viewEnd = Math.max(viewStart, Math.min(totalN - 1, ds.viewEnd ?? (totalN - 1)));
+      ds.viewStart = viewStart;
+      ds.viewEnd = viewEnd;
+      const n = viewEnd - viewStart + 1;
 
       const padL = 10;
       const padR = 68;
@@ -3047,13 +3144,14 @@
       const kospiH = usableH - stockH;             // Bottom 35%: KOSPI Daily Candlesticks
       const plotW = cssW - padL - padR;
 
-      // Compute Stock Y-range
+      // Compute Stock Y-range for visible viewport [viewStart .. viewEnd]
       let sMin = Infinity;
       let sMax = -Infinity;
-      stockBars.forEach((b) => {
+      for (let g = viewStart; g <= viewEnd; g++) {
+        const b = stockBars[g];
         sMin = Math.min(sMin, b.low);
         sMax = Math.max(sMax, b.high);
-      });
+      }
       if (state.showBuySignals && st.priorBoxHigh > 0) {
         sMin = Math.min(sMin, st.priorBoxHigh);
         sMax = Math.max(sMax, st.priorBoxHigh);
@@ -3066,13 +3164,14 @@
       sMin = Math.max(0, sMin - sPad);
       sMax = sMax + sPad;
 
-      // Compute KOSPI Y-range
+      // Compute KOSPI Y-range for visible viewport [viewStart .. viewEnd]
       let kMin = Infinity;
       let kMax = -Infinity;
-      kospiBars.forEach((kb) => {
+      for (let g = viewStart; g <= viewEnd; g++) {
+        const kb = kospiBars[g];
         kMin = Math.min(kMin, kb[2]);
         kMax = Math.max(kMax, kb[1]);
-      });
+      }
       const kPad = Math.max(5, (kMax - kMin) * 0.10);
       kMin = Math.max(0, kMin - kPad);
       kMax = kMax + kPad;
@@ -3081,14 +3180,15 @@
       const yKospi = (p) => kospiTop + kospiH - ((p - kMin) / Math.max(1, kMax - kMin)) * kospiH;
 
       const step = plotW / n;
-      const bodyW = Math.max(2, Math.min(11, step * 0.68));
+      const bodyW = Math.max(1.8, Math.min(14, step * 0.68));
       const hitBoxes = [];
 
       // 1. Optional KOSPI Down-Day Background Shading across BOTH panes
       if (state.shadeDownDays) {
         ctx.fillStyle = 'rgba(239, 68, 68, 0.075)';
         for (let i = 0; i < n; i++) {
-          if (isDownDay[i]) {
+          const g = viewStart + i;
+          if (isDownDay[g]) {
             const xLeft = padL + step * i;
             ctx.fillRect(xLeft, padT, step, stockH);
             ctx.fillRect(xLeft, kospiTop, step, kospiH);
@@ -3141,12 +3241,13 @@
 
       // 3. Draw Stock Candlesticks (Top 65%) & KOSPI Candlesticks (Bottom 35%)
       for (let i = 0; i < n; i++) {
-        const b = stockBars[i];
-        const kb = kospiBars[i];
+        const g = viewStart + i;
+        const b = stockBars[g];
+        const kb = kospiBars[g];
         const cx = padL + step * i + step / 2;
 
         // Hover column highlight across BOTH panes
-        if (i === hoverIdx) {
+        if (g === hoverIdx) {
           ctx.fillStyle = 'rgba(148, 163, 184, 0.10)';
           ctx.fillRect(cx - step / 2, padT, step, stockH);
           ctx.fillRect(cx - step / 2, kospiTop, step, kospiH);
@@ -3173,7 +3274,7 @@
         ctx.fillRect(cx - bodyW / 2, sbTop, bodyW, sbH);
 
         // Highlight breakout candle body with crisp emerald outline
-        if (state.showBuySignals && breakoutSet.has(i)) {
+        if (state.showBuySignals && breakoutSet.has(g)) {
           ctx.strokeStyle = '#34d399';
           ctx.lineWidth = 1.4;
           ctx.strokeRect(cx - bodyW / 2 - 1, sbTop - 1, bodyW + 2, sbH + 2);
@@ -3200,7 +3301,7 @@
         ctx.fillStyle = kCol;
         ctx.fillRect(cx - bodyW / 2, kbTop, bodyW, kbH);
 
-        hitBoxes.push({ xLeft: padL + step * i, xRight: padL + step * (i + 1), idx: i, cx });
+        hitBoxes.push({ xLeft: padL + step * i, xRight: padL + step * (i + 1), idx: g, cx });
       }
 
       // 4. Shared Bottom X-axis Date Labels
@@ -3212,14 +3313,14 @@
       const labelStep = Math.max(1, Math.floor((n - 1) / Math.max(1, maxLabels - 1)));
       for (let i = 0; i < n; i += labelStep) {
         const cx = padL + step * i + step / 2;
-        const dt = fullDates[i] || '';
-        ctx.fillText(n > 180 ? dt.slice(2) : dt.slice(5), cx, cssH - 9);
+        const dt = fullDates[viewStart + i] || '';
+        ctx.fillText(n > 150 ? dt.slice(2) : dt.slice(5), cx, cssH - 9);
       }
       if (n > 1 && ((n - 1) % labelStep) > labelStep * 0.45) {
         const lastCx = padL + step * (n - 1) + step / 2;
-        const lastDt = fullDates[n - 1] || '';
+        const lastDt = fullDates[viewEnd] || '';
         ctx.fillStyle = '#fde047';
-        ctx.fillText(n > 180 ? lastDt.slice(2) : lastDt.slice(5), Math.min(padL + plotW - 14, lastCx), cssH - 9);
+        ctx.fillText(n > 150 ? lastDt.slice(2) : lastDt.slice(5), Math.min(padL + plotW - 14, lastCx), cssH - 9);
       }
 
       // 5. Prior Box Buy Zone, Stop-Support Line, Breakout & Pullback Markers (Top Pane)
@@ -3227,8 +3328,9 @@
         // 5a. Prior Box Upper Buy Zone Band
         const yBox = yStock(st.priorBoxHigh);
         if (yBox >= padT && yBox <= padT + stockH) {
-          const boxStartIdx = Math.max(0, (st.refBarIdx - st.startIdx) - state.boxWindow);
-          const boxStartX = padL + step * boxStartIdx;
+          const boxStartGlobal = (st.refBarIdx - chartStartIdx) - state.boxWindow;
+          const visBoxStart = Math.max(0, Math.min(n - 1, boxStartGlobal - viewStart));
+          const boxStartX = padL + step * visBoxStart;
           ctx.fillStyle = 'rgba(245, 158, 11, 0.13)';
           ctx.fillRect(boxStartX, yBox - 5, (padL + plotW) - boxStartX, 10);
 
@@ -3256,8 +3358,9 @@
         // 5b. Breakout Open Stop-Support Line
         const yStop = yStock(st.refStopPrice);
         if (st.hasValidBreakout && yStop >= padT && yStop <= padT + stockH) {
-          const refChartIdx = Math.max(0, st.refBarIdx - st.startIdx);
-          const sx = padL + step * refChartIdx;
+          const refChartGlobal = st.refBarIdx - chartStartIdx;
+          const visRefStart = Math.max(0, Math.min(n - 1, refChartGlobal - viewStart));
+          const sx = padL + step * visRefStart;
           ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
           ctx.lineWidth = 1.2;
           ctx.setLineDash([2, 3]);
@@ -3273,45 +3376,48 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         buySignals.forEach((sig, sIdx) => {
-          const cx = padL + step * sig.chartIdx + step / 2;
-          const yHigh = yStock(stockBars[sig.chartIdx].high);
-          const isActiveRef = sig.date === st.breakoutBarDate;
+          if (sig.chartIdx >= viewStart && sig.chartIdx <= viewEnd) {
+            const visI = sig.chartIdx - viewStart;
+            const cx = padL + step * visI + step / 2;
+            const yHigh = yStock(stockBars[sig.chartIdx].high);
+            const isActiveRef = sig.date === st.breakoutBarDate;
 
-          if (isActiveRef || sIdx === buySignals.length - 1) {
-            ctx.save();
-            ctx.strokeStyle = 'rgba(16, 185, 129, 0.50)';
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([3, 3]);
+            if (isActiveRef || sIdx === buySignals.length - 1) {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(16, 185, 129, 0.50)';
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(cx, padT);
+              ctx.lineTo(cx, kospiTop + kospiH);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const triY = Math.max(padT + 18, yHigh - 6);
+            ctx.fillStyle = '#10b981';
             ctx.beginPath();
-            ctx.moveTo(cx, padT);
-            ctx.lineTo(cx, kospiTop + kospiH);
-            ctx.stroke();
-            ctx.restore();
+            ctx.moveTo(cx, triY - 5);
+            ctx.lineTo(cx - 4, triY + 2);
+            ctx.lineTo(cx + 4, triY + 2);
+            ctx.closePath();
+            ctx.fill();
+
+            const text = `▲검색일 ${sig.date ? sig.date.slice(5) : ''}`;
+            const boxW = ctx.measureText(text).width + 8;
+            const clampedX = Math.min(Math.max(cx, padL + boxW / 2 + 2), padL + plotW - boxW / 2 - 2);
+            const pillY = Math.max(padT + 14, yHigh - 24);
+            ctx.fillStyle = isActiveRef ? 'rgba(16, 185, 129, 0.96)' : 'rgba(16, 185, 129, 0.78)';
+            ctx.fillRect(clampedX - boxW / 2, pillY, boxW, 15);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(text, clampedX, pillY + 7.5);
           }
-
-          // Emerald ▲ triangle right below breakout low or above high
-          const triY = Math.max(padT + 18, yHigh - 6);
-          ctx.fillStyle = '#10b981';
-          ctx.beginPath();
-          ctx.moveTo(cx, triY - 5);
-          ctx.lineTo(cx - 4, triY + 2);
-          ctx.lineTo(cx + 4, triY + 2);
-          ctx.closePath();
-          ctx.fill();
-
-          const text = `▲검색일 ${sig.date ? sig.date.slice(5) : ''}`;
-          const boxW = ctx.measureText(text).width + 8;
-          const clampedX = Math.min(Math.max(cx, padL + boxW / 2 + 2), padL + plotW - boxW / 2 - 2);
-          const pillY = Math.max(padT + 14, yHigh - 24);
-          ctx.fillStyle = isActiveRef ? 'rgba(16, 185, 129, 0.96)' : 'rgba(16, 185, 129, 0.78)';
-          ctx.fillRect(clampedX - boxW / 2, pillY, boxW, 15);
-          ctx.fillStyle = '#0f172a';
-          ctx.fillText(text, clampedX, pillY + 7.5);
 
           if (sig.pullbackDate) {
             const pbIdx = fullDates.indexOf(sig.pullbackDate);
-            if (pbIdx !== -1 && Math.abs(pbIdx - sig.chartIdx) >= 2) {
-              const px = padL + step * pbIdx + step / 2;
+            if (pbIdx >= viewStart && pbIdx <= viewEnd && Math.abs(pbIdx - sig.chartIdx) >= 2) {
+              const visPb = pbIdx - viewStart;
+              const px = padL + step * visPb + step / 2;
               const pyLow = yStock(stockBars[pbIdx].low);
               ctx.fillStyle = '#fbbf24';
               ctx.beginPath();
@@ -3331,8 +3437,8 @@
         });
       }
 
-      // 6. Right-Axis Latest Price Tags (Stock + KOSPI, Kiwoom Red/Blue Style!)
-      const lastS = stockBars[n - 1];
+      // 6. Right-Axis Latest Visible Price Tags (Stock + KOSPI, Kiwoom Red/Blue Style!)
+      const lastS = stockBars[viewEnd];
       const lastSY = yStock(lastS.close);
       ctx.fillStyle = lastS.close >= lastS.open ? '#dc2626' : '#2563eb';
       ctx.fillRect(padL + plotW + 2, lastSY - 8.5, padR - 4, 17);
@@ -3341,7 +3447,7 @@
       ctx.textAlign = 'left';
       ctx.fillText(fmtNum(lastS.close), padL + plotW + 4, lastSY + 0.5);
 
-      const lastK = kospiBars[n - 1];
+      const lastK = kospiBars[viewEnd];
       const lastKY = yKospi(lastK[3]);
       ctx.fillStyle = lastK[3] >= lastK[0] ? '#dc2626' : '#2563eb';
       ctx.fillRect(padL + plotW + 2, lastKY - 8.5, padR - 4, 17);
@@ -3349,8 +3455,9 @@
       ctx.fillText(Number(lastK[3]).toFixed(1), padL + plotW + 4, lastKY + 0.5);
 
       // 7. Simultaneous Vertical Crosshair across BOTH panes on hover!
-      if (hoverIdx >= 0 && hoverIdx < n) {
-        const hx = padL + step * hoverIdx + step / 2;
+      if (hoverIdx >= viewStart && hoverIdx <= viewEnd) {
+        const visH = hoverIdx - viewStart;
+        const hx = padL + step * visH + step / 2;
         ctx.save();
         ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
         ctx.lineWidth = 1;
@@ -3363,6 +3470,9 @@
       }
 
       dailyDualCandleState.hitBoxes = hitBoxes;
+      dailyDualCandleState.plotW = plotW;
+      dailyDualCandleState.padL = padL;
+      updateDailyZoomUi();
       ctx.restore();
     }
 
@@ -3422,6 +3532,9 @@
         return;
       }
 
+      // Always load up to 1 full year (240 trading days, or longer if 2-year RS selected) for interactive zoom & pan!
+      const chartSpanMax = Math.max(240, state.period || 240);
+      const chartStartIdx = Math.max(0, st.endIdx - chartSpanMax + 1);
       const fullDates = [];
       const stockBars = [];
       const kospiBars = [];
@@ -3432,8 +3545,8 @@
 
       let activeBoSignal = null;
 
-      for (let idx = st.startIdx; idx <= st.endIdx; idx++) {
-        const chartIdx = idx - st.startIdx;
+      for (let idx = chartStartIdx; idx <= st.endIdx; idx++) {
+        const chartIdx = idx - chartStartIdx;
         const bar = st.aligned[idx];
         fullDates.push(dates[idx]);
         stockBars.push(bar);
@@ -3529,7 +3642,26 @@
         }).join('');
       }
 
-      dailyDualCandleState = { st, fullDates, stockBars, kospiBars, isDownDay, buySignals, breakoutSet, pullbackSet, hitBoxes: [] };
+      const totalN = stockBars.length;
+      const initSpan = Math.max(20, Math.min(totalN, state.chartZoomBars || totalN));
+      const viewEnd = Math.max(0, totalN - 1);
+      const viewStart = Math.max(0, viewEnd - initSpan + 1);
+      dailyDualCandleState = {
+        st,
+        chartStartIdx,
+        fullDates,
+        stockBars,
+        kospiBars,
+        isDownDay,
+        buySignals,
+        breakoutSet,
+        pullbackSet,
+        viewStart,
+        viewEnd,
+        plotW: 560,
+        padL: 10,
+        hitBoxes: []
+      };
       const roEl = document.getElementById('daily-candle-readout');
       if (roEl && stockBars.length > 0) {
         const lastB = stockBars[stockBars.length - 1];
@@ -5899,10 +6031,57 @@
         document.getElementById('ychart-hover-readout').textContent = '차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다';
         drawKiwoomYearlyChart(yearlyHoverState.item, -1);
       });
-      // Synchronized Dual Daily Candlestick Chart Hover & Resize Events
+      // Synchronized Dual Daily Candlestick Chart: Hover Crosshair + Wheel Zoom + Drag Pan + Double-Click Reset
       const dCanvas = document.getElementById('comparisonChart');
+      let dailyDragActive = false;
+      let dailyDragLastX = 0;
+      let dailyDragAccumPx = 0;
+
+      dCanvas.addEventListener('wheel', (e) => {
+        if (!dailyDualCandleState || !dailyDualCandleState.stockBars.length) return;
+        e.preventDefault();
+        const r = dCanvas.getBoundingClientRect();
+        const padL = dailyDualCandleState.padL || 10;
+        const plotW = dailyDualCandleState.plotW || Math.max(200, r.width - 78);
+        const anchorRatio = Math.max(0, Math.min(1, (e.clientX - r.left - padL) / plotW));
+        const factor = e.deltaY < 0 ? 0.78 : 1.28;
+        zoomDailyChart(factor, anchorRatio);
+      }, { passive: false });
+
+      dCanvas.addEventListener('mousedown', (e) => {
+        if (!dailyDualCandleState || !dailyDualCandleState.stockBars.length) return;
+        dailyDragActive = true;
+        dailyDragLastX = e.clientX;
+        dailyDragAccumPx = 0;
+        dCanvas.style.cursor = 'grabbing';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dailyDragActive) return;
+        dailyDragActive = false;
+        dCanvas.style.cursor = 'crosshair';
+      });
+
+      dCanvas.addEventListener('dblclick', () => {
+        if (!dailyDualCandleState) return;
+        setDailyChartSpan(dailyDualCandleState.stockBars.length);
+      });
+
       dCanvas.addEventListener('mousemove', (e) => {
         if (!dailyDualCandleState || !dailyDualCandleState.hitBoxes.length) return;
+        if (dailyDragActive) {
+          const dx = e.clientX - dailyDragLastX;
+          dailyDragLastX = e.clientX;
+          dailyDragAccumPx += dx;
+          const span = Math.max(1, dailyDualCandleState.viewEnd - dailyDualCandleState.viewStart + 1);
+          const pxPerBar = Math.max(2, (dailyDualCandleState.plotW || 560) / span);
+          const moveBars = Math.trunc(-dailyDragAccumPx / pxPerBar);
+          if (moveBars !== 0) {
+            dailyDragAccumPx += moveBars * pxPerBar;
+            panDailyChart(moveBars);
+          }
+          return;
+        }
         const r = dCanvas.getBoundingClientRect();
         const x = e.clientX - r.left;
         const hit = dailyDualCandleState.hitBoxes.find((hb) => x >= hb.xLeft && x <= hb.xRight);
@@ -5922,8 +6101,21 @@
         }
       });
       dCanvas.addEventListener('mouseleave', () => {
+        if (dailyDragActive) {
+          dailyDragActive = false;
+          dCanvas.style.cursor = 'crosshair';
+        }
         if (!dailyDualCandleState) return;
         drawDailyDualCandles(-1);
+      });
+
+      // 1-Year Zoom & Span Preset Buttons
+      document.getElementById('btn-chart-zoom-in')?.addEventListener('click', () => zoomDailyChart(0.70, 0.85));
+      document.getElementById('btn-chart-zoom-out')?.addEventListener('click', () => zoomDailyChart(1.42, 0.85));
+      document.getElementById('btn-chart-span-60')?.addEventListener('click', () => setDailyChartSpan(60));
+      document.getElementById('btn-chart-span-120')?.addEventListener('click', () => setDailyChartSpan(120));
+      document.getElementById('btn-chart-span-240')?.addEventListener('click', () => {
+        setDailyChartSpan(dailyDualCandleState ? dailyDualCandleState.stockBars.length : 240);
       });
       window.addEventListener('resize', () => {
         if (state.activeTab === 'screener' && dailyDualCandleState) {
