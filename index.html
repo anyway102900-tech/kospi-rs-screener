@@ -433,11 +433,15 @@
         <div id="stock-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
           <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <h3 class="text-sm font-bold text-white">포착 종목 리스트</h3>
                 <label class="flex cursor-pointer items-center gap-1 text-[11px] text-slate-400">
                   <input id="check-show-unmatched" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-rose-500" />
                   <span>미달 포함</span>
+                </label>
+                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-sky-300" title="리스트를 위·아래로 스크롤하거나 키보드 ↑↓ 키를 누르면 오른쪽 차트가 자동으로 연동됩니다">
+                  <input id="check-auto-scroll-sync" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500" />
+                  <span>스크롤·↑↓ 차트연동</span>
                 </label>
               </div>
               <select id="select-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
@@ -478,7 +482,7 @@
         </div>
 
         <!-- RIGHT: Comparison Chart, Buy Timing Action Card & Diagnostics -->
-        <div id="detail-panel-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+        <div id="detail-panel-card" class="space-y-4 lg:col-span-7 lg:sticky lg:top-4 self-start scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Top Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -492,7 +496,12 @@
                 </div>
                 <p id="detail-subtitle" class="mt-1 text-xs text-slate-400">현재가 · 기준봉 정보 · 직전 박스권 상단 눌림 매수타점 진단</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]" title="키보드 ↑ / ↓ 방향키로도 종목을 연속 이동할 수 있습니다">
+                  <button id="btn-prev-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▲ 이전</button>
+                  <span id="detail-nav-pos" class="tabular-nums px-1.5 text-[10px] font-bold text-slate-400">-/-</span>
+                  <button id="btn-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
+                </div>
                 <button id="btn-back-to-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
                 <button id="btn-add-to-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
                   <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
@@ -795,7 +804,13 @@
         <div id="yearly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
           <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 id="yearly-list-heading" class="text-sm font-bold text-white">2026 연봉 돌파 리스트</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 id="yearly-list-heading" class="text-sm font-bold text-white">2026 연봉 돌파 리스트</h3>
+                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-amber-300" title="리스트를 위·아래로 스크롤하거나 키보드 ↑↓ 키를 누르면 오른쪽 연봉 차트가 자동으로 연동됩니다">
+                  <input id="check-yearly-auto-scroll-sync" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500" />
+                  <span>스크롤·↑↓ 차트연동</span>
+                </label>
+              </div>
               <select id="select-yearly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-amber-500 focus:outline-none">
                 <option value="PRIORITY" selected>동시충족 · 유형 우선순</option>
                 <option value="BODY_GAIN">기준 연봉 양봉 상승률순</option>
@@ -835,7 +850,7 @@
         </div>
 
         <!-- RIGHT: Kiwoom-Style Yearly Candlestick + MA5 / MA10 Chart & Breakdown -->
-        <div id="yearly-detail-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+        <div id="yearly-detail-card" class="space-y-4 lg:col-span-7 lg:sticky lg:top-4 self-start scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -848,7 +863,12 @@
                 </div>
                 <p id="ydetail-subtitle" class="mt-1 text-xs text-slate-400">키움 영웅문 스타일 연봉 차트 (종가 단순 5 · 10 이동평균선 &amp; 5년 전고점 기준선)</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]" title="키보드 ↑ / ↓ 방향키로도 종목을 연속 이동할 수 있습니다">
+                  <button id="btn-yearly-prev-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▲ 이전</button>
+                  <span id="ydetail-nav-pos" class="tabular-nums px-1.5 text-[10px] font-bold text-slate-400">-/-</span>
+                  <button id="btn-yearly-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
+                </div>
                 <button id="btn-yearly-back-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
                 <button id="btn-yearly-add-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
                   <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
@@ -1466,6 +1486,7 @@
       sortBy: 'buyPriority',
       shadeDownDays: true,
       showBuySignals: true,
+      autoScrollSync: true,
       selectedCode: null,
       yearlySelectedYear: null, // null = auto-select latest year (e.g. 2026, 2027, 2028...)
       yearlyMode: 'BREAKOUT', // 'BREAKOUT' (Y년 연봉 돌파) | 'PULLBACK' ((Y-1)년 포착 -> Y년 눌림)
@@ -2652,11 +2673,14 @@
 
         container.querySelectorAll('.stock-row').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.selectedCode = btn.getAttribute('data-code');
-            renderApp(true);
+            selectScreenerStock(btn.getAttribute('data-code'), { scrollRow: false, scrollMobile: true });
           });
         });
       }
+
+      lastVisibleScreenerList = visibleList;
+      lastRegimeRef = reg;
+      updateStockNavPosition('screener');
 
       const selected = evaluated.find((x) => x.code === state.selectedCode);
       if (selected) {
@@ -2850,6 +2874,143 @@
     }
 
     let dailyDualCandleState = null;
+    let lastVisibleScreenerList = [];
+    let lastRegimeRef = null;
+    let lastVisibleYearlyList = [];
+    let suppressScrollSyncUntil = 0;
+
+    function updateStockNavPosition(tabType) {
+      if (tabType === 'yearly') {
+        const posEl = document.getElementById('ydetail-nav-pos');
+        if (!posEl) return;
+        const total = lastVisibleYearlyList.length;
+        const idx = lastVisibleYearlyList.findIndex((x) => x.code === state.selectedYearlyCode);
+        posEl.textContent = total > 0 && idx >= 0 ? `${idx + 1}/${total}` : `0/${total}`;
+      } else {
+        const posEl = document.getElementById('detail-nav-pos');
+        if (!posEl) return;
+        const total = lastVisibleScreenerList.length;
+        const idx = lastVisibleScreenerList.findIndex((x) => x.code === state.selectedCode);
+        posEl.textContent = total > 0 && idx >= 0 ? `${idx + 1}/${total}` : `0/${total}`;
+      }
+    }
+
+    function selectScreenerStock(code, opts = {}) {
+      if (!code) return;
+      const st = lastVisibleScreenerList.find((x) => x.code === code);
+      if (!st) return;
+      const changed = state.selectedCode !== code;
+      state.selectedCode = code;
+
+      const container = document.getElementById('stock-list-container');
+      let activeBtn = null;
+      if (container) {
+        container.querySelectorAll('.stock-row').forEach((btn) => {
+          const isSel = btn.getAttribute('data-code') === code;
+          if (isSel) {
+            activeBtn = btn;
+            btn.classList.add('bg-rose-500/10', 'border-l-rose-500');
+            btn.classList.remove('hover:bg-slate-800/60', 'border-l-transparent');
+          } else {
+            btn.classList.remove('bg-rose-500/10', 'border-l-rose-500');
+            btn.classList.add('hover:bg-slate-800/60', 'border-l-transparent');
+          }
+        });
+      }
+      if (opts.scrollRow && activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        suppressScrollSyncUntil = Date.now() + 450;
+        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      updateStockNavPosition('screener');
+      if (changed || opts.forceRender) {
+        renderDetail(st, lastRegimeRef || evaluateMarketRegime());
+      }
+      if (opts.scrollMobile && window.innerWidth < 1024) {
+        document.getElementById('detail-panel-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function selectYearlyStock(code, opts = {}) {
+      if (!code) return;
+      const st = lastVisibleYearlyList.find((x) => x.code === code);
+      if (!st) return;
+      const changed = state.selectedYearlyCode !== code;
+      state.selectedYearlyCode = code;
+
+      const isPb = state.yearlyMode === 'PULLBACK';
+      const activeBg = isPb ? 'bg-sky-500/10' : 'bg-amber-500/10';
+      const activeBorder = isPb ? 'border-l-sky-400' : 'border-l-amber-400';
+      const listEl = document.getElementById('yearly-list-container');
+      let activeBtn = null;
+      if (listEl) {
+        listEl.querySelectorAll('.yearly-row').forEach((btn) => {
+          const isSel = btn.getAttribute('data-ycode') === code;
+          btn.classList.remove('bg-sky-500/10', 'border-l-sky-400', 'bg-amber-500/10', 'border-l-amber-400', 'hover:bg-slate-800/60', 'border-l-transparent');
+          if (isSel) {
+            activeBtn = btn;
+            btn.classList.add(activeBg, activeBorder);
+          } else {
+            btn.classList.add('hover:bg-slate-800/60', 'border-l-transparent');
+          }
+        });
+      }
+      if (opts.scrollRow && activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        suppressScrollSyncUntil = Date.now() + 450;
+        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      updateStockNavPosition('yearly');
+      if (changed || opts.forceRender) {
+        renderYearlyDetail(st);
+      }
+      if (opts.scrollMobile && window.innerWidth < 1024) {
+        document.getElementById('yearly-detail-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function stepSelectedStock(delta) {
+      if (state.activeTab === 'yearly') {
+        const list = lastVisibleYearlyList;
+        if (!list.length) return;
+        const curIdx = list.findIndex((x) => x.code === state.selectedYearlyCode);
+        const nextIdx = Math.max(0, Math.min(list.length - 1, (curIdx < 0 ? 0 : curIdx) + delta));
+        selectYearlyStock(list[nextIdx].code, { scrollRow: true, scrollMobile: false });
+      } else if (state.activeTab === 'screener') {
+        const list = lastVisibleScreenerList;
+        if (!list.length) return;
+        const curIdx = list.findIndex((x) => x.code === state.selectedCode);
+        const nextIdx = Math.max(0, Math.min(list.length - 1, (curIdx < 0 ? 0 : curIdx) + delta));
+        selectScreenerStock(list[nextIdx].code, { scrollRow: true, scrollMobile: false });
+      }
+    }
+
+    function syncStockFromListScroll(container, rowSelector, codeAttr, onSelect) {
+      if (!state.autoScrollSync || Date.now() < suppressScrollSyncUntil || !container) return;
+      const rows = Array.from(container.querySelectorAll(rowSelector));
+      if (!rows.length) return;
+      const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 8;
+      if (atBottom) {
+        const lastCode = rows[rows.length - 1].getAttribute(codeAttr);
+        if (lastCode) onSelect(lastCode);
+        return;
+      }
+      const cRect = container.getBoundingClientRect();
+      const targetY = cRect.top + Math.min(90, cRect.height * 0.22);
+      let bestRow = rows[0];
+      let bestDist = Infinity;
+      for (const row of rows) {
+        const r = row.getBoundingClientRect();
+        if (r.bottom >= cRect.top + 8 && r.top <= cRect.bottom - 8) {
+          const midY = (r.top + r.bottom) / 2;
+          const dist = Math.abs(midY - targetY);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestRow = row;
+          }
+        }
+      }
+      const code = bestRow?.getAttribute(codeAttr);
+      if (code) onSelect(code);
+    }
 
     function drawDailyDualCandles(hoverIdx = -1) {
       const ds = dailyDualCandleState;
@@ -4845,11 +5006,13 @@
 
         listEl.querySelectorAll('.yearly-row').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.selectedYearlyCode = btn.getAttribute('data-ycode');
-            renderYearlyTab(true);
+            selectYearlyStock(btn.getAttribute('data-ycode'), { scrollRow: false, scrollMobile: true });
           });
         });
       }
+
+      lastVisibleYearlyList = visible;
+      updateStockNavPosition('yearly');
 
       const sel = visible.find((x) => x.code === state.selectedYearlyCode) || visible[0];
       if (sel) {
@@ -5770,6 +5933,58 @@
           drawKiwoomYearlyChart(yearlyHoverState.item, -1);
         }
       });
+
+      // Keyboard ArrowUp / ArrowDown Quick Chart Navigation (Screener & Yearly Tabs)
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+        if (state.activeTab !== 'screener' && state.activeTab !== 'yearly') return;
+        e.preventDefault();
+        stepSelectedStock(e.key === 'ArrowDown' ? 1 : -1);
+      });
+
+      // Prev / Next Stock Buttons (Screener & Yearly Tabs)
+      document.getElementById('btn-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));
+      document.getElementById('btn-next-stock')?.addEventListener('click', () => stepSelectedStock(1));
+      document.getElementById('btn-yearly-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));
+      document.getElementById('btn-yearly-next-stock')?.addEventListener('click', () => stepSelectedStock(1));
+
+      // Auto-Scroll Chart Sync Checkboxes (kept in sync across both tabs)
+      const syncAutoScrollChecks = (checked) => {
+        state.autoScrollSync = Boolean(checked);
+        const c1 = document.getElementById('check-auto-scroll-sync');
+        const c2 = document.getElementById('check-yearly-auto-scroll-sync');
+        if (c1) c1.checked = state.autoScrollSync;
+        if (c2) c2.checked = state.autoScrollSync;
+      };
+      document.getElementById('check-auto-scroll-sync')?.addEventListener('change', (e) => syncAutoScrollChecks(e.target.checked));
+      document.getElementById('check-yearly-auto-scroll-sync')?.addEventListener('change', (e) => syncAutoScrollChecks(e.target.checked));
+
+      // Debounced List Scroll -> Automatic Chart Sync
+      let screenerScrollTimer = null;
+      const screenerListEl = document.getElementById('stock-list-container');
+      screenerListEl?.addEventListener('scroll', () => {
+        if (!state.autoScrollSync || Date.now() < suppressScrollSyncUntil) return;
+        clearTimeout(screenerScrollTimer);
+        screenerScrollTimer = setTimeout(() => {
+          syncStockFromListScroll(screenerListEl, '.stock-row', 'data-code', (code) => {
+            selectScreenerStock(code, { scrollRow: false, scrollMobile: false });
+          });
+        }, 120);
+      }, { passive: true });
+
+      let yearlyScrollTimer = null;
+      const yearlyListEl = document.getElementById('yearly-list-container');
+      yearlyListEl?.addEventListener('scroll', () => {
+        if (!state.autoScrollSync || Date.now() < suppressScrollSyncUntil) return;
+        clearTimeout(yearlyScrollTimer);
+        yearlyScrollTimer = setTimeout(() => {
+          syncStockFromListScroll(yearlyListEl, '.yearly-row', 'data-ycode', (code) => {
+            selectYearlyStock(code, { scrollRow: false, scrollMobile: false });
+          });
+        }, 120);
+      }, { passive: true });
     }
 
     // =========================================================================
