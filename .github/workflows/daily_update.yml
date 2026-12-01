@@ -2,11 +2,14 @@ name: KOSPI RS Daily Market & Yearly Auto-Update
 
 on:
   schedule:
-    # 1차 실행: 평일(월~금) 16:43 KST (07:43 UTC) — 정각/10분 단위 혼잡 회피
+    # 1차 실행: 평일(월~금) 16:43 KST (07:43 UTC)
     - cron: '43 7 * * 1-5'
-    # 2차 보험 실행: 평일(월~금) 17:23 KST (08:23 UTC) — 1차 누락 시 자동 백업
+    # 2차 보험 실행: 평일(월~금) 17:23 KST (08:23 UTC)
     - cron: '23 8 * * 1-5'
+    # 3차 최종 보험 실행: 평일(월~금) 18:17 KST (09:17 UTC)
+    - cron: '17 9 * * 1-5'
   workflow_dispatch:
+  repository_dispatch:
 
 permissions:
   contents: write
@@ -33,14 +36,28 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Check if today's market data is already up to date
+      - name: Check if latest KRX trading day is already up to date
         id: check_fresh
         run: |
-          TODAY_KST=$(date +'%Y-%m-%d')
-          LAST_DATE=$(python -c "import json; d=json.load(open('live_market_data.json', encoding='utf-8')).get('dates', []); print(d[-1] if d else '')")
-          echo "Today (KST): $TODAY_KST | Latest saved date: $LAST_DATE"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$LAST_DATE" = "$TODAY_KST" ]; then
-            echo "Already updated for $TODAY_KST — skipping duplicate backup run."
+          STATUS=$(python - <<'PY'
+          import json, urllib.request
+          req = urllib.request.Request(
+              "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=1&page=1",
+              headers={"User-Agent": "Mozilla/5.0"}
+          )
+          with urllib.request.urlopen(req, timeout=10) as r:
+              arr = json.loads(r.read().decode("utf-8"))
+          krx_date = str(arr[0].get("localTradedAt", "")).strip() if arr else ""
+          dates = json.load(open("live_market_data.json", encoding="utf-8")).get("dates") or []
+          last_date = str(dates[-1]).strip() if dates else ""
+          print(f"{krx_date}|{last_date}")
+          PY
+          )
+          KRX_DATE="${STATUS%|*}"
+          LAST_DATE="${STATUS#*|}"
+          echo "KRX latest trading date: $KRX_DATE | Saved date: $LAST_DATE"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ -n "$KRX_DATE" ] && [ "$LAST_DATE" = "$KRX_DATE" ]; then
+            echo "Already updated for latest KRX trading date ($KRX_DATE) — skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"

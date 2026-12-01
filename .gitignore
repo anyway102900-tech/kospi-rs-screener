@@ -4,3 +4,5 @@ __pycache__/
 Thumbs.db
 sector_theme_cache.json
 yearly_candles_cache.json
+auto_update.log
+.auto_sync.lock
