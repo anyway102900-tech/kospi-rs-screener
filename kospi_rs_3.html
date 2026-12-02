@@ -529,7 +529,7 @@
                   <div id="bt-cur-diff" class="tabular-nums text-[10px] text-slate-400">-</div>
                 </div>
                 <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-amber-300">★ 1차 매수존 (박스상단)</div>
+                  <div class="text-[10px] font-semibold text-amber-300">★ 1차 매수존 (직전 저항대)</div>
                   <div id="bt-box-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-amber-200">-</div>
                   <div id="bt-box-zone-range" class="tabular-nums text-[10px] text-amber-300/80">-</div>
                 </div>
@@ -1729,8 +1729,93 @@
     }
 
     // =========================================================================
-    // 4. STOCK SCREENER & BUY TIMING ENGINE (ACCURATE BREAKOUT & PRIOR BOX)
+    // 4. STOCK SCREENER & BUY TIMING ENGINE (ACCURATE BREAKOUT & PRIOR RESISTANCE ZONE)
     // =========================================================================
+    // Detect Resistance-Turned-Support Buy Zone (돌파한 밀집 저항대 ~ 직전 고점 구간) before refBar
+    function calcPriorResistanceZone(boxBars, refBar) {
+      const refMid = Math.round((refBar.open + refBar.close) / 2);
+      if (!Array.isArray(boxBars) || boxBars.length === 0) {
+        return {
+          zoneHigh: refMid,
+          zoneLow: Math.round(refMid * 0.985),
+          boxLow: refBar.low || refBar.open,
+          touchCount: 0
+        };
+      }
+      const boxLow = Math.min(...boxBars.map((b) => b.low));
+      const minFloor = Math.min(refBar.open, refBar.low || refBar.open) * 0.92;
+      const maxCeil = refBar.close * 1.005;
+
+      // 1. Collect resistance points broken by refBar (only <= refBar.close, ignoring distant un-broken highs)
+      const pts = [];
+      const swingHighs = [];
+      for (let i = 0; i < boxBars.length; i++) {
+        const b = boxBars[i];
+        const prevH = i > 0 ? boxBars[i - 1].high : 0;
+        const nextH = i < boxBars.length - 1 ? boxBars[i + 1].high : 0;
+        const isSwing = b.high >= prevH && b.high >= nextH;
+        const bodyTop = Math.max(b.open, b.close);
+
+        if (b.high >= minFloor && b.high <= maxCeil) {
+          pts.push({ price: b.high, weight: isSwing ? 2.0 : 1.0, idx: i });
+          if (isSwing) swingHighs.push(b.high);
+        }
+        if (bodyTop >= minFloor && bodyTop <= maxCeil && Math.abs(b.high - bodyTop) / Math.max(1, bodyTop) > 0.005) {
+          pts.push({ price: bodyTop, weight: 1.2, idx: i });
+        }
+      }
+
+      if (pts.length === 0) {
+        return {
+          zoneHigh: refMid,
+          zoneLow: Math.round(refMid * 0.985),
+          boxLow,
+          touchCount: 0
+        };
+      }
+
+      // 2. Upper bound = highest broken swing high (or highest broken candle high)
+      const zoneHigh = Math.round(
+        swingHighs.length > 0
+          ? Math.max(...swingHighs)
+          : Math.max(...pts.map((p) => p.price))
+      );
+
+      // 3. Lower bound (Core Cluster Resistance) = price level with most repeated resistance touches within ±1.5%
+      const clusterFloor = Math.max(minFloor, zoneHigh * 0.91);
+      const clusterPts = pts.filter((p) => p.price >= clusterFloor && p.price <= zoneHigh);
+      let bestPrice = zoneHigh;
+      let bestScore = -1;
+      let bestCount = 0;
+
+      for (const cand of clusterPts) {
+        const tol = cand.price * 0.015;
+        const touchedDays = new Set();
+        let score = 0;
+        for (const other of clusterPts) {
+          if (Math.abs(other.price - cand.price) <= tol) {
+            score += other.weight;
+            touchedDays.add(other.idx);
+          }
+        }
+        const tieBreaker = (cand.price / Math.max(1, zoneHigh)) * 0.25;
+        if (score + tieBreaker > bestScore) {
+          bestScore = score + tieBreaker;
+          bestPrice = cand.price;
+          bestCount = touchedDays.size;
+        }
+      }
+
+      let zoneLow = Math.round(bestPrice);
+      if (zoneLow > zoneHigh * 0.985) {
+        zoneLow = Math.round(zoneHigh * 0.985);
+      } else if (zoneLow < zoneHigh * 0.925) {
+        zoneLow = Math.round(zoneHigh * 0.925);
+      }
+
+      return { zoneHigh, zoneLow, boxLow, touchCount: bestCount };
+    }
+
     function buildDateAlignedSeries(stockSeries, masterDates) {
       const map = new Map();
       for (const bar of stockSeries) {
@@ -1879,15 +1964,22 @@
           : refBar.tradingValue;
         const volMult = avgVal20 > 0 ? refBar.tradingValue / avgVal20 : 1;
 
-        // Prior 20~60d Box Upper Bound BEFORE refBarIdx (never polluted by breakout bar!)
+        // Prior 20~60d Resistance-Turned-Support Buy Zone (돌파한 밀집 저항대 ~ 직전 고점 구간) BEFORE refBarIdx!
         let priorBoxHigh = Math.round((refBar.open + refBar.close) / 2); // fallback in 1-day snapshot
+        let buyZoneLow = Math.round(priorBoxHigh * 0.985);
+        let buyZoneHigh = priorBoxHigh;
+        let resistanceTouches = 0;
         let priorBoxLow = refBar.low;
         if (!isSnapshot && activeRefIdx > firstMasterIdx) {
           const boxStart = Math.max(firstMasterIdx, activeRefIdx - state.boxWindow);
           const boxBars = aligned.slice(boxStart, activeRefIdx).filter((b) => !b.synthetic);
           if (boxBars.length > 0) {
-            priorBoxHigh = Math.max(...boxBars.map((b) => b.high));
-            priorBoxLow = Math.min(...boxBars.map((b) => b.low));
+            const rz = calcPriorResistanceZone(boxBars, refBar);
+            priorBoxHigh = rz.zoneHigh;
+            buyZoneHigh = rz.zoneHigh;
+            buyZoneLow = rz.zoneLow;
+            resistanceTouches = rz.touchCount;
+            priorBoxLow = rz.boxLow;
           }
         }
 
@@ -1962,22 +2054,22 @@
               buyPriority = 78;
             }
           } else {
-            // Pullback after breakout (1 ~ 20 days ago)
-            const nearBoxTop = boxGapPct >= -2.5 && boxGapPct <= 3.8;
+            // Pullback after breakout (1 ~ 80 days ago): inside Broken Resistance Buy Zone [buyZoneLow ~ buyZoneHigh] or Mid Support
+            const nearBoxTop = last.close >= buyZoneLow * 0.985 && last.close <= buyZoneHigh * 1.028;
             const nearMidSupport = Math.abs(((last.close - refMidPrice) / (refMidPrice || 1)) * 100) <= 2.5;
             const aboveStop = last.close >= refStopPrice * 0.985;
 
             if (aboveStop && (nearBoxTop || nearMidSupport)) {
               buyTimingCode = 'BUY_ZONE';
-              buyTimingLabel = '🎯 매수타점 진입 (눌림 지지)';
+              buyTimingLabel = '🎯 매수타점 진입 (저항대 지지)';
               buyTimingCls = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60';
               buyPriority = 98;
-            } else if (aboveStop && boxGapPct > 3.8 && boxGapPct <= 9.0) {
+            } else if (aboveStop && last.close > buyZoneHigh * 1.028 && boxGapPct <= 9.0) {
               buyTimingCode = 'PULLBACK_WATCH';
               buyTimingLabel = '✅ 눌림 진행중 (매수존 근접대기)';
               buyTimingCls = 'bg-teal-500/20 text-teal-200 border-teal-400/50';
               buyPriority = 86;
-            } else if (!aboveStop || boxGapPct < -3.5) {
+            } else if (!aboveStop || last.close < buyZoneLow * 0.965) {
               buyTimingCode = 'BROKEN_SUPPORT';
               buyTimingLabel = '⚠️ 기준선 이탈 (관망·주의)';
               buyTimingCls = 'bg-red-500/20 text-red-200 border-red-400/50';
@@ -2052,6 +2144,9 @@
           avgVal20,
           volMult,
           priorBoxHigh,
+          buyZoneLow,
+          buyZoneHigh,
+          resistanceTouches,
           priorBoxLow,
           boxGapPct,
           fromLow52wPct,
@@ -2685,7 +2780,7 @@
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     ${timingTag}
-                    <span class="tabular-nums text-[11px] text-amber-300">매수존 <strong>${fmtNum(st.priorBoxHigh)}원</strong></span>
+                    <span class="tabular-nums text-[11px] text-amber-300">매수존 <strong>${fmtNum(st.buyZoneLow || st.priorBoxHigh)}~${fmtNum(st.buyZoneHigh || st.priorBoxHigh)}원</strong></span>
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400">
                     <span><strong class="tabular-nums text-slate-200">${boNote}</strong></span>
@@ -2816,10 +2911,14 @@
 
       document.getElementById('bt-cur-price').textContent = `${fmtNum(st.lastClose)}원`;
       document.getElementById('bt-cur-diff').textContent = `전일대비 ${fmtPct(st.dayChangePct)}`;
-      document.getElementById('bt-box-price').textContent = `${fmtNum(st.priorBoxHigh)}원`;
+      const zLow = st.buyZoneLow || Math.round(st.priorBoxHigh * 0.985);
+      const zHigh = st.buyZoneHigh || st.priorBoxHigh;
+      document.getElementById('bt-box-price').textContent = isSnap
+        ? `${fmtNum(st.priorBoxHigh)}원`
+        : `${fmtNum(zLow)}~${fmtNum(zHigh)}원`;
       document.getElementById('bt-box-zone-range').textContent = isSnap
         ? '스냅샷 기준봉 중심값'
-        : `적정존 ${fmtNum(Math.round(st.priorBoxHigh * 0.985))}~${fmtNum(Math.round(st.priorBoxHigh * 1.025))}원`;
+        : `밀집저항 ${fmtNum(zLow)} ~ 돌파고점 ${fmtNum(zHigh)}원`;
       document.getElementById('bt-mid-price').textContent = `${fmtNum(st.refMidPrice)}원`;
       document.getElementById('bt-stop-price').textContent = `${fmtNum(st.refStopPrice)}원`;
 
@@ -2831,8 +2930,8 @@
       const gMin = Math.min(st.refStopPrice * 0.96, st.lastClose * 0.98);
       const gMax = Math.max(st.refHigh * 1.03, st.lastClose * 1.02, gMin + 10);
       const toPct = (p) => Math.max(2, Math.min(98, ((p - gMin) / (gMax - gMin)) * 100));
-      const zoneLow = Math.min(st.priorBoxHigh, st.refMidPrice) * 0.99;
-      const zoneHigh = Math.max(st.priorBoxHigh, st.refMidPrice) * 1.02;
+      const zoneLow = Math.min(zLow, st.refMidPrice) * 0.99;
+      const zoneHigh = Math.max(zHigh, st.refMidPrice) * 1.01;
       const zLeft = toPct(zoneLow);
       const zRight = Math.max(zLeft + 6, toPct(zoneHigh));
       document.getElementById('bt-gauge-zone').style.left = `${zLeft}%`;
@@ -3385,31 +3484,56 @@
         ctx.fillText(n > 150 ? lastDt.slice(2) : lastDt.slice(5), Math.min(padL + plotW - 14, lastCx), cssH - 9);
       }
 
-      // 5. Prior Box Buy Zone, Stop-Support Line, Breakout & Pullback Markers (Top Pane)
+      // 5. Prior Resistance-Turned-Support Buy Zone Band, Stop-Support Line, Breakout & Pullback Markers (Top Pane)
       if (state.showBuySignals) {
-        // 5a. Prior Box Upper Buy Zone Band
-        const yBox = yStock(st.priorBoxHigh);
-        if (yBox >= padT && yBox <= padT + stockH) {
+        // 5a. Prior Broken Resistance Buy Zone Band (밀집 저항선 ~ 돌파 전고점 구간)
+        const zHigh = st.buyZoneHigh || st.priorBoxHigh;
+        const zLow = st.buyZoneLow || Math.round(zHigh * 0.985);
+        const yZoneTop = yStock(zHigh);
+        const yZoneBot = yStock(zLow);
+        if (yZoneBot >= padT && yZoneTop <= padT + stockH) {
           const boxStartGlobal = (st.refBarIdx - chartStartIdx) - state.boxWindow;
           const visBoxStart = Math.max(0, Math.min(n - 1, boxStartGlobal - viewStart));
           const boxStartX = padL + step * visBoxStart;
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.13)';
-          ctx.fillRect(boxStartX, yBox - 5, (padL + plotW) - boxStartX, 10);
+          const bandTop = Math.max(padT, Math.min(yZoneTop, yZoneBot));
+          const bandBot = Math.min(padT + stockH, Math.max(yZoneTop, yZoneBot));
+          const bandH = Math.max(8, bandBot - bandTop);
 
-          ctx.strokeStyle = 'rgba(245, 158, 11, 0.92)';
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(boxStartX, yBox);
-          ctx.lineTo(padL + plotW, yBox);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          // Shaded Resistance-Turned-Support Zone Band
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+          ctx.fillRect(boxStartX, bandTop, (padL + plotW) - boxStartX, bandH);
 
-          const boxText = `매수존 ${fmtNum(st.priorBoxHigh)}원`;
+          // Upper Line: Broken Swing High (돌파 직전 고점)
+          if (yZoneTop >= padT && yZoneTop <= padT + stockH) {
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.92)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(boxStartX, yZoneTop);
+            ctx.lineTo(padL + plotW, yZoneTop);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Lower Line: Core Cluster Resistance (핵심 밀집 저항선)
+          if (yZoneBot >= padT && yZoneBot <= padT + stockH && Math.abs(yZoneBot - yZoneTop) >= 3) {
+            ctx.strokeStyle = 'rgba(249, 115, 22, 0.92)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(boxStartX, yZoneBot);
+            ctx.lineTo(padL + plotW, yZoneBot);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          const boxText = zLow !== zHigh
+            ? `매수존 ${fmtNum(zLow)}~${fmtNum(zHigh)}원`
+            : `매수존 ${fmtNum(zHigh)}원`;
           ctx.font = '600 10px Inter, "Malgun Gothic", sans-serif';
           const bw = ctx.measureText(boxText).width + 10;
           const bx = Math.min(padL + plotW - bw - 4, Math.max(padL + 4, boxStartX + 4));
-          const by = Math.max(padT + 14, Math.min(padT + stockH - 18, yBox - 17));
+          const by = Math.max(padT + 14, Math.min(padT + stockH - 18, bandTop - 17));
           ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
           ctx.fillRect(bx, by, bw, 15);
           ctx.fillStyle = '#0f172a';
@@ -3770,7 +3894,8 @@
           breakoutSet.add(chartIdx);
           const bStart = Math.max(0, idx - state.boxWindow);
           const boxSlice = st.aligned.slice(bStart, idx).filter((b) => !b.synthetic);
-          const boxHigh = boxSlice.length > 0 ? Math.max(...boxSlice.map((b) => b.high)) : bar.open;
+          const rz = calcPriorResistanceZone(boxSlice, bar);
+          const boxHigh = rz.zoneHigh;
           const retFromBox = boxHigh > 0 ? ((st.lastClose - boxHigh) / boxHigh) * 100 : 0;
           activeBoSignal = {
             chartIdx,
@@ -3779,6 +3904,7 @@
             closePrice: bar.close,
             openPrice: bar.open,
             boxTopPrice: boxHigh,
+            boxLowPrice: rz.zoneLow,
             bodyGain: Math.max(cStats.bodyGain, bChg),
             tradingValue: bar.tradingValue,
             retFromBox,
@@ -3791,8 +3917,9 @@
           !activeBoSignal.pullbackDate &&
           idx - activeBoSignal.globalIdx <= 40 &&
           bar.close >= activeBoSignal.openPrice * 0.985 &&
-          bar.low <= activeBoSignal.boxTopPrice * 1.035 &&
-          bar.close <= activeBoSignal.boxTopPrice * 1.04
+          bar.low <= activeBoSignal.boxTopPrice * 1.03 &&
+          bar.close <= activeBoSignal.boxTopPrice * 1.035 &&
+          bar.close >= (activeBoSignal.boxLowPrice || activeBoSignal.boxTopPrice) * 0.985
         ) {
           activeBoSignal.pullbackDate = dates[idx];
           activeBoSignal.pullbackPrice = bar.close;
