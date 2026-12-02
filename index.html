@@ -439,10 +439,11 @@
                   <input id="check-show-unmatched" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-rose-500" />
                   <span>미달 포함</span>
                 </label>
-                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-sky-300" title="리스트를 위·아래로 스크롤하거나 키보드 ↑↓ 키를 누르면 오른쪽 차트가 자동으로 연동됩니다">
-                  <input id="check-auto-scroll-sync" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500" />
-                  <span>스크롤·↑↓ 차트연동</span>
+                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-sky-300" title="체크 시 리스트를 스크롤할 때도 상단 종목으로 차트가 자동 전환됩니다 (기본은 클릭 · 키보드 ↑↓ · 이전/다음 버튼 연동)">
+                  <input id="check-auto-scroll-sync" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500" />
+                  <span>휠 자동선택</span>
                 </label>
+                <span class="hidden sm:inline text-[10px] text-slate-500">(↑↓키 이동)</span>
               </div>
               <select id="select-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-rose-500 focus:outline-none">
                 <option value="buyPriority">매수타점 우선순</option>
@@ -482,7 +483,7 @@
         </div>
 
         <!-- RIGHT: Comparison Chart, Buy Timing Action Card & Diagnostics -->
-        <div id="detail-panel-card" class="space-y-4 lg:col-span-7 lg:sticky lg:top-4 self-start scroll-mt-16">
+        <div id="detail-panel-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Top Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -839,10 +840,11 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
                 <h3 id="yearly-list-heading" class="text-sm font-bold text-white">2026 연봉 돌파 리스트</h3>
-                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-amber-300" title="리스트를 위·아래로 스크롤하거나 키보드 ↑↓ 키를 누르면 오른쪽 연봉 차트가 자동으로 연동됩니다">
-                  <input id="check-yearly-auto-scroll-sync" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500" />
-                  <span>스크롤·↑↓ 차트연동</span>
+                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-amber-300" title="체크 시 리스트를 스크롤할 때도 상단 종목으로 연봉 차트가 자동 전환됩니다 (기본은 클릭 · 키보드 ↑↓ · 이전/다음 버튼 연동)">
+                  <input id="check-yearly-auto-scroll-sync" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500" />
+                  <span>휠 자동선택</span>
                 </label>
+                <span class="hidden sm:inline text-[10px] text-slate-500">(↑↓키 이동)</span>
               </div>
               <select id="select-yearly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-amber-500 focus:outline-none">
                 <option value="PRIORITY" selected>동시충족 · 유형 우선순</option>
@@ -883,7 +885,7 @@
         </div>
 
         <!-- RIGHT: Kiwoom-Style Yearly Candlestick + MA5 / MA10 Chart & Breakdown -->
-        <div id="yearly-detail-card" class="space-y-4 lg:col-span-7 lg:sticky lg:top-4 self-start scroll-mt-16">
+        <div id="yearly-detail-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -1519,7 +1521,7 @@
       sortBy: 'buyPriority',
       shadeDownDays: true,
       showBuySignals: true,
-      autoScrollSync: true,
+      autoScrollSync: false, // Default OFF so clicking/scrolling the list never hijacks user's selected stock!
       chartZoomBars: 240, // 1-year default view (zoomable 20 ~ 240+ bars)
       selectedCode: null,
       yearlySelectedYear: null, // null = auto-select latest year (e.g. 2026, 2027, 2028...)
@@ -2991,8 +2993,8 @@
           }
         });
       }
+      suppressScrollSyncUntil = Date.now() + 1500;
       if (opts.scrollRow && activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-        suppressScrollSyncUntil = Date.now() + 450;
         activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       updateStockNavPosition('screener');
@@ -3028,8 +3030,8 @@
           }
         });
       }
+      suppressScrollSyncUntil = Date.now() + 1500;
       if (opts.scrollRow && activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-        suppressScrollSyncUntil = Date.now() + 450;
         activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
       updateStockNavPosition('yearly');
@@ -3171,8 +3173,12 @@
       const cssW = Math.max(300, (rect.width || 640) - 8);
       const cssH = Math.max(300, (rect.height || 380) - 8);
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
 
       const ctx = canvas.getContext('2d');
       ctx.save();
@@ -5472,8 +5478,12 @@
       const cssW = Math.max(300, rect.width || 640);
       const cssH = Math.max(260, rect.height || 360);
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(cssW * dpr);
-      canvas.height = Math.round(cssH * dpr);
+      const yTargetW = Math.round(cssW * dpr);
+      const yTargetH = Math.round(cssH * dpr);
+      if (canvas.width !== yTargetW || canvas.height !== yTargetH) {
+        canvas.width = yTargetW;
+        canvas.height = yTargetH;
+      }
 
       const ctx = canvas.getContext('2d');
       ctx.save();
@@ -5708,11 +5718,14 @@
       ctx.restore();
     }
 
+    function isLocalLiveServerHost() {
+      const h = (window.location && window.location.hostname) || '';
+      return window.location.protocol !== 'file:' && (
+        h === 'localhost' || h === '127.0.0.1' || h.startsWith('192.168.') || h.startsWith('10.') || h.startsWith('172.')
+      );
+    }
+
     async function fetchYearlySingleCode() {
-      if (window.location.protocol === 'file:') {
-        showToast('종목코드 직접 연봉 조회는 [실행_주도주검색기.bat]으로 실행했을 때 동작합니다.', true);
-        return;
-      }
       const inputEl = document.getElementById('input-yearly-search');
       let raw = (inputEl?.value || '').trim().toUpperCase();
       if (!/^[0-9A-Z]{6}$/.test(raw)) {
@@ -5720,6 +5733,29 @@
       }
       if (!/^[0-9A-Z]{6}$/.test(raw)) {
         if (raw) showToast('6자리 종목코드를 입력해 주세요.', true);
+        return;
+      }
+
+      // 1. Check built-in 1,750+ yearlyArchive first (works instantly on GitHub Pages AND offline!)
+      const existing = Array.isArray(state.dataset.yearlyArchive)
+        ? state.dataset.yearlyArchive.find((x) => String(x.code || '').toUpperCase() === raw)
+        : null;
+      if (existing) {
+        existing.isCustomLookup = true;
+        state.selectedYearlyCode = existing.code;
+        state.yearlySearchQuery = '';
+        state.yearlySectorFilter = 'ALL';
+        state.yearlyTypeFilter = 'ALL';
+        state.yearlyMarket = 'ALL';
+        if (inputEl) inputEl.value = '';
+        document.getElementById('btn-clear-yearly-search')?.classList.add('hidden');
+        renderYearlyTab(true);
+        showToast(`${existing.name}(${existing.code}) 연봉 차트를 바로 불러왔습니다.`);
+        return;
+      }
+
+      if (!isLocalLiveServerHost()) {
+        showToast('포착 아카이브 외 개별 종목 실시간 조회는 로컬 [실행_주도주검색기.bat] 실행 시 지원됩니다.', true);
         return;
       }
 
@@ -6262,9 +6298,18 @@
       });
       // Synchronized Dual Daily Candlestick Chart: Hover Crosshair + Wheel Zoom + Drag Pan + Double-Click Reset
       const dCanvas = document.getElementById('comparisonChart');
+      let dailyDragPending = false;
       let dailyDragActive = false;
+      let dailyDragStartX = 0;
       let dailyDragLastX = 0;
       let dailyDragAccumPx = 0;
+
+      dCanvas.addEventListener('contextmenu', (e) => {
+        if (dailyDrawTool !== 'NONE' || dailyFibPending) {
+          e.preventDefault();
+          setDailyDrawTool('NONE');
+        }
+      });
 
       dCanvas.addEventListener('wheel', (e) => {
         if (!dailyDualCandleState || !dailyDualCandleState.stockBars.length) return;
@@ -6278,7 +6323,7 @@
       }, { passive: false });
 
       dCanvas.addEventListener('mousedown', (e) => {
-        if (!dailyDualCandleState || !dailyDualCandleState.stockBars.length) return;
+        if (e.button !== 0 || !dailyDualCandleState || !dailyDualCandleState.stockBars.length) return;
         const r = dCanvas.getBoundingClientRect();
         const x = e.clientX - r.left;
         const y = e.clientY - r.top;
@@ -6294,11 +6339,13 @@
 
           if (dailyDrawTool === 'HLINE') {
             list.push({ type: 'HLINE', price: clickedPrice });
+            setDailyDrawTool('NONE');
             drawDailyDualCandles(hit ? hit.idx : -1);
             return;
           }
           if (dailyDrawTool === 'VLINE') {
             list.push({ type: 'VLINE', date: clickedDate });
+            setDailyDrawTool('NONE');
             drawDailyDualCandles(hit ? hit.idx : -1);
             return;
           }
@@ -6306,26 +6353,28 @@
             if (!dailyFibPending) {
               dailyFibPending = { date1: clickedDate, p1: clickedPrice, curDate: clickedDate, curP: clickedPrice };
               const hintEl = document.getElementById('daily-draw-hint');
-              if (hintEl) hintEl.textContent = `피보나치 시작점(${clickedDate.slice(5)} · ${fmtNum(clickedPrice)}원) 지정됨 → 끝점을 클릭하세요`;
+              if (hintEl) hintEl.textContent = `피보나치 시작점(${clickedDate.slice(5)} · ${fmtNum(clickedPrice)}원) 지정됨 → 끝점을 클릭하세요 (우클릭/ESC 취소)`;
               drawDailyDualCandles(hit ? hit.idx : -1);
             } else {
               list.push({ type: 'FIB', date1: dailyFibPending.date1, p1: dailyFibPending.p1, date2: clickedDate, p2: clickedPrice });
               dailyFibPending = null;
-              setDailyDrawTool('FIB');
+              setDailyDrawTool('NONE');
               drawDailyDualCandles(hit ? hit.idx : -1);
             }
             return;
           }
         }
 
-        dailyDragActive = true;
+        dailyDragPending = true;
+        dailyDragActive = false;
+        dailyDragStartX = e.clientX;
         dailyDragLastX = e.clientX;
         dailyDragAccumPx = 0;
-        dCanvas.style.cursor = 'grabbing';
       });
 
       window.addEventListener('mouseup', () => {
-        if (!dailyDragActive) return;
+        if (!dailyDragPending && !dailyDragActive) return;
+        dailyDragPending = false;
         dailyDragActive = false;
         dCanvas.style.cursor = 'crosshair';
       });
@@ -6337,6 +6386,11 @@
 
       dCanvas.addEventListener('mousemove', (e) => {
         if (!dailyDualCandleState || !dailyDualCandleState.hitBoxes.length) return;
+        if (dailyDragPending && !dailyDragActive && Math.abs(e.clientX - dailyDragStartX) >= 5) {
+          dailyDragActive = true;
+          dailyDragLastX = e.clientX;
+          dCanvas.style.cursor = 'grabbing';
+        }
         if (dailyDragActive) {
           const dx = e.clientX - dailyDragLastX;
           dailyDragLastX = e.clientX;
@@ -6376,7 +6430,8 @@
         }
       });
       dCanvas.addEventListener('mouseleave', () => {
-        if (dailyDragActive) {
+        if (dailyDragPending || dailyDragActive) {
+          dailyDragPending = false;
           dailyDragActive = false;
           dCanvas.style.cursor = 'crosshair';
         }
@@ -6487,22 +6542,26 @@
     // =========================================================================
     // 9B. LIVE FREE DATA SERVER CONNECTION (/api/live-data & /api/add-stock)
     // =========================================================================
+    const REMOTE_PUBLISHED_JSON_URL = 'https://anyway102900-tech.github.io/kospi-rs-screener/live_market_data.json';
+
     async function loadLiveMarketData(forceRefresh = false) {
-      if (window.location.protocol === 'file:') {
-        if (forceRefresh) {
-          showToast('실제 시세 자동 갱신은 [실행_주도주검색기.bat]으로 실행했을 때 동작합니다.', true);
-        }
-        return false;
-      }
+      const isLocalServer = isLocalLiveServerHost();
+      const isFileProto = window.location.protocol === 'file:';
+
       const btn = document.getElementById('btn-live-refresh');
       const icon = document.getElementById('icon-live-refresh');
       const label = document.getElementById('label-live-refresh');
+      const badge = document.getElementById('data-source-badge');
       if (btn) btn.disabled = true;
       if (icon) icon.classList.add('animate-spin');
-      if (label) label.textContent = forceRefresh ? '전종목 스캔중...' : '불러오는 중...';
+      if (label) label.textContent = (forceRefresh && isLocalServer) ? '전종목 스캔중...' : '실데이터 로딩중...';
+      if (badge && state.dataset?.isDemo) {
+        badge.textContent = '실시간 장마감 데이터 불러오는 중...';
+        badge.className = 'shrink-0 rounded-full border border-sky-500/45 bg-sky-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-sky-200 animate-pulse';
+      }
 
       let pollTimer = null;
-      if (forceRefresh) {
+      if (forceRefresh && isLocalServer) {
         pollTimer = setInterval(async () => {
           try {
             const stRes = await fetch('/api/status', { cache: 'no-store' });
@@ -6515,13 +6574,23 @@
       }
 
       try {
-        let res = await fetch(`/api/live-data${forceRefresh ? '?refresh=1' : ''}`, { cache: 'no-store' });
-        let isStaticHosted = false;
-        if (!res.ok) {
-          // Static internet hosting (e.g. GitHub Pages): load bundled live_market_data.json directly!
-          isStaticHosted = true;
-          res = await fetch(`./live_market_data.json?t=${Date.now()}`, { cache: 'no-store' });
+        let res = null;
+        let isStaticHosted = !isLocalServer;
+        if (isLocalServer) {
+          res = await fetch(`/api/live-data${forceRefresh ? '?refresh=1' : ''}`, { cache: 'no-store' });
+          if (!res.ok) {
+            isStaticHosted = true;
+            res = await fetch(`./live_market_data.json${forceRefresh ? `?t=${Date.now()}` : ''}`, { cache: forceRefresh ? 'no-store' : 'default' });
+          }
+        } else if (isFileProto) {
+          // Opened directly via file:// double-click: load published GitHub Pages JSON automatically!
+          res = await fetch(`${REMOTE_PUBLISHED_JSON_URL}${forceRefresh ? `?t=${Date.now()}` : ''}`, { cache: 'no-store' });
+        } else {
+          // Hosted on GitHub Pages: skip 404 /api/live-data roundtrip and load JSON directly!
+          const dayStamp = new Date().toISOString().slice(0, 13); // hourly cache key for fast reload, busted on manual refresh
+          res = await fetch(`./live_market_data.json?v=${forceRefresh ? Date.now() : dayStamp}`, { cache: forceRefresh ? 'no-store' : 'default' });
         }
+
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (data.error) throw new Error(data.error);
@@ -6539,9 +6608,10 @@
 
         const latestDate = data.dates[data.dates.length - 1] || '';
         const scannedTxt = data.scannedTotal ? `전종목 ${fmtNum(data.scannedTotal)}개 4개월` : '실데이터';
-        const badge = document.getElementById('data-source-badge');
-        badge.textContent = `${scannedTxt} (${latestDate})`;
-        badge.className = 'shrink-0 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-300';
+        if (badge) {
+          badge.textContent = `${scannedTxt} (${latestDate})`;
+          badge.className = 'shrink-0 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-300';
+        }
 
         renderApp();
         if (state.activeTab === 'yearly') renderYearlyTab();
@@ -6554,6 +6624,13 @@
         }
         return true;
       } catch (err) {
+        if (state.dataset?.isDemo) {
+          if (badge) {
+            badge.textContent = '시뮬레이션 샘플 (오프라인)';
+            badge.className = 'shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300';
+          }
+          renderApp();
+        }
         if (forceRefresh) {
           showToast(`실제 시세 갱신 실패: ${err.message}`, true);
         }
@@ -6567,10 +6644,6 @@
     }
 
     async function fetchSingleStockCode() {
-      if (window.location.protocol === 'file:') {
-        showToast('종목코드 직접 조회는 [실행_주도주검색기.bat]으로 실행했을 때 동작합니다.', true);
-        return;
-      }
       const inputEl = document.getElementById('input-stock-search');
       let raw = (inputEl?.value || '').trim().toUpperCase();
       if (!/^[0-9A-Z]{6}$/.test(raw)) {
@@ -6578,6 +6651,30 @@
       }
       if (!/^[0-9A-Z]{6}$/.test(raw)) {
         if (raw) showToast('6자리 종목코드를 입력해 주세요 (예: 267260 또는 0126Z0).', true);
+        return;
+      }
+
+      // 1. Check built-in stocks first (works instantly on GitHub Pages AND offline!)
+      const existing = Array.isArray(state.dataset.stocks)
+        ? state.dataset.stocks.find((s) => String(s.code || '').toUpperCase() === raw)
+        : null;
+      if (existing) {
+        state.showUnmatched = true;
+        const unmEl = document.getElementById('check-show-unmatched');
+        if (unmEl) unmEl.checked = true;
+        state.selectedCode = existing.code;
+        state.searchQuery = '';
+        state.sectorFilter = 'ALL';
+        state.timingFilter = 'ALL';
+        if (inputEl) inputEl.value = '';
+        document.getElementById('btn-clear-search')?.classList.add('hidden');
+        renderApp(true);
+        showToast(`${existing.name}(${existing.code}) 일봉 차트를 바로 불러왔습니다!`);
+        return;
+      }
+
+      if (!isLocalLiveServerHost()) {
+        showToast('포착 후보(233종목) 외 개별 종목 실시간 조회는 로컬 [실행_주도주검색기.bat] 실행 시 지원됩니다.', true);
         return;
       }
 
@@ -6614,9 +6711,15 @@
       bindEvents();
       document.getElementById('btn-live-refresh')?.addEventListener('click', () => loadLiveMarketData(true));
       document.getElementById('btn-fetch-single-code')?.addEventListener('click', fetchSingleStockCode);
-      renderApp();
-      // Auto-load real KRX/Naver market data when served via live_server.py
-      await loadLiveMarketData(false);
+      // Show clean loading state in list container while fetching real market data so fake 8 demo stocks never flash!
+      const listEl = document.getElementById('stock-list-container');
+      if (listEl) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs font-semibold text-sky-300 animate-pulse">최신 KRX 전종목 장마감 데이터를 불러오는 중입니다...</div>`;
+      }
+      const ok = await loadLiveMarketData(false);
+      if (!ok) {
+        renderApp();
+      }
     });
   </script>
 </body>

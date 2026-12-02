@@ -1543,6 +1543,9 @@ def main():
             print(f"  초기 수집 경고: {e}")
 
     server = ThreadingHTTPServer(("0.0.0.0", port), LiveRSHandler)
+    if "--no-browser" not in sys.argv:
+        import webbrowser
+        threading.Timer(0.4, lambda: webbrowser.open(f"http://localhost:{port}")).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
