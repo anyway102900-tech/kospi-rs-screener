@@ -539,7 +539,7 @@
                   <div id="bt-rr-ratio" class="tabular-nums text-[10px] text-emerald-300/80">평단 대비 +15% 매도</div>
                 </div>
                 <div class="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-rose-300">손절선 (최대 -6% 제한)</div>
+                  <div class="text-[10px] font-semibold text-rose-300">손절선 (종가 · 기준봉 시가)</div>
                   <div id="bt-stop-price" class="tabular-nums mt-0.5 text-sm font-bold text-rose-200">-</div>
                   <div id="bt-risk-pct" class="tabular-nums text-[10px] text-rose-300/80">-</div>
                 </div>
@@ -630,7 +630,7 @@
                 <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림 매수타점</span>
                 <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>2분할 매수존(저항대)</span>
                 <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-emerald-400"></span>+15% 익절목표</span>
-                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-rose-400"></span>손절선(최대-6%)</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-rose-400"></span>손절선(기준봉시가·종가)</span>
               </div>
               <span id="detail-period-summary" class="tabular-nums font-medium text-slate-300">-</span>
             </div>
@@ -1988,12 +1988,9 @@
         const refStopPrice = refBar.open;
         const avgEntryPrice = Math.round((buyZoneLow + buyZoneHigh) / 2);
         const target15Price = Math.round(avgEntryPrice * 1.15);
-        // Safe Stop-Loss: lower of (refOpen, buyZoneLow) with -2% buffer, capped at max -6% from avgEntryPrice (R:R >= 2.5:1)
-        const techStopRaw = Math.round(Math.min(refStopPrice, buyZoneLow) * 0.98);
-        const hardStop6Pct = Math.round(avgEntryPrice * 0.94);
-        const minTightStop = Math.round(avgEntryPrice * 0.97);
-        const safeStopPrice = Math.max(hardStop6Pct, Math.min(techStopRaw, minTightStop));
-        const stopRiskPct = avgEntryPrice > 0 ? Math.max(2.0, ((avgEntryPrice - safeStopPrice) / avgEntryPrice) * 100) : 6.0;
+        // Backtest-verified Stop-Loss: Close below Breakout Open (종가 기준 · 기준봉 시가 이탈)
+        const safeStopPrice = refStopPrice;
+        const stopRiskPct = avgEntryPrice > 0 ? Math.max(1.0, ((avgEntryPrice - safeStopPrice) / avgEntryPrice) * 100) : 5.0;
         const rrRatio = 15.0 / Math.max(1.0, stopRiskPct);
         const boxGapPct = priorBoxHigh > 0 ? ((last.close - priorBoxHigh) / priorBoxHigh) * 100 : 0;
 
@@ -2074,7 +2071,7 @@
             // Pullback after breakout: prioritize 1st pullback within 15 trading days!
             const nearBoxTop = last.close >= buyZoneLow * 0.985 && last.close <= buyZoneHigh * 1.028;
             const nearMidSupport = Math.abs(((last.close - refMidPrice) / (refMidPrice || 1)) * 100) <= 2.5;
-            const aboveStop = last.close >= safeStopPrice * 0.995 && last.close >= refStopPrice * 0.985;
+            const aboveStop = last.close >= refStopPrice * 0.985;
             const isFirstPullbackWindow = daysSinceBreakout !== null && daysSinceBreakout <= 15;
 
             if (aboveStop && (nearBoxTop || nearMidSupport)) {
@@ -2967,7 +2964,7 @@
       const rrEl = document.getElementById('bt-rr-ratio');
       if (rrEl) rrEl.textContent = `평단대비 +15% · 손익비 ${rrVal.toFixed(1)} : 1`;
       document.getElementById('bt-stop-price').textContent = `${fmtNum(safeStop)}원`;
-      document.getElementById('bt-risk-pct').textContent = `평단 대비 -${stopRiskPct.toFixed(1)}% (최대 -6% 제한)`;
+      document.getElementById('bt-risk-pct').textContent = `평단 대비 -${stopRiskPct.toFixed(1)}% (종가 이탈 시)`;
 
       // Update Visual Price Gauge (Safe Stop -> Buy Zone -> +15% Target)
       const gMin = Math.min(safeStop * 0.98, st.lastClose * 0.98);
@@ -3600,7 +3597,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const stopTxt = `손절 ${fmtNum(stopPricePlot)}원`;
+          const stopTxt = `손절(시가) ${fmtNum(stopPricePlot)}원`;
           ctx.font = '600 9.5px Inter, "Malgun Gothic", sans-serif';
           const sw = ctx.measureText(stopTxt).width + 8;
           const stx = Math.min(padL + plotW - sw - 4, Math.max(padL + 4, sx + 4));
