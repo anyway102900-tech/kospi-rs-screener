@@ -529,17 +529,17 @@
                   <div id="bt-cur-diff" class="tabular-nums text-[10px] text-slate-400">-</div>
                 </div>
                 <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-amber-300">★ 1차 매수존 (직전 저항대)</div>
+                  <div class="text-[10px] font-semibold text-amber-300">★ 2분할 매수존 (50%+50%)</div>
                   <div id="bt-box-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-amber-200">-</div>
                   <div id="bt-box-zone-range" class="tabular-nums text-[10px] text-amber-300/80">-</div>
                 </div>
-                <div class="rounded-lg border border-sky-500/30 bg-sky-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-sky-300">2차 지지 (기준봉 중심)</div>
-                  <div id="bt-mid-price" class="tabular-nums mt-0.5 text-sm font-bold text-sky-200">-</div>
-                  <div class="text-[10px] text-slate-400">장대양봉 몸통 50%</div>
+                <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2.5">
+                  <div class="text-[10px] font-semibold text-emerald-300">🎯 +15% 무조건 익절가</div>
+                  <div id="bt-mid-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-200">-</div>
+                  <div id="bt-rr-ratio" class="tabular-nums text-[10px] text-emerald-300/80">평단 대비 +15% 매도</div>
                 </div>
-                <div class="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-rose-300">손절·이탈선 (기준봉 시가)</div>
+                <div class="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5">
+                  <div class="text-[10px] font-semibold text-rose-300">손절선 (최대 -6% 제한)</div>
                   <div id="bt-stop-price" class="tabular-nums mt-0.5 text-sm font-bold text-rose-200">-</div>
                   <div id="bt-risk-pct" class="tabular-nums text-[10px] text-rose-300/80">-</div>
                 </div>
@@ -628,8 +628,9 @@
                 <span class="flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉(하락)</span>
                 <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>기준봉(검색일)</span>
                 <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림 매수타점</span>
-                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>매수존(박스상단)</span>
-                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-rose-400"></span>손절선(기준봉시가)</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>2분할 매수존(저항대)</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-emerald-400"></span>+15% 익절목표</span>
+                <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 border-t border-dashed border-rose-400"></span>손절선(최대-6%)</span>
               </div>
               <span id="detail-period-summary" class="tabular-nums font-medium text-slate-300">-</span>
             </div>
@@ -1985,16 +1986,32 @@
 
         const refMidPrice = Math.round((refBar.open + refBar.close) / 2);
         const refStopPrice = refBar.open;
+        const avgEntryPrice = Math.round((buyZoneLow + buyZoneHigh) / 2);
+        const target15Price = Math.round(avgEntryPrice * 1.15);
+        // Safe Stop-Loss: lower of (refOpen, buyZoneLow) with -2% buffer, capped at max -6% from avgEntryPrice (R:R >= 2.5:1)
+        const techStopRaw = Math.round(Math.min(refStopPrice, buyZoneLow) * 0.98);
+        const hardStop6Pct = Math.round(avgEntryPrice * 0.94);
+        const minTightStop = Math.round(avgEntryPrice * 0.97);
+        const safeStopPrice = Math.max(hardStop6Pct, Math.min(techStopRaw, minTightStop));
+        const stopRiskPct = avgEntryPrice > 0 ? Math.max(2.0, ((avgEntryPrice - safeStopPrice) / avgEntryPrice) * 100) : 6.0;
+        const rrRatio = 15.0 / Math.max(1.0, stopRiskPct);
         const boxGapPct = priorBoxHigh > 0 ? ((last.close - priorBoxHigh) / priorBoxHigh) * 100 : 0;
 
-        // 52-week (240d) low distance
+        // 52-week (240d) low & high distance (detects downtrend / reverse-aligned bounce warning!)
         const y1Start = Math.max(firstMasterIdx, endIdx - 240);
         const y1Bars = aligned.slice(y1Start, endIdx + 1).filter((b) => !b.synthetic);
         const low52w = y1Bars.length > 0 ? Math.min(...y1Bars.map((b) => b.low)) : last.low;
+        const high52w = y1Bars.length > 0 ? Math.max(...y1Bars.map((b) => b.high)) : last.high;
         const fromLow52wPct = low52w > 0 ? ((last.close - low52w) / low52w) * 100 : 0;
+        const fromHigh52wPct = high52w > 0 ? ((last.close - high52w) / high52w) * 100 : 0;
+        const isDowntrendWarn = !isSnapshot && fromHigh52wPct <= -35;
         const boxRangePct = priorBoxLow > 0 ? ((priorBoxHigh - priorBoxLow) / priorBoxLow) * 100 : 0;
         const isOverheated = !isSnapshot && fromLow52wPct >= 145 && boxRangePct > 30;
-        const stageLabel = isSnapshot ? '스냅샷 기준봉' : (isOverheated ? '고점 분출 주의' : '박스권 돌파 초입');
+        const stageLabel = isSnapshot
+          ? '스냅샷 기준봉'
+          : isDowntrendWarn
+          ? `⚠️ 역배열 주의 (고점대비 ${fromHigh52wPct.toFixed(0)}%)`
+          : (isOverheated ? '고점 분출 주의' : '박스권 돌파 초입');
 
         // Downside defense & upside elasticity
         let downWin = 0;
@@ -2054,21 +2071,29 @@
               buyPriority = 78;
             }
           } else {
-            // Pullback after breakout (1 ~ 80 days ago): inside Broken Resistance Buy Zone [buyZoneLow ~ buyZoneHigh] or Mid Support
+            // Pullback after breakout: prioritize 1st pullback within 15 trading days!
             const nearBoxTop = last.close >= buyZoneLow * 0.985 && last.close <= buyZoneHigh * 1.028;
             const nearMidSupport = Math.abs(((last.close - refMidPrice) / (refMidPrice || 1)) * 100) <= 2.5;
-            const aboveStop = last.close >= refStopPrice * 0.985;
+            const aboveStop = last.close >= safeStopPrice * 0.995 && last.close >= refStopPrice * 0.985;
+            const isFirstPullbackWindow = daysSinceBreakout !== null && daysSinceBreakout <= 15;
 
             if (aboveStop && (nearBoxTop || nearMidSupport)) {
-              buyTimingCode = 'BUY_ZONE';
-              buyTimingLabel = '🎯 매수타점 진입 (저항대 지지)';
-              buyTimingCls = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60';
-              buyPriority = 98;
+              if (isFirstPullbackWindow) {
+                buyTimingCode = 'BUY_ZONE';
+                buyTimingLabel = '🎯 1차 눌림 타점 (15일이내·최적)';
+                buyTimingCls = 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60';
+                buyPriority = isDowntrendWarn ? 80 : 98;
+              } else {
+                buyTimingCode = 'PULLBACK_WATCH';
+                buyTimingLabel = `⚠️ 장기/2차 눌림 (${daysSinceBreakout}일경과·주의)`;
+                buyTimingCls = 'bg-amber-500/20 text-amber-200 border-amber-400/50';
+                buyPriority = 66;
+              }
             } else if (aboveStop && last.close > buyZoneHigh * 1.028 && boxGapPct <= 9.0) {
               buyTimingCode = 'PULLBACK_WATCH';
-              buyTimingLabel = '✅ 눌림 진행중 (매수존 근접대기)';
+              buyTimingLabel = isFirstPullbackWindow ? '✅ 1차 눌림 진행중 (매수존 근접)' : '⏳ 눌림 진행중 (15일초과)';
               buyTimingCls = 'bg-teal-500/20 text-teal-200 border-teal-400/50';
-              buyPriority = 86;
+              buyPriority = isFirstPullbackWindow ? 86 : 64;
             } else if (!aboveStop || last.close < buyZoneLow * 0.965) {
               buyTimingCode = 'BROKEN_SUPPORT';
               buyTimingLabel = '⚠️ 기준선 이탈 (관망·주의)';
@@ -2136,6 +2161,13 @@
           refLow: refBar.low,
           refMidPrice,
           refStopPrice,
+          avgEntryPrice,
+          target15Price,
+          safeStopPrice,
+          stopRiskPct,
+          rrRatio,
+          fromHigh52wPct,
+          isDowntrendWarn,
           refBodyGain: state.candleMode === 'BODY' ? refStats.bodyGain : refEffectiveGain,
           refPureBodyGain: refStats.bodyGain,
           refUpperWickPct: refStats.upperWickPct,
@@ -2755,6 +2787,10 @@
             : '';
 
           const fmtRevShort = (r) => (r >= 10000 ? `${(r / 10000).toFixed(1)}조` : `${fmtNum(Math.round(r))}억`);
+          const downWarnTag = st.isDowntrendWarn
+            ? `<span class="tabular-nums rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">⚠️ 역배열주의(${st.fromHigh52wPct.toFixed(0)}%)</span>`
+            : '';
+
           const revBadge = st.revenueEok !== null
             ? `<span class="tabular-nums rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">매출 ${fmtRevShort(st.revenueEok)}</span>`
             : '';
@@ -2776,7 +2812,7 @@
                     ${sectorChip}
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                    ${searchDateTag}${revBadge}${journalTag}${statusTag}
+                    ${searchDateTag}${downWarnTag}${revBadge}${journalTag}${statusTag}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     ${timingTag}
@@ -2841,7 +2877,9 @@
 
       const stageEl = document.getElementById('detail-stage-badge');
       stageEl.textContent = st.stageLabel;
-      stageEl.className = st.isOverheated
+      stageEl.className = st.isDowntrendWarn
+        ? 'rounded border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold text-rose-200'
+        : st.isOverheated
         ? 'rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-300'
         : 'rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-semibold text-emerald-300';
 
@@ -2913,32 +2951,37 @@
       document.getElementById('bt-cur-diff').textContent = `전일대비 ${fmtPct(st.dayChangePct)}`;
       const zLow = st.buyZoneLow || Math.round(st.priorBoxHigh * 0.985);
       const zHigh = st.buyZoneHigh || st.priorBoxHigh;
+      const avgEntry = st.avgEntryPrice || Math.round((zLow + zHigh) / 2);
+      const tgt15 = st.target15Price || Math.round(avgEntry * 1.15);
+      const safeStop = st.safeStopPrice || st.refStopPrice;
+      const stopRiskPct = st.stopRiskPct || (avgEntry > 0 ? Math.max(2, ((avgEntry - safeStop) / avgEntry) * 100) : 6);
+      const rrVal = st.rrRatio || (15.0 / Math.max(1, stopRiskPct));
+
       document.getElementById('bt-box-price').textContent = isSnap
         ? `${fmtNum(st.priorBoxHigh)}원`
         : `${fmtNum(zLow)}~${fmtNum(zHigh)}원`;
       document.getElementById('bt-box-zone-range').textContent = isSnap
         ? '스냅샷 기준봉 중심값'
-        : `밀집저항 ${fmtNum(zLow)} ~ 돌파고점 ${fmtNum(zHigh)}원`;
-      document.getElementById('bt-mid-price').textContent = `${fmtNum(st.refMidPrice)}원`;
-      document.getElementById('bt-stop-price').textContent = `${fmtNum(st.refStopPrice)}원`;
+        : `상단50%+하단50% · 평단 ${fmtNum(avgEntry)}원`;
+      document.getElementById('bt-mid-price').textContent = `${fmtNum(tgt15)}원`;
+      const rrEl = document.getElementById('bt-rr-ratio');
+      if (rrEl) rrEl.textContent = `평단대비 +15% · 손익비 ${rrVal.toFixed(1)} : 1`;
+      document.getElementById('bt-stop-price').textContent = `${fmtNum(safeStop)}원`;
+      document.getElementById('bt-risk-pct').textContent = `평단 대비 -${stopRiskPct.toFixed(1)}% (최대 -6% 제한)`;
 
-      const plannedEntry = isSnap ? st.refMidPrice : st.priorBoxHigh;
-      const stopRiskPct = plannedEntry > 0 ? Math.max(2, ((plannedEntry - st.refStopPrice) / plannedEntry) * 100) : 5;
-      document.getElementById('bt-risk-pct').textContent = `매수존 대비 손절폭 약 -${stopRiskPct.toFixed(1)}%`;
-
-      // Update Visual Price Gauge
-      const gMin = Math.min(st.refStopPrice * 0.96, st.lastClose * 0.98);
-      const gMax = Math.max(st.refHigh * 1.03, st.lastClose * 1.02, gMin + 10);
+      // Update Visual Price Gauge (Safe Stop -> Buy Zone -> +15% Target)
+      const gMin = Math.min(safeStop * 0.98, st.lastClose * 0.98);
+      const gMax = Math.max(tgt15 * 1.02, st.lastClose * 1.02, gMin + 10);
       const toPct = (p) => Math.max(2, Math.min(98, ((p - gMin) / (gMax - gMin)) * 100));
-      const zoneLow = Math.min(zLow, st.refMidPrice) * 0.99;
-      const zoneHigh = Math.max(zHigh, st.refMidPrice) * 1.01;
+      const zoneLow = zLow * 0.995;
+      const zoneHigh = zHigh * 1.005;
       const zLeft = toPct(zoneLow);
       const zRight = Math.max(zLeft + 6, toPct(zoneHigh));
       document.getElementById('bt-gauge-zone').style.left = `${zLeft}%`;
       document.getElementById('bt-gauge-zone').style.width = `${Math.min(98 - zLeft, zRight - zLeft)}%`;
       document.getElementById('bt-gauge-marker').style.left = `${toPct(st.lastClose)}%`;
-      document.getElementById('bt-gauge-left').textContent = `시가지지 ${fmtNum(st.refStopPrice)}원`;
-      document.getElementById('bt-gauge-right').textContent = `기준봉고가 ${fmtNum(st.refHigh)}원`;
+      document.getElementById('bt-gauge-left').textContent = `손절 ${fmtNum(safeStop)}원 (-${stopRiskPct.toFixed(1)}%)`;
+      document.getElementById('bt-gauge-right').textContent = `+15% 익절 ${fmtNum(tgt15)}원`;
 
       // Diagnostics & Candle Panel
       const startDateStr = state.dataset.dates[st.startIdx] || '';
@@ -3541,20 +3584,56 @@
           ctx.fillText(boxText, bx + bw / 2, by + 7.5);
         }
 
-        // 5b. Breakout Open Stop-Support Line
-        const yStop = yStock(st.refStopPrice);
+        // 5b. Safe Stop-Loss Line (max -6% cap) + +15% Take-Profit Target Line
+        const stopPricePlot = st.safeStopPrice || st.refStopPrice;
+        const yStop = yStock(stopPricePlot);
+        const refChartGlobal = st.refBarIdx - chartStartIdx;
+        const visRefStart = Math.max(0, Math.min(n - 1, refChartGlobal - viewStart));
+        const sx = padL + step * visRefStart;
         if (st.hasValidBreakout && yStop >= padT && yStop <= padT + stockH) {
-          const refChartGlobal = st.refBarIdx - chartStartIdx;
-          const visRefStart = Math.max(0, Math.min(n - 1, refChartGlobal - viewStart));
-          const sx = padL + step * visRefStart;
-          ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([2, 3]);
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([3, 3]);
           ctx.beginPath();
           ctx.moveTo(sx, yStop);
           ctx.lineTo(padL + plotW, yStop);
           ctx.stroke();
           ctx.setLineDash([]);
+
+          const stopTxt = `손절 ${fmtNum(stopPricePlot)}원`;
+          ctx.font = '600 9.5px Inter, "Malgun Gothic", sans-serif';
+          const sw = ctx.measureText(stopTxt).width + 8;
+          const stx = Math.min(padL + plotW - sw - 4, Math.max(padL + 4, sx + 4));
+          const sty = Math.min(padT + stockH - 14, yStop + 2);
+          ctx.fillStyle = 'rgba(225, 29, 72, 0.90)';
+          ctx.fillRect(stx, sty, sw, 13);
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.fillText(stopTxt, stx + sw / 2, sty + 6.5);
+        }
+
+        const tgt15Plot = st.target15Price || Math.round(((st.buyZoneLow || st.priorBoxHigh) + (st.buyZoneHigh || st.priorBoxHigh)) / 2 * 1.15);
+        const yTgt = yStock(tgt15Plot);
+        if (st.hasValidBreakout && yTgt >= padT && yTgt <= padT + stockH) {
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.90)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sx, yTgt);
+          ctx.lineTo(padL + plotW, yTgt);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const tgtTxt = `🎯+15% 익절 ${fmtNum(tgt15Plot)}원`;
+          ctx.font = '600 9.5px Inter, "Malgun Gothic", sans-serif';
+          const tw15 = ctx.measureText(tgtTxt).width + 8;
+          const tx15 = Math.min(padL + plotW - tw15 - 4, Math.max(padL + 4, padL + plotW - tw15 - 4));
+          const ty15 = Math.max(padT + 14, yTgt - 15);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.94)';
+          ctx.fillRect(tx15, ty15, tw15, 13);
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(tgtTxt, tx15 + tw15 / 2, ty15 + 6.5);
         }
 
         // 5c. Breakout Search-Date Vertical Guides & Pills + Pullback Markers
