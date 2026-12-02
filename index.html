@@ -292,7 +292,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <div class="flex items-center gap-1.5">
               <i data-lucide="sliders-horizontal" class="h-4 w-4 text-rose-400"></i>
-              <h2 class="text-xs sm:text-sm font-bold text-white">2단계 · 1,500억 장대양봉 &amp; 눌림 타점 조건</h2>
+              <h2 class="text-xs sm:text-sm font-bold text-white">2단계 · 2,000억 장대양봉(+7%) &amp; 눌림 타점 조건</h2>
             </div>
             <!-- [0177] Specific Reference Date Picker -->
             <div class="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950 px-2 py-1">
@@ -311,7 +311,7 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            <button id="btn-preset-default" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-rose-500/50 hover:text-white">기본 (1,500억 · +10%)</button>
+            <button id="btn-preset-default" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-rose-500/50 hover:text-white">기본 (2,000억 · +7%)</button>
             <button id="btn-preset-strict" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-rose-500/50 hover:text-white">초강력 (3,000억 · +12%)</button>
             <button id="btn-preset-relaxed" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-sky-500/50 hover:text-white">완화 (1,000억 · +7%)</button>
           </div>
@@ -331,26 +331,23 @@
             <p class="mt-2 text-[11px] text-slate-500">시작일(0%) 기준 코스피 대비 초과수익 대조</p>
           </div>
 
-          <!-- Min Trading Value + Revenue-Tiered Toggle -->
+          <!-- Min Trading Value -->
           <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-3">
             <div class="mb-1.5 flex items-center justify-between gap-1">
               <label for="input-min-value" class="text-xs font-medium text-slate-400">기준봉 최소 거래대금</label>
-              <span id="label-min-value" class="tabular-nums text-xs font-bold text-rose-400">매출 차등 (1,500/2,000억)</span>
+              <span id="label-min-value" class="tabular-nums text-xs font-bold text-rose-400">2,000억 이상</span>
             </div>
-            <input id="input-min-value" type="range" min="500" max="5000" step="100" value="1500" class="w-full cursor-pointer" />
-            <label class="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[11px] text-emerald-300 font-medium" title="직전 확정 연간 매출액(금융주는 영업수익) 5,000억 미만은 1,500억 이상, 5,000억 이상은 2,000억 이상 기준봉을 자동 적용합니다">
-              <input id="check-revenue-tier" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0" />
-              <span>매출 5천억 차등 (미만 1,500억 / 이상 2,000억)</span>
-            </label>
+            <input id="input-min-value" type="range" min="500" max="5000" step="100" value="2000" class="w-full cursor-pointer" />
+            <p class="mt-2 text-[11px] text-slate-500">매출액 무관 · 당일 거래대금 기준 일괄 적용</p>
           </div>
 
           <!-- Min Body / Surge Gain + Gap-up Option -->
           <div class="rounded-lg border border-slate-800/80 bg-slate-950/60 p-3">
             <div class="mb-1.5 flex items-center justify-between gap-1">
               <label for="input-min-body" class="text-xs font-medium text-slate-400">장대양봉 기준율</label>
-              <span id="label-min-body" class="tabular-nums text-xs font-bold text-rose-400">+10.0% 이상</span>
+              <span id="label-min-body" class="tabular-nums text-xs font-bold text-rose-400">+7.0% 이상</span>
             </div>
-            <input id="input-min-body" type="range" min="3" max="25" step="0.5" value="10" class="w-full cursor-pointer" />
+            <input id="input-min-body" type="range" min="3" max="25" step="0.5" value="7" class="w-full cursor-pointer" />
             <div class="mt-1.5 flex items-center justify-between gap-1.5 text-[11px]">
               <span class="text-slate-400 shrink-0">인정방식:</span>
               <select id="select-candle-mode" class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] font-medium text-emerald-300 focus:border-emerald-500 focus:outline-none">
@@ -1505,9 +1502,9 @@
       showRegimeChart: true,
       breakoutMode: 'RECENT80',
       boxWindow: 40,
-      minValue: 1500,
-      useRevenueTier: true,
-      minBody: 10.0,
+      minValue: 2000,
+      useRevenueTier: false,
+      minBody: 7.0,
       candleMode: 'OR',
       maxUpperWick: 30,
       market: 'ALL',
@@ -2664,7 +2661,7 @@
 
           const fmtRevShort = (r) => (r >= 10000 ? `${(r / 10000).toFixed(1)}조` : `${fmtNum(Math.round(r))}억`);
           const revBadge = st.revenueEok !== null
-            ? `<span class="tabular-nums rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium ${st.revenueEok >= 5000 ? 'text-sky-300' : 'text-amber-300'}">매출 ${fmtRevShort(st.revenueEok)} (${fmtNum(st.effectiveMinValue)}억기준)</span>`
+            ? `<span class="tabular-nums rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">매출 ${fmtRevShort(st.revenueEok)}</span>`
             : '';
 
           const sectorChip = st.sector
@@ -5970,30 +5967,17 @@
       });
 
       const minValInput = document.getElementById('input-min-value');
-      const revTierCheck = document.getElementById('check-revenue-tier');
       const updateMinValLabel = () => {
-        document.getElementById('label-min-value').textContent = state.useRevenueTier
-          ? '매출 차등 (1,500/2,000억)'
-          : `${fmtNum(state.minValue)}억 이상`;
+        document.getElementById('label-min-value').textContent = `${fmtNum(state.minValue)}억 이상`;
       };
 
       minValInput.addEventListener('input', (e) => {
         state.minValue = Number(e.target.value);
         state.useRevenueTier = false;
-        if (revTierCheck) revTierCheck.checked = false;
         updateMinValLabel();
         renderApp();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
-
-      if (revTierCheck) {
-        revTierCheck.addEventListener('change', (e) => {
-          state.useRevenueTier = e.target.checked;
-          updateMinValLabel();
-          renderApp();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-        });
-      }
 
       const minBodyInput = document.getElementById('input-min-body');
       minBodyInput.addEventListener('input', (e) => {
@@ -6078,7 +6062,6 @@
         state.excludeSpecial = true;
         minValInput.value = String(val);
         minBodyInput.value = String(body);
-        if (revTierCheck) revTierCheck.checked = useRevTier;
         updateMinValLabel();
         document.getElementById('label-min-body').textContent = `+${body.toFixed(1)}% 이상`;
         document.getElementById('select-market').value = 'ALL';
@@ -6089,7 +6072,7 @@
         showToast(msg);
       };
 
-      document.getElementById('btn-preset-default').addEventListener('click', () => applyPreset(1500, 10.0, 30, true, '기본 조건(매출 5천억 미만 1,500억 / 이상 2,000억 · 몸통 +10%)을 적용했습니다.'));
+      document.getElementById('btn-preset-default').addEventListener('click', () => applyPreset(2000, 7.0, 30, false, '기본 조건(거래대금 2,000억 이상 · 양봉 +7% 이상 · 윗꼬리 ≤30%)을 적용했습니다.'));
       document.getElementById('btn-preset-strict').addEventListener('click', () => applyPreset(3000, 12.0, 20, false, '초강력 주도주 조건(3,000억 · +12% · 윗꼬리 ≤20%)을 적용했습니다.'));
       document.getElementById('btn-preset-relaxed').addEventListener('click', () => applyPreset(1000, 7.0, 30, false, '완화 조건(1,000억 · 몸통 +7%)을 적용했습니다.'));
 
@@ -6183,7 +6166,7 @@
           '[KOSPI RS · 2,000억 기준봉 실전 발굴 조건]',
           '1. 시황 적합: 코스피 하락 + 삼성전자 상승(최상) / 코스피 하락 + 삼성 추가하락 시 매매 부적합(관망)',
           '2. 키움 [0150]/[0177]: 코스피+코스닥 (우선주·ETF·ETN·스팩·관리 제외)',
-          '3. 기준봉: 일 거래대금 2,000억(200,000백만) 이상 + 시가대비 종가 몸통 +10% 이상 + 윗꼬리 30% 이하',
+          '3. 기준봉: 일 거래대금 2,000억(200,000백만) 이상 + 빨간 양봉(몸통 또는 전일대비 +7% 이상) + 윗꼬리 30% 이하',
           '4. 매수타점: 기준봉 직전 20~60일 박스권 상단(1차 매수존) 눌림 지지 확인 후 분할매수, 기준봉 시가 이탈 시 손절'
         ].join('\n');
         copyTextFallback(summary, '영웅문4 · KRX 검색 조건 요약을 복사했습니다.');
