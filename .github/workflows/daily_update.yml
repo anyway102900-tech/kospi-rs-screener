@@ -2,12 +2,16 @@ name: KOSPI RS Daily Market & Yearly Auto-Update
 
 on:
   schedule:
-    # 1차 실행: 평일(월~금) 16:43 KST (07:43 UTC)
-    - cron: '43 7 * * 1-5'
-    # 2차 보험 실행: 평일(월~금) 17:23 KST (08:23 UTC)
-    - cron: '23 8 * * 1-5'
-    # 3차 최종 보험 실행: 평일(월~금) 18:17 KST (09:17 UTC)
-    - cron: '17 9 * * 1-5'
+    # GitHub 무료 cron은 지연/누락(드롭)이 잦으므로 분산된 다중 시도를 건다.
+    # 이미 최신 거래일이면 각 회차는 10초 내 자동 스킵되므로 비용이 거의 없다. (KST = UTC+9)
+    - cron: '43 7 * * 1-5'   # 16:43 KST
+    - cron: '23 8 * * 1-5'   # 17:23 KST
+    - cron: '17 9 * * 1-5'   # 18:17 KST
+    - cron: '11 10 * * 1-5'  # 19:11 KST
+    - cron: '37 11 * * 1-5'  # 20:37 KST
+    - cron: '7 13 * * 1-5'   # 22:07 KST
+    - cron: '43 14 * * 1-5'  # 23:43 KST
+    - cron: '23 21 * * 0-4'  # 익일 06:23 KST (전일 누락분 최종 캐치업, 월~금 아침)
   workflow_dispatch:
   repository_dispatch:
 
