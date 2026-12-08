@@ -40,28 +40,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Check if latest KRX trading day is already up to date
+      - name: Check whether a new KRX trading day needs to be collected
         id: check_fresh
         run: |
-          STATUS=$(python - <<'PY'
-          import json, urllib.request
-          req = urllib.request.Request(
-              "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=1&page=1",
-              headers={"User-Agent": "Mozilla/5.0"}
-          )
-          with urllib.request.urlopen(req, timeout=10) as r:
-              arr = json.loads(r.read().decode("utf-8"))
-          krx_date = str(arr[0].get("localTradedAt", "")).strip() if arr else ""
-          dates = json.load(open("live_market_data.json", encoding="utf-8")).get("dates") or []
-          last_date = str(dates[-1]).strip() if dates else ""
-          print(f"{krx_date}|{last_date}")
-          PY
-          )
-          KRX_DATE="${STATUS%|*}"
-          LAST_DATE="${STATUS#*|}"
-          echo "KRX latest trading date: $KRX_DATE | Saved date: $LAST_DATE"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ -n "$KRX_DATE" ] && [ "$LAST_DATE" = "$KRX_DATE" ]; then
-            echo "Already updated for latest KRX trading date ($KRX_DATE) — skipping."
+          # 달력(주말/공휴일) 대신 KOSPI 지수의 '실제 최근 거래일'로 판정 -> 휴장일은 자동 스킵
+          STATUS=$(python check_update_needed.py)
+          echo "Status: $STATUS"
+          CODE="${STATUS%%|*}"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$CODE" != "NEED_UPDATE" ]; then
+            echo "No new trading day to collect ($CODE) - skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -86,15 +73,22 @@ jobs:
         if: steps.check_fresh.outputs.skip != 'true'
         run: |
           cp live_market_data.json /tmp/live_market_data_fresh.json
-          git fetch origin main
-          git reset --hard origin/main
-          cp /tmp/live_market_data_fresh.json live_market_data.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add live_market_data.json
-          if git diff --cached --quiet; then
-            echo "No changes to commit."
-          else
+          # 동시에 PC 보충 스크립트가 먼저 푸시했을 때를 대비해 최대 3회 재시도
+          for i in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            cp /tmp/live_market_data_fresh.json live_market_data.json
+            git add live_market_data.json
+            if git diff --cached --quiet; then
+              echo "No changes to commit."
+              break
+            fi
             git commit -m "Auto-update daily KRX & Yearly market data ($(date +'%Y-%m-%d %H:%M KST'))"
-            git push origin main
-          fi
+            if git push origin main; then
+              break
+            fi
+            echo "Push rejected (attempt $i) - retrying..."
+            sleep 5
+          done

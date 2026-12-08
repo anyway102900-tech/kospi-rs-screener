@@ -337,7 +337,7 @@
               <label for="input-min-value" class="text-xs font-medium text-slate-400">기준봉 최소 거래대금</label>
               <span id="label-min-value" class="tabular-nums text-xs font-bold text-rose-400">2,000억 이상</span>
             </div>
-            <input id="input-min-value" type="range" min="500" max="5000" step="100" value="2000" class="w-full cursor-pointer" />
+            <input id="input-min-value" type="range" min="1000" max="5000" step="100" value="2000" class="w-full cursor-pointer" />
             <p class="mt-2 text-[11px] text-slate-500">매출액 무관 · 당일 거래대금 기준 일괄 적용</p>
           </div>
 
@@ -2240,6 +2240,112 @@
       return `${sign}${val.toFixed(1)}%`;
     }
 
+    // =========================================================================
+    // SEARCH HELPERS: 다중 단어(AND) · 초성(ㄱㄴㄷ) · 코드 부분일치 · 안전한 HTML 출력
+    // =========================================================================
+    const CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    function toChosung(str) {
+      let out = '';
+      for (const ch of String(str || '')) {
+        const c = ch.charCodeAt(0);
+        out += (c >= 0xac00 && c <= 0xd7a3) ? CHOSUNG_LIST[Math.floor((c - 0xac00) / 588)] : ch;
+      }
+      return out;
+    }
+    function escHtmlSafe(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function matchesSearch(st, rawQuery) {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      if (!q) return true;
+      const hay = `${st.name || ''} ${st.code || ''} ${st.sector || ''} ${st.sectorMajor || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
+      const cho = toChosung(st.name || '');
+      return q.split(/\s+/).filter(Boolean).every((t) => {
+        if (hay.includes(t)) return true;
+        return /^[ㄱ-ㅎ]+$/.test(t) && cho.includes(t);   // 초성만 입력했을 때(예: ㄹㅂㅕㅈ → 로보티즈)
+      });
+    }
+    function findInYearlyArchive(q) {
+      return (state.dataset.yearlyArchive || []).filter((x) => matchesSearch(x, q));
+    }
+    function buildSearchBanner(q, list) {
+      const m = list.filter((x) => x.matched).length;
+      return `<div class="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-sky-500/30 bg-slate-950/95 px-3.5 py-1.5 text-[11px] text-sky-200"><span>🔎 '<strong>${escHtmlSafe(q)}</strong>' ${list.length}건 · 조건충족 ${m} · 미달 ${list.length - m} <span class="text-slate-400">(섹터·타점 필터 무시)</span></span><span class="hidden sm:inline text-slate-500">Enter: 첫 종목 · Esc: 지우기</span></div>`;
+    }
+    function clearStockSearch() {
+      state.searchQuery = '';
+      const si = document.getElementById('input-stock-search');
+      if (si) si.value = '';
+      document.getElementById('btn-clear-search')?.classList.add('hidden');
+      renderApp();
+    }
+    function renderSearchEmptyState(container, q, total) {
+      const hits = findInYearlyArchive(q);
+      const isCode = /^[0-9a-z]{6}$/i.test(q.trim());
+      const local = typeof isLocalLiveServerHost === 'function' && isLocalLiveServerHost();
+      const names = hits.slice(0, 5).map((x) => `${escHtmlSafe(x.name)}(${escHtmlSafe(x.code)})`).join(' · ');
+      container.innerHTML = `
+        <div class="space-y-3 p-6 text-center">
+          <p class="text-sm font-semibold text-slate-200">'${escHtmlSafe(q)}' 일치 종목이 없습니다.</p>
+          <p class="text-xs leading-relaxed text-slate-400">이 탭은 <strong>최근 4개월 내 거래대금 1,000억+ 급등 이력이 있는 후보 ${fmtNum(total)}종목</strong>만 검색합니다.${hits.length ? `<br/>대신 <strong class="text-amber-300">연봉 아카이브에 ${hits.length}건</strong>이 있습니다: ${names}${hits.length > 5 ? ' …' : ''}` : ''}</p>
+          <div class="flex flex-wrap justify-center gap-2">
+            ${hits.length ? `<button id="btn-search-to-yearly" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">연봉 포착 탭에서 보기</button>` : ''}
+            ${(isCode && local) ? `<button id="btn-search-fetch-code" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/25">서버에서 ${escHtmlSafe(q.trim().toUpperCase())} 직접 조회</button>` : ''}
+            <button id="btn-search-clear" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">검색 지우기</button>
+          </div>
+        </div>`;
+      if (!container.querySelector) return;
+      container.querySelector('#btn-search-clear')?.addEventListener('click', clearStockSearch);
+      container.querySelector('#btn-search-fetch-code')?.addEventListener('click', () => fetchSingleStockCode());
+      container.querySelector('#btn-search-to-yearly')?.addEventListener('click', () => {
+        state.yearlySearchQuery = q;
+        const yi = document.getElementById('input-yearly-search');
+        if (yi) yi.value = q;
+        document.getElementById('btn-clear-yearly-search')?.classList.remove('hidden');
+        switchTab('yearly');
+      });
+    }
+    function renderYearlyEmptyState(listEl, q) {
+      listEl.innerHTML = `
+        <div class="space-y-2.5 p-6 text-center">
+          <p class="text-sm font-semibold text-slate-200">${q ? `'${escHtmlSafe(q)}' 일치 종목이 이 연도·모드에 없습니다.` : '선택한 연봉 조건에 해당하는 종목이 없습니다.'}</p>
+          <p class="text-xs text-slate-400">${q ? '필터(대상·유형·섹터)를 넓히거나 아래 버튼으로 모든 연도·모드에서 찾아보세요.' : '상단 <strong>🅰 전고점 윗꼬리</strong> 옵션을 완화하거나 유형 필터를 [전체 포착]으로 변경해 보세요.'}</p>
+          ${q ? '<button id="btn-yearly-scan-all" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">다른 연도·모드에서 찾기</button><div id="yearly-scan-results" class="flex flex-col gap-1.5 pt-1"></div>' : ''}
+        </div>`;
+      if (!q || !listEl.querySelector) return;
+      listEl.querySelector('#btn-yearly-scan-all')?.addEventListener('click', () => {
+        const { minYear, maxYear } = getYearlyBounds();
+        const found = [];
+        for (const mode of ['BREAKOUT', 'PULLBACK']) {
+          for (let y = maxYear; y >= minYear; y--) {
+            evaluateYearlyList(mode, y).filter((x) => x.matched && matchesSearch(x, q))
+              .forEach((x) => found.push({ mode, year: y, name: x.name, code: x.code }));
+          }
+        }
+        const box = listEl.querySelector('#yearly-scan-results');
+        if (!box) return;
+        if (!found.length) {
+          box.innerHTML = '<span class="text-xs text-slate-500">모든 연도·모드에서 포착 이력이 없습니다.</span>';
+          return;
+        }
+        box.innerHTML = found.slice(0, 12).map((f, i) =>
+          `<button type="button" data-i="${i}" class="yscan-hit rounded border border-slate-700 bg-slate-900 px-2 py-1 text-left text-xs text-slate-200 hover:border-amber-400">${f.year}년 ${f.mode === 'PULLBACK' ? '눌림' : '돌파'} · ${escHtmlSafe(f.name)}(${escHtmlSafe(f.code)})</button>`
+        ).join('');
+        box.querySelectorAll('.yscan-hit').forEach((b) => b.addEventListener('click', () => {
+          const f = found[Number(b.getAttribute('data-i'))];
+          state.yearlySelectedYear = f.year;
+          state.yearlyMode = f.mode;
+          state.selectedYearlyCode = f.code;
+          state.yearlySectorFilter = 'ALL';
+          state.yearlyTypeFilter = 'ALL';
+          state.yearlyMarket = 'ALL';
+          renderYearlyTab(true);
+        }));
+      });
+    }
+
     function populateRefDateDropdown() {
       const sel = document.getElementById('select-ref-date');
       const { dates } = state.dataset;
@@ -2641,7 +2747,11 @@
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
-      const basePool = state.showUnmatched ? evaluated : matchedList;
+      const qRaw = state.searchQuery.trim();
+      const hasQuery = qRaw.length > 0;
+      // 검색어가 있으면 '미달 포함' 여부와 무관하게 후보 전체에서 찾는다 (조건 미달 종목도 사유와 함께 표시)
+      const basePool0 = (state.showUnmatched || hasQuery) ? evaluated : matchedList;
+      const basePool = hasQuery ? basePool0.filter((st) => matchesSearch(st, qRaw)) : basePool0;
 
       // Build Sector Filter Chips from current pool
       const poolSectorCounts = {};
@@ -2682,12 +2792,8 @@
       }
 
       // Apply search query (name, code, 2-tier sector, or raw themes!) + timing + sector filter
-      const q = state.searchQuery.trim().toLowerCase();
       let visibleList = basePool.filter((st) => {
-        if (q) {
-          const hay = `${st.name} ${st.code} ${st.sector || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (hasQuery) return true;   // 검색 중에는 섹터·타점 칩 필터를 무시해 검색 결과가 숨지 않게 한다
         if (state.sectorFilter !== 'ALL' && st.sectorMajor !== state.sectorFilter) return false;
         if (state.timingFilter === 'BUY_ZONE') return st.buyTimingCode === 'BUY_ZONE' || st.buyTimingCode === 'PULLBACK_WATCH';
         if (state.timingFilter === 'TODAY_BREAKOUT') return st.daysSinceBreakout === 0 && st.hasValidBreakout;
@@ -2738,7 +2844,9 @@
 
       // Stock List Render
       const container = document.getElementById('stock-list-container');
-      if (visibleList.length === 0) {
+      if (visibleList.length === 0 && hasQuery) {
+        renderSearchEmptyState(container, qRaw, evaluated.length);
+      } else if (visibleList.length === 0) {
         container.innerHTML = `
           <div class="space-y-3 p-6 text-center">
             <p class="text-sm font-semibold text-slate-200">선택한 조건을 충족하는 종목이 없습니다.</p>
@@ -2758,7 +2866,7 @@
         if (state.activeTab === 'yearly') renderYearlyTab();
         });
       } else {
-        container.innerHTML = visibleList.map((st) => {
+        container.innerHTML = (hasQuery ? buildSearchBanner(qRaw, visibleList) : '') + visibleList.map((st) => {
           const isSelected = st.code === state.selectedCode;
           const isJournaled = state.journal.some((j) => j.code === st.code);
           const rowCls = isSelected
@@ -5302,10 +5410,7 @@
       const q = state.yearlySearchQuery.trim().toLowerCase();
       const rowsToExport = typePool.filter((st) => {
         if (state.yearlySectorFilter !== 'ALL' && st.sectorMajor !== state.yearlySectorFilter) return false;
-        if (q) {
-          const hay = `${st.name} ${st.code} ${st.sector || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (q && !matchesSearch(st, q)) return false;
         return true;
       });
 
@@ -5472,10 +5577,7 @@
       const q = state.yearlySearchQuery.trim().toLowerCase();
       const visible = typePool.filter((st) => {
         if (state.yearlySectorFilter !== 'ALL' && st.sectorMajor !== state.yearlySectorFilter) return false;
-        if (q) {
-          const hay = `${st.name} ${st.code} ${st.sector || ''} ${(st.themes || []).join(' ')}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (q && !matchesSearch(st, q)) return false;
         return true;
       });
 
@@ -5495,12 +5597,7 @@
 
       const listEl = document.getElementById('yearly-list-container');
       if (visible.length === 0) {
-        listEl.innerHTML = `
-          <div class="space-y-2.5 p-6 text-center">
-            <p class="text-sm font-semibold text-slate-200">선택한 연봉 조건에 해당하는 종목이 없습니다.</p>
-            <p class="text-xs text-slate-400">상단 <strong>🅰 전고점 윗꼬리</strong> 옵션을 완화하거나 유형 필터를 [전체 포착]으로 변경해 보세요.</p>
-          </div>
-        `;
+        renderYearlyEmptyState(listEl, state.yearlySearchQuery.trim());
       } else {
         listEl.innerHTML = visible.map((st) => {
           const isSel = st.code === state.selectedYearlyCode;
@@ -6127,11 +6224,28 @@
       // Stock Search & Timing Filter Chips
       const searchInput = document.getElementById('input-stock-search');
       const clearSearchBtn = document.getElementById('btn-clear-search');
+      let searchTimer = null;
       searchInput.addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
         clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
-        renderApp();
-        if (state.activeTab === 'yearly') renderYearlyTab();
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+          renderApp();
+          if (state.activeTab === 'yearly') renderYearlyTab();
+        }, 140);
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(searchTimer);
+          state.searchQuery = searchInput.value;
+          renderApp();
+          const first = lastVisibleScreenerList[0];
+          if (first) selectScreenerStock(first.code, { scrollRow: true, scrollMobile: true });
+        } else if (e.key === 'Escape' && searchInput.value) {
+          e.stopPropagation();
+          clearStockSearch();
+        }
       });
       clearSearchBtn.addEventListener('click', () => {
         state.searchQuery = '';
@@ -6423,10 +6537,28 @@
 
       const ySearchInput = document.getElementById('input-yearly-search');
       const yClearBtn = document.getElementById('btn-clear-yearly-search');
+      let ySearchTimer = null;
       ySearchInput.addEventListener('input', (e) => {
         state.yearlySearchQuery = e.target.value;
         yClearBtn.classList.toggle('hidden', !state.yearlySearchQuery);
-        renderYearlyTab();
+        clearTimeout(ySearchTimer);
+        ySearchTimer = setTimeout(() => renderYearlyTab(), 140);
+      });
+      ySearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(ySearchTimer);
+          state.yearlySearchQuery = ySearchInput.value;
+          renderYearlyTab();
+          const first = lastVisibleYearlyList[0];
+          if (first) selectYearlyStock(first.code, { scrollRow: true, scrollMobile: true });
+        } else if (e.key === 'Escape' && ySearchInput.value) {
+          e.stopPropagation();
+          state.yearlySearchQuery = '';
+          ySearchInput.value = '';
+          yClearBtn.classList.add('hidden');
+          renderYearlyTab();
+        }
       });
       yClearBtn.addEventListener('click', () => {
         state.yearlySearchQuery = '';
@@ -6795,8 +6927,14 @@
         const latestDate = data.dates[data.dates.length - 1] || '';
         const scannedTxt = data.scannedTotal ? `전종목 ${fmtNum(data.scannedTotal)}개 4개월` : '실데이터';
         if (badge) {
-          badge.textContent = `${scannedTxt} (${latestDate})`;
-          badge.className = 'shrink-0 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-300';
+          // 데이터 신선도: 수집 시각은 툴팁, 5일 이상 지난 데이터는 경고(주말·연휴는 4일 이내라 오탐 없음)
+          const ageDays = latestDate ? Math.floor((Date.now() - new Date(`${latestDate}T15:30:00+09:00`).getTime()) / 86400000) : 0;
+          const stale = ageDays >= 5;
+          badge.textContent = `${scannedTxt} (${latestDate})${stale ? ` · ⚠️ ${ageDays}일 경과` : ''}`;
+          badge.title = `마지막 수집: ${data.fetchedAt || '정보 없음'} · 데이터 기준일 ${latestDate}`;
+          badge.className = stale
+            ? 'shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-200'
+            : 'shrink-0 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-300';
         }
 
         renderApp();

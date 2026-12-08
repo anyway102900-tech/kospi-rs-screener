@@ -996,6 +996,43 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
     return yearly_archive, min_archive_year, cur_year
 
 
+MIN_UNIVERSE_OK = 2000   # 보통주 전종목 수가 이보다 적으면 목록 수집이 부분 실패한 것으로 간주
+MIN_CANDIDATES_OK = 30   # 후보 종목이 이보다 적으면 수집 이상으로 간주
+
+
+def _validate_dataset(ds):
+    """새 데이터셋이 비정상(부분 수집 실패·과거 날짜 역행)이면 예외를 던져 기존 정상 파일을 보존한다."""
+    problems = []
+    dates = ds.get("dates") or []
+    if len(dates) < 200:
+        problems.append(f"거래일 수 부족({len(dates)}일)")
+    if len(ds.get("kospi") or []) != len(dates) or len(ds.get("samsung") or []) != len(dates):
+        problems.append("지수/삼성전자 길이 불일치")
+    if int(ds.get("scannedTotal") or 0) < MIN_UNIVERSE_OK:
+        problems.append(f"전종목 수 이상({ds.get('scannedTotal')}개)")
+    if len(ds.get("stocks") or []) < MIN_CANDIDATES_OK:
+        problems.append(f"후보 종목 수 이상({len(ds.get('stocks') or [])}개)")
+    if not ds.get("yearlyArchive"):
+        problems.append("연봉 아카이브 비어 있음")
+    try:
+        if os.path.exists(CACHE_FILE):
+            with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+                prev_dates = (json.load(fp).get("dates") or [])
+            if prev_dates and dates and dates[-1] < prev_dates[-1]:
+                problems.append(f"최신일 역행({dates[-1]} < 기존 {prev_dates[-1]})")
+    except Exception:
+        pass
+    if problems:
+        raise RuntimeError("데이터 검증 실패 - 기존 파일 보존: " + ", ".join(problems))
+
+
+def _atomic_write_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fp:
+        json.dump(obj, fp, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, path)
+
+
 def collect_live_dataset():
     """Full-market KOSPI + KOSDAQ 4-month (80+ trading days, incl. today) scan."""
     global _fetch_status
@@ -1021,12 +1058,21 @@ def collect_live_dataset():
             scanned = 0
 
             def _scan_4m(cand):
-                rows = fetch_stock_pages(
-                    cand["code"],
-                    page_list=[1, 2],
-                    page_size=45,
-                    latest_exact_tv_eok=cand["todayTvEok"] if cand["todayTvEok"] > 0 else None,
-                )
+                # 일시적 네트워크/레이트리밋 실패로 후보가 조용히 누락되지 않도록 최대 3회 재시도
+                rows = None
+                for attempt in range(3):
+                    try:
+                        rows = fetch_stock_pages(
+                            cand["code"],
+                            page_list=[1, 2],
+                            page_size=45,
+                            latest_exact_tv_eok=cand["todayTvEok"] if cand["todayTvEok"] > 0 else None,
+                        )
+                    except Exception:
+                        rows = None
+                    if rows:
+                        break
+                    time.sleep(0.4 * (attempt + 1))
                 return cand, rows
 
             with ThreadPoolExecutor(max_workers=24) as ex:
@@ -1078,8 +1124,20 @@ def collect_live_dataset():
 
             def _extend_1y(cand, existing_rows):
                 # Fetch pages 2,3,4 at pageSize=60 to guarantee full 240 trading days + confirmed annual revenue
-                extra = fetch_stock_pages(cand["code"], page_list=[2, 3, 4], page_size=60)
-                fin = fetch_annual_revenue_info(cand["code"])
+                # (실패해도 후보를 버리지 않도록 재시도 후 4개월치 데이터로라도 유지)
+                extra = {}
+                for attempt in range(3):
+                    try:
+                        extra = fetch_stock_pages(cand["code"], page_list=[2, 3, 4], page_size=60)
+                    except Exception:
+                        extra = {}
+                    if extra:
+                        break
+                    time.sleep(0.4 * (attempt + 1))
+                try:
+                    fin = fetch_annual_revenue_info(cand["code"]) or {}
+                except Exception:
+                    fin = {}
                 merged = dict(extra)
                 merged.update(existing_rows)  # Preserve exact latest tradingValue from Pass 1
                 series = [merged[d] for d in sorted(merged.keys())]
@@ -1183,8 +1241,8 @@ def collect_live_dataset():
                 "yearlyEtfTotal": len(all_etfs),
             }
 
-            with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-                json.dump(dataset, fp, ensure_ascii=False, separators=(",", ":"))
+            _validate_dataset(dataset)          # 비정상 데이터면 여기서 예외 -> 기존 정상 파일 유지
+            _atomic_write_json(CACHE_FILE, dataset)  # 쓰기 도중 중단돼도 파일이 깨지지 않도록 원자적 교체
 
             _fetch_status = {
                 "running": False,
