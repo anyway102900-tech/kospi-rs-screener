@@ -6904,9 +6904,8 @@
           // Opened directly via file:// double-click: load published GitHub Pages JSON automatically!
           res = await fetch(`${REMOTE_PUBLISHED_JSON_URL}${forceRefresh ? `?t=${Date.now()}` : ''}`, { cache: 'no-store' });
         } else {
-          // Hosted on GitHub Pages: skip 404 /api/live-data roundtrip and load JSON directly!
-          const dayStamp = new Date().toISOString().slice(0, 13); // hourly cache key for fast reload, busted on manual refresh
-          res = await fetch(`./live_market_data.json?v=${forceRefresh ? Date.now() : dayStamp}`, { cache: forceRefresh ? 'no-store' : 'default' });
+          // Hosted on GitHub Pages: always bypass stale browser cache so newly pushed daily data appears immediately!
+          res = await fetch(`./live_market_data.json?t=${Date.now()}`, { cache: 'no-store' });
         }
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

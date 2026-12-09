@@ -2,16 +2,10 @@ name: KOSPI RS Daily Market & Yearly Auto-Update
 
 on:
   schedule:
-    # GitHub 무료 cron은 지연/누락(드롭)이 잦으므로 분산된 다중 시도를 건다.
-    # 이미 최신 거래일이면 각 회차는 10초 내 자동 스킵되므로 비용이 거의 없다. (KST = UTC+9)
-    - cron: '43 7 * * 1-5'   # 16:43 KST
-    - cron: '23 8 * * 1-5'   # 17:23 KST
-    - cron: '17 9 * * 1-5'   # 18:17 KST
-    - cron: '11 10 * * 1-5'  # 19:11 KST
-    - cron: '37 11 * * 1-5'  # 20:37 KST
-    - cron: '7 13 * * 1-5'   # 22:07 KST
-    - cron: '43 14 * * 1-5'  # 23:43 KST
-    - cron: '23 21 * * 0-4'  # 익일 06:23 KST (전일 누락분 최종 캐치업, 월~금 아침)
+    # GitHub 무료 cron 큐가 6~12시간씩 지연되는 현상에 완벽 대응하기 위해 24시간 매시 23분마다 실행한다.
+    # 공개(Public) 저장소라 무료 무제한이며, 장 마감 전(WAIT_CLOSE)이나 이미 최신(UP_TO_DATE)일 때는 9초 만에 즉시 종료된다.
+    # 덕분에 큐가 몇 시간 밀리든 장 마감(15:50 KST) 이후 대기 중이던 회차가 도착하는 즉시 당일 데이터가 자동 반영된다!
+    - cron: '23 * * * *'
   workflow_dispatch:
   repository_dispatch:
 
