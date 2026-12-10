@@ -79,9 +79,13 @@
           </div>
         </div>
 
-        <nav class="grid grid-cols-5 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 md:flex md:items-center" role="tablist">
+        <nav class="grid grid-cols-3 sm:grid-cols-6 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 md:flex md:items-center" role="tablist">
           <button id="tab-btn-screener" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md bg-rose-600 px-1.5 py-1.5 text-[11px] font-semibold text-white transition sm:px-3 sm:text-xs" data-tab="screener">
             <span>검색·타점</span>
+          </button>
+          <button id="tab-btn-monthly" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="monthly">
+            <span>월봉 포착</span>
+            <span id="monthly-badge-count" class="tabular-nums rounded-full bg-emerald-500/20 px-1.5 py-0.2 text-[10px] font-bold text-emerald-300">0</span>
           </button>
           <button id="tab-btn-yearly" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="yearly">
             <span>연봉 포착</span>
@@ -707,6 +711,260 @@
                 </div>
                 <p id="candle-comment" class="mt-2 text-[11px] leading-relaxed text-slate-400">-</p>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1A-2: MONTHLY 20-MA LONG-CONSOLIDATION BREAKOUT & PULLBACK      -->
+    <!-- =================================================================== -->
+    <section id="view-monthly" class="hidden space-y-4">
+      <!-- MONTH SELECTOR BAR (2025.01 ~ Current/Future Month Auto-Expanding) + CSV EXPORT -->
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-800 bg-slate-900/95 px-3.5 py-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <span class="shrink-0 text-xs font-extrabold text-emerald-300">📅 조회 월봉 선택:</span>
+          <div id="monthly-ym-buttons" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 text-xs">
+            <!-- Dynamically populated: e.g. [26.12(진행중)] [26.11(확정)] [26.10] ... -->
+          </div>
+          <div class="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs">
+            <label for="select-monthly-ym" class="text-[11px] text-slate-400">전체 월</label>
+            <select id="select-monthly-ym" class="tabular-nums bg-transparent text-xs font-bold text-emerald-300 focus:outline-none">
+              <!-- Populated by JS (2025.01 ~ latest) -->
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          <span id="monthly-archive-note" class="hidden xl:inline text-[11px] text-slate-400">매월 말일 종가 자동 확정 · 장중 일별 갱신</span>
+          <button id="btn-export-monthly-kiwoom" type="button" class="flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 active:scale-95" title="현재 월봉 리스트 종목을 키움증권 영웅문4 [0130] 관심종목에 한 번에 일괄 등록할 수 있는 6자리 종목코드 전용 CSV로 저장합니다">
+            <i data-lucide="file-spreadsheet" class="h-3.5 w-3.5"></i>
+            <span>키움 관심종목 CSV</span>
+          </button>
+          <button id="btn-export-monthly-csv" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95" title="현재 선택한 월·모드의 포착 리스트를 엑셀(CSV) 분석표로 저장합니다">
+            <i data-lucide="download" class="h-3.5 w-3.5"></i>
+            <span>월별 CSV 저장</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TOP BIG 2-WAY MODE SWITCHER: Monthly 20-MA Breakout vs Post-Breakout Pullback -->
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <button id="btn-mmode-breakout" type="button" class="flex items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-4 py-3 text-left shadow-md transition">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="mmode-breakout-title" class="text-sm sm:text-base font-extrabold text-white">🔥 월봉 20선 돌파 리스트</span>
+              <span id="mmode-breakout-count" class="tabular-nums rounded-full bg-emerald-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-950">0종목</span>
+            </div>
+            <p id="mmode-breakout-sub" class="mt-0.5 text-[11px] sm:text-xs text-emerald-100/90">직전 12개월 중 10개월+ 20선 아래 침체 후 양봉 몸통(≥40%) 돌파 · 월 거래대금 3,000억+</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold text-emerald-300">보기 ▸</span>
+        </button>
+
+        <button id="btn-mmode-pullback" type="button" class="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="mmode-pullback-title" class="text-sm sm:text-base font-extrabold text-slate-200">🎯 돌파 후 월봉 눌림 리스트</span>
+              <span id="mmode-pullback-count" class="tabular-nums rounded-full bg-sky-500/25 border border-sky-400/50 px-2.5 py-0.5 text-xs font-extrabold text-sky-200">0종목</span>
+            </div>
+            <p id="mmode-pullback-sub" class="mt-0.5 text-[11px] sm:text-xs text-slate-400">월봉 20선 돌파(3,000억+) 달 이후 선택월에 파란 음봉(종가 &lt; 시가) 눌림·20선 지지 중인 종목</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold text-sky-300">보기 ▸</span>
+        </button>
+      </div>
+
+      <!-- Top Intro & Kiwoom Formula Filter Bar -->
+      <div class="rounded-xl border border-emerald-500/30 bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-3.5 sm:p-4 shadow-md">
+        <div class="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="monthly-mode-tag" class="rounded-md bg-emerald-400 px-2 py-0.5 text-xs font-extrabold text-slate-950">월봉 20선 돌파</span>
+              <h2 id="monthly-mode-title" class="text-sm sm:text-base font-extrabold text-white">월봉 20이평 장기침체(10/12개월) 양봉 몸통 돌파 &amp; 눌림 검색기</h2>
+            </div>
+            <p id="monthly-mode-desc" class="mt-1 text-xs text-slate-300">
+              키움 수식 <code>Sum(C(1)&lt;ma(C(1),20),12)&gt;=10</code> · <code>(C&gt;O) and (C-O)&gt;=(H-L)*0.4</code> · <code>CrossUp(C,M20) or 연속돌파</code> 기준과 동일하게 <strong>코스피·코스닥 보통주 전 종목(2,571개)</strong>의 월봉을 전수 스캔합니다.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-slate-950 px-2.5 py-1.5 text-xs" title="돌파 기준월의 월간 누적 거래대금 기준입니다 (기본 3,000억 이상)">
+              <label for="select-monthly-tv" class="text-[11px] font-medium text-slate-400">돌파 월 거래대금</label>
+              <select id="select-monthly-tv" class="bg-transparent text-xs font-extrabold text-emerald-300 focus:outline-none">
+                <option value="3000" selected>3,000억 이상 (기본)</option>
+                <option value="2000">2,000억 이상</option>
+                <option value="1000">1,000억 이상</option>
+                <option value="500">500억 이상 (중소형 초입)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs" title="돌파 후 눌림 모드에서 몇 개월 이내에 20선 돌파 기준봉이 있었던 종목을 찾을지 설정합니다">
+              <label for="select-monthly-pb-window" class="text-[11px] font-medium text-slate-400">눌림 탐색범위</label>
+              <select id="select-monthly-pb-window" class="bg-transparent text-xs font-semibold text-sky-300 focus:outline-none">
+                <option value="3">돌파 후 1~3개월 내</option>
+                <option value="6">돌파 후 1~6개월 내</option>
+                <option value="12" selected>돌파 후 1~12개월 내 (기본)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs">
+              <label for="select-monthly-market" class="text-[11px] font-medium text-slate-400">시장</label>
+              <select id="select-monthly-market" class="bg-transparent text-xs font-semibold text-slate-200 focus:outline-none">
+                <option value="ALL" selected>전체 (KOSPI+KOSDAQ)</option>
+                <option value="KOSPI">코스피 (KOSPI)</option>
+                <option value="KOSDAQ">코스닥 (KOSDAQ)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly KPI Summary Strip -->
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/70 p-3 sm:p-3.5">
+          <div id="mkpi-title-1" class="text-[11px] sm:text-xs text-slate-400">선택월 포착 합계</div>
+          <div class="mt-1 flex items-baseline gap-1.5">
+            <span id="mkpi-total-matched" class="tabular-nums text-xl sm:text-2xl font-bold text-white">0</span>
+            <span id="mkpi-universe-count" class="text-xs text-slate-400">/ 2,571 보통주</span>
+          </div>
+          <div id="mkpi-sub-1" class="mt-1 text-[10px] sm:text-[11px] text-slate-400">코스피 · 코스닥 전수 검사</div>
+        </div>
+        <div class="rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-3 sm:p-3.5">
+          <div id="mkpi-title-2" class="text-[11px] sm:text-xs font-semibold text-emerald-300">🎯 몸통 관통 돌파 (정석)</div>
+          <div id="mkpi-highlight-count" class="tabular-nums mt-1 text-xl sm:text-2xl font-bold text-emerald-300">0종목</div>
+          <div id="mkpi-sub-2" class="mt-1 text-[10px] sm:text-[11px] text-slate-400">시가 ≤ 20선 &lt; 종가 (몸통 돌파)</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/30 bg-slate-900/70 p-3 sm:p-3.5">
+          <div id="mkpi-title-3" class="text-[11px] sm:text-xs font-semibold text-amber-300">💰 기준봉 평균 월 거래대금</div>
+          <div id="mkpi-avg-tv" class="tabular-nums mt-1 text-xl sm:text-2xl font-bold text-amber-300">0억</div>
+          <div id="mkpi-sub-3" class="mt-1 text-[10px] sm:text-[11px] text-slate-400">월간 누적 거래대금 평균</div>
+        </div>
+        <div class="rounded-xl border border-sky-500/30 bg-slate-900/70 p-3 sm:p-3.5">
+          <div id="mkpi-title-4" class="text-[11px] sm:text-xs font-semibold text-sky-300">📊 평균 캔들 상승·조정률</div>
+          <div id="mkpi-avg-body" class="tabular-nums mt-1 text-xl sm:text-2xl font-bold text-sky-300">0.0%</div>
+          <div id="mkpi-sub-4" class="mt-1 text-[10px] sm:text-[11px] text-slate-400">직전 12개월 평균 침체 개월수</div>
+        </div>
+      </div>
+
+      <!-- Main Split: Monthly Stock List + Kiwoom-Style Monthly Candle Chart (MA10/20/60) -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <!-- LEFT: Monthly Stock List -->
+        <div id="monthly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
+          <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 id="monthly-list-heading" class="text-sm font-bold text-white">월봉 20선 돌파 리스트</h3>
+                <label class="flex cursor-pointer items-center gap-1 text-[11px] text-emerald-300" title="체크 시 리스트를 스크롤할 때도 상단 종목으로 월봉 차트가 자동 전환됩니다 (기본은 클릭 · 키보드 ↑↓ · 이전/다음 버튼 연동)">
+                  <input id="check-monthly-auto-scroll-sync" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500" />
+                  <span>휠 자동선택</span>
+                </label>
+                <span class="hidden sm:inline text-[10px] text-slate-500">(↑↓키 이동)</span>
+              </div>
+              <select id="select-monthly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none">
+                <option value="PRIORITY" selected>타점 · 거래대금 우선순</option>
+                <option value="TV_DESC">돌파 월 거래대금 높은순</option>
+                <option value="BODY_GAIN">양봉 상승률 / 눌림 양호순</option>
+                <option value="UNDER_MONTHS">20선 아래 장기침체 개월순</option>
+                <option value="MA20_NEAR">20이평선 근접순 (이격 작은순)</option>
+              </select>
+            </div>
+
+            <!-- Search Input + Direct 6-digit Monthly Chart Lookup -->
+            <div class="flex items-center gap-1.5">
+              <div class="relative flex-1">
+                <input id="input-monthly-search" type="text" placeholder="종목명 · 초성 · 코드 · 섹터 검색 (예: 디케이티, ㄷㅋㅇㅌ, 290550)" class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-3 pr-7 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none" />
+                <button id="btn-clear-monthly-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white">✕</button>
+              </div>
+              <button id="btn-fetch-monthly-code" type="button" class="shrink-0 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25 active:scale-95 transition" title="6자리 종목코드를 입력해 해당 종목의 실제 월봉 차트(10·20·60선)를 바로 조회합니다">+ 월봉조회</button>
+            </div>
+
+            <!-- Dynamic Pattern Filter Chips -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]" id="monthly-type-filter-group">
+              <!-- Populated dynamically by JS based on BREAKOUT vs PULLBACK mode -->
+            </div>
+
+            <!-- Monthly Sector Filter Chips -->
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 text-[11px]" id="monthly-sector-filter-group">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <div id="monthly-list-container" class="custom-scroll max-h-[440px] sm:max-h-[560px] lg:max-h-[740px] divide-y divide-slate-800/80 overflow-y-auto">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- RIGHT: Kiwoom-Style Monthly Candlestick + MA10 / MA20 / MA60 Chart & Breakdown -->
+        <div id="monthly-detail-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
+            <!-- Detail Header -->
+            <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <h3 id="mdetail-name" class="text-base sm:text-lg font-extrabold text-white">종목을 선택하세요</h3>
+                  <span id="mdetail-code" class="tabular-nums rounded bg-slate-800 px-1.5 py-0.5 text-xs font-medium text-slate-300">-</span>
+                  <span id="mdetail-sector" class="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-slate-200">-</span>
+                  <span id="mdetail-badge" class="rounded px-2 py-0.5 text-[11px] font-bold"></span>
+                </div>
+                <p id="mdetail-subtitle" class="mt-1 text-xs text-slate-400">키움 영웅문 스타일 월봉 차트 (종가 단순 10 · 20 · 60 이동평균선 &amp; 20월봉돌파 ▲ 화살표)</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex items-center rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]" title="키보드 ↑ / ↓ 방향키로도 종목을 연속 이동할 수 있습니다">
+                  <button id="btn-monthly-prev-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▲ 이전</button>
+                  <span id="mdetail-nav-pos" class="tabular-nums px-1.5 text-[10px] font-bold text-slate-400">-/-</span>
+                  <button id="btn-monthly-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
+                </div>
+                <button id="btn-monthly-back-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
+                <button id="btn-monthly-add-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
+                  <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
+                  <span>매매일지 지정</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 Key Monthly Metrics Box -->
+            <div class="mb-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+              <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5">
+                <div id="mmetric-label-1" class="text-[10px] text-slate-400">선택월 종가 / 시가</div>
+                <div id="mmetric-cur-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
+                <div id="mmetric-body-info" class="tabular-nums text-[10px] font-semibold text-rose-400">-</div>
+              </div>
+              <div class="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5">
+                <div class="text-[10px] font-semibold text-rose-300">월봉 20 이동평균선 (빨간선)</div>
+                <div id="mmetric-ma20" class="tabular-nums mt-0.5 text-sm font-extrabold text-rose-200">-</div>
+                <div id="mmetric-ma20-sub" class="tabular-nums text-[10px] text-rose-300/90">-</div>
+              </div>
+              <div class="rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-2.5">
+                <div id="mmetric-label-3" class="text-[10px] font-semibold text-emerald-300">돌파 기준월 · 침체기간</div>
+                <div id="mmetric-bo-info" class="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-200">-</div>
+                <div id="mmetric-bo-sub" class="tabular-nums text-[10px] text-emerald-300/90">-</div>
+              </div>
+              <div class="rounded-lg border border-amber-500/30 bg-slate-950/90 p-2.5">
+                <div id="mmetric-label-4" class="text-[10px] text-slate-400">월간 누적 거래대금</div>
+                <div id="mmetric-tv" class="tabular-nums mt-0.5 text-sm font-bold text-amber-300">-</div>
+                <div id="mmetric-tv-sub" class="tabular-nums text-[10px] text-slate-400">-</div>
+              </div>
+            </div>
+
+            <!-- Kiwoom HTS Style Monthly Candlestick + MA10/MA20/MA60 Canvas -->
+            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="font-bold text-slate-200">월봉 차트 · 종가 단순</span>
+                  <span class="flex items-center gap-1 font-bold text-sky-400"><span class="h-0.5 w-3.5 bg-sky-400"></span>10선</span>
+                  <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>20선</span>
+                  <span class="flex items-center gap-1 font-bold text-emerald-400"><span class="h-0.5 w-3.5 bg-emerald-400"></span>60선</span>
+                  <span class="flex items-center gap-1 font-bold text-rose-400"><span>▲</span>20월봉돌파</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
+                </div>
+                <span id="mchart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 월별 시·고·저·종가 · 20선 · 월 거래대금이 표시됩니다</span>
+              </div>
+
+              <div class="relative h-[340px] sm:h-[395px] w-full">
+                <canvas id="monthlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
+              </div>
+            </div>
+
+            <!-- Plain-Korean Explanation Box for Selected Monthly Stock -->
+            <div id="mdetail-verdict-box" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
+              -
             </div>
           </div>
         </div>
@@ -1469,7 +1727,40 @@
       ];
 
       const yearlyArchive = [...yearlyStocks, ...yearlyPullbackStocks];
-      return { dates, kospi, samsung, hasSamsung: true, hasKospi: true, isSnapshot: false, stocks, yearlyArchive, yearlyMinYear: 2021, yearlyMaxYear: 2026, yearlyScannedTotal: 3761, isDemo: true };
+      const makeDemoMonthlyItem = (code, name, market, sector, sectorMajor, boIdxOffset, boTv, curIsPb) => {
+        const yms = [];
+        for (let y = 2022; y <= 2026; y++) {
+          for (let m = 1; m <= 12; m++) yms.push(y * 100 + m);
+        }
+        const bars = [];
+        const allCloses = [];
+        for (let k = 0; k < 48; k++) allCloses.push(14000 - k * 80);
+        for (let i = 0; i < yms.length; i++) {
+          const ym = yms[i];
+          const isBo = i === yms.length - 1 - boIdxOffset;
+          const isLast = i === yms.length - 1;
+          let o = 8200, h = 8600, l = 7600, c = 7900, v = 1200000, tv = 420;
+          if (i < yms.length - 16) {
+            o = 11500 - i * 65; c = o - 120; h = o + 240; l = c - 200;
+          } else if (isBo) {
+            o = 8100; c = 12400; h = 13100; l = 7950; v = 35000000; tv = boTv;
+          } else if (isLast && curIsPb) {
+            o = 12350; c = 11100; h = 12650; l = 10750; v = 14200000; tv = 1650;
+          } else if (i > yms.length - 1 - boIdxOffset) {
+            o = 11800; c = 12300; h = 12900; l = 11400; v = 19000000; tv = 2200;
+          }
+          bars.push([ym, o, h, l, c, v, tv]);
+          allCloses.push(c);
+        }
+        return { code, name, market, type: 'COMMON', sector, sectorMajor, themes: [sectorMajor], listedMonths: 108, bars, allClosesForMa: allCloses };
+      };
+      const monthlyArchive = [
+        makeDemoMonthlyItem('041830', '인바디', 'KOSDAQ', '바이오·제약 · 의료기기', '바이오·제약', 0, 3850, false),
+        makeDemoMonthlyItem('328130', '루닛', 'KOSDAQ', '바이오·제약 · 의료AI', '바이오·제약', 1, 4620, true),
+        makeDemoMonthlyItem('290550', '디케이티', 'KOSDAQ', '반도체 · 스마트폰부품', '반도체', 9, 3323, true)
+      ];
+      const monthlyYmList = [202501, 202502, 202503, 202504, 202505, 202506, 202507, 202508, 202509, 202510, 202511, 202512, 202601, 202602, 202603, 202604, 202605, 202606, 202607, 202608, 202609, 202610, 202611, 202612];
+      return { dates, kospi, samsung, hasSamsung: true, hasKospi: true, isSnapshot: false, stocks, yearlyArchive, yearlyMinYear: 2021, yearlyMaxYear: 2026, yearlyScannedTotal: 3761, monthlyArchive, monthlyYmList, monthlyMaxYm: 202612, monthlyScannedTotal: 2571, isDemo: true };
     }
 
     // =========================================================================
@@ -1532,6 +1823,16 @@
       yearlySearchQuery: '',
       yearlySortBy: 'PRIORITY',
       selectedYearlyCode: null,
+      monthlySelectedYm: null, // null = auto-select latest month (e.g. 202612)
+      monthlyMode: 'BREAKOUT', // 'BREAKOUT' (월봉 20선 돌파) | 'PULLBACK' (돌파한 달 이후 음봉 눌림)
+      monthlyMinTv: 3000, // Default 3,000억 이상
+      monthlyPbWindow: 12, // Post-breakout lookback months (3 / 6 / 12)
+      monthlyMarket: 'ALL',
+      monthlyTypeFilter: 'ALL',
+      monthlySectorFilter: 'ALL',
+      monthlySearchQuery: '',
+      monthlySortBy: 'PRIORITY',
+      selectedMonthlyCode: null,
       activeTab: 'screener',
       journal: loadSavedJournal(),
       totalCapitalManwon: 5000,
@@ -2447,6 +2748,7 @@
           syncRegimePeriodButtons();
           renderMarketRegime();
           renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
@@ -2744,6 +3046,7 @@
       const reg = renderMarketRegime();
       document.getElementById('journal-badge-count').textContent = String(state.journal.length);
       updateYearlyBadgeCount();
+      updateMonthlyBadgeCount();
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
@@ -2786,6 +3089,7 @@
           btn.addEventListener('click', () => {
             state.sectorFilter = btn.getAttribute('data-sfilter') || 'ALL';
             renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
           });
         });
@@ -2863,6 +3167,7 @@
           state.timingFilter = 'ALL';
           document.getElementById('check-show-unmatched').checked = true;
           renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         });
       } else {
@@ -3160,6 +3465,7 @@
     let lastVisibleScreenerList = [];
     let lastRegimeRef = null;
     let lastVisibleYearlyList = [];
+    let lastVisibleMonthlyList = [];
     let suppressScrollSyncUntil = 0;
 
     function setDailyDrawTool(tool) {
@@ -3200,7 +3506,13 @@
     }
 
     function updateStockNavPosition(tabType) {
-      if (tabType === 'yearly') {
+      if (tabType === 'monthly') {
+        const posEl = document.getElementById('mdetail-nav-pos');
+        if (!posEl) return;
+        const total = lastVisibleMonthlyList.length;
+        const idx = lastVisibleMonthlyList.findIndex((x) => x.code === state.selectedMonthlyCode);
+        posEl.textContent = total > 0 && idx >= 0 ? `${idx + 1}/${total}` : `0/${total}`;
+      } else if (tabType === 'yearly') {
         const posEl = document.getElementById('ydetail-nav-pos');
         if (!posEl) return;
         const total = lastVisibleYearlyList.length;
@@ -3287,8 +3599,51 @@
       }
     }
 
+    function selectMonthlyStock(code, opts = {}) {
+      if (!code) return;
+      const st = lastVisibleMonthlyList.find((x) => x.code === code);
+      if (!st) return;
+      const changed = state.selectedMonthlyCode !== code;
+      state.selectedMonthlyCode = code;
+
+      const isPb = state.monthlyMode === 'PULLBACK';
+      const activeBg = isPb ? 'bg-sky-500/10' : 'bg-emerald-500/10';
+      const activeBorder = isPb ? 'border-l-sky-400' : 'border-l-emerald-400';
+      const listEl = document.getElementById('monthly-list-container');
+      let activeBtn = null;
+      if (listEl) {
+        listEl.querySelectorAll('.monthly-row').forEach((btn) => {
+          const isSel = btn.getAttribute('data-mcode') === code;
+          btn.classList.remove('bg-sky-500/10', 'border-l-sky-400', 'bg-emerald-500/10', 'border-l-emerald-400', 'hover:bg-slate-800/60', 'border-l-transparent');
+          if (isSel) {
+            activeBtn = btn;
+            btn.classList.add(activeBg, activeBorder);
+          } else {
+            btn.classList.add('hover:bg-slate-800/60', 'border-l-transparent');
+          }
+        });
+      }
+      suppressScrollSyncUntil = Date.now() + 1500;
+      if (opts.scrollRow && activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      updateStockNavPosition('monthly');
+      if (changed || opts.forceRender) {
+        renderMonthlyDetail(st);
+      }
+      if (opts.scrollMobile && window.innerWidth < 1024) {
+        document.getElementById('monthly-detail-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
     function stepSelectedStock(delta) {
-      if (state.activeTab === 'yearly') {
+      if (state.activeTab === 'monthly') {
+        const list = lastVisibleMonthlyList;
+        if (!list.length) return;
+        const curIdx = list.findIndex((x) => x.code === state.selectedMonthlyCode);
+        const nextIdx = Math.max(0, Math.min(list.length - 1, (curIdx < 0 ? 0 : curIdx) + delta));
+        selectMonthlyStock(list[nextIdx].code, { scrollRow: true, scrollMobile: false });
+      } else if (state.activeTab === 'yearly') {
         const list = lastVisibleYearlyList;
         if (!list.length) return;
         const curIdx = list.findIndex((x) => x.code === state.selectedYearlyCode);
@@ -4343,6 +4698,7 @@
         state.journal = state.journal.filter((x) => x.id !== el.dataset.jid);
         saveJournal(state.journal);
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         showToast('매매일지에서 삭제했습니다.');
       }));
@@ -6081,11 +6437,1277 @@
     }
 
     // =========================================================================
+    // 8C. MONTHLY 20-MA LONG-CONSOLIDATION (10/12M) BREAKOUT & PULLBACK ENGINE
+    // =========================================================================
+    let monthlyHoverState = { bars: [], hitBoxes: [], item: null };
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function fmtYmDot(ym) {
+      const s = String(ym || '');
+      return s.length === 6 ? `${s.slice(0, 4)}.${s.slice(4, 6)}` : s;
+    }
+
+    function fmtYmShort(ym) {
+      const s = String(ym || '');
+      return s.length === 6 ? `${s.slice(2, 4)}.${s.slice(4, 6)}` : s;
+    }
+
+    function isLatestMonthInProgress() {
+      const ds = state.dataset || {};
+      const latestDate = Array.isArray(ds.dates) && ds.dates.length > 0 ? ds.dates[ds.dates.length - 1] : '';
+      if (!latestDate || latestDate.length < 10) return true;
+      const y = Number(latestDate.slice(0, 4));
+      const m = Number(latestDate.slice(5, 7));
+      const d = Number(latestDate.slice(8, 10));
+      const lastDayOfMonth = new Date(y, m, 0).getDate();
+      // Treat as confirmed month-end close if within last 2 calendar days (accounting for weekend month-ends)
+      return d < lastDayOfMonth - 2;
+    }
+
+    function getMonthlyYmBounds() {
+      const ds = state.dataset || {};
+      const latestDate = Array.isArray(ds.dates) && ds.dates.length > 0 ? ds.dates[ds.dates.length - 1] : '';
+      const inferredYm = latestDate && latestDate.length >= 7
+        ? Number(latestDate.slice(0, 4) + latestDate.slice(5, 7))
+        : (new Date().getFullYear() * 100 + (new Date().getMonth() + 1));
+      const maxYm = Number(ds.monthlyMaxYm) || inferredYm;
+      let ymList = Array.isArray(ds.monthlyYmList) && ds.monthlyYmList.length > 0
+        ? ds.monthlyYmList.slice().sort((a, b) => a - b)
+        : [];
+      if (!ymList.length) {
+        for (let y = 2025; y <= Math.floor(maxYm / 100); y++) {
+          const endM = y === Math.floor(maxYm / 100) ? (maxYm % 100) : 12;
+          for (let m = 1; m <= endM; m++) ymList.push(y * 100 + m);
+        }
+      }
+      if (!ymList.includes(maxYm)) ymList.push(maxYm);
+      return { ymList, maxYm, minYm: ymList[0] || 202501 };
+    }
+
+    function getActiveMonthlyTargetYm() {
+      const { ymList, maxYm } = getMonthlyYmBounds();
+      if (!state.monthlySelectedYm || !ymList.includes(state.monthlySelectedYm)) {
+        state.monthlySelectedYm = maxYm;
+      }
+      return state.monthlySelectedYm;
+    }
+
+    function evalMonthly20MaAtIdx(bars, allCloses, idx, minTv = state.monthlyMinTv) {
+      if (!bars || idx < 2 || idx >= bars.length) return null;
+      const offsetMa = allCloses.length - bars.length;
+      const g = offsetMa + idx;
+      if (g < 31 || g >= allCloses.length) return null;
+
+      const bar = bars[idx];
+      const ym = bar[0];
+      const o = bar[1];
+      const h = bar[2];
+      const l = bar[3];
+      const c = bar[4];
+      const vol = bar[5] || 0;
+      const tvEok = Number(bar[6] ?? 0);
+
+      if (c <= o || o <= 0 || tvEok < minTv) return null;
+      const rng = Math.max(1, h - l);
+      const bodyLen = c - o;
+      // Kiwoom Cond_Body: (C > O) and ((C - O) >= (H - L) * 0.4)
+      if (bodyLen < rng * 0.4) return null;
+
+      const calcMa = (gi, len) => {
+        if (gi < len - 1 || gi >= allCloses.length) return null;
+        let s = 0;
+        for (let k = gi - len + 1; k <= gi; k++) s += allCloses[k];
+        return s / len;
+      };
+
+      const m20_0 = calcMa(g, 20);
+      const m20_1 = calcMa(g - 1, 20);
+      if (m20_0 === null || m20_1 === null || c <= m20_0) return null;
+
+      const c1 = allCloses[g - 1];
+      const cross1 = c1 < m20_1 && c > m20_0;
+      const m20_2 = calcMa(g - 2, 20);
+      const c2 = g >= 2 ? allCloses[g - 2] : 0;
+      const cross2 = Boolean(m20_2 !== null && c2 < m20_2 && c1 >= m20_1 && c > m20_0);
+      if (!cross1 && !cross2) return null;
+
+      // Kiwoom Cond_Under: Sum(C(1..12) < ma(C(1..12), 20), 12) >= 10
+      let underMonths12 = 0;
+      for (let k = 1; k <= 12; k++) {
+        const mk = calcMa(g - k, 20);
+        if (mk !== null && allCloses[g - k] < mk) underMonths12++;
+      }
+      if (underMonths12 < 10) return null;
+
+      const ma10Raw = calcMa(g, 10);
+      const ma60Raw = calcMa(g, 60);
+      const isBodyPierce = o <= m20_0 * 1.02 && c > m20_0;
+      const bodyGainPct = Number(((bodyLen / o) * 100).toFixed(1));
+      const bodyRatioPct = Number(((bodyLen / rng) * 100).toFixed(1));
+      const upperWickPct = Number((((h - c) / rng) * 100).toFixed(1));
+      const distMa20Pct = Number((((c - m20_0) / m20_0) * 100).toFixed(1));
+
+      return {
+        ym, open: o, high: h, low: l, close: c, volume: vol, tvEok: Number(tvEok.toFixed(1)),
+        ma10: ma10Raw !== null ? Math.round(ma10Raw) : null,
+        ma20: Math.round(m20_0),
+        ma60: ma60Raw !== null ? Math.round(ma60Raw) : null,
+        underMonths12,
+        cross1,
+        cross2,
+        crossType: cross1 ? 'FIRST' : 'SECOND',
+        isBodyPierce,
+        bodyGainPct,
+        bodyRatioPct,
+        upperWickPct,
+        distMa20Pct
+      };
+    }
+
+    function evaluateMonthlyList(mode = state.monthlyMode, targetYm = getActiveMonthlyTargetYm(), minTv = state.monthlyMinTv) {
+      const isPbMode = mode === 'PULLBACK';
+      const { maxYm } = getMonthlyYmBounds();
+      const rawArchive = Array.isArray(state.dataset.monthlyArchive) ? state.dataset.monthlyArchive : [];
+      const pbWindow = Number(state.monthlyPbWindow) || 12;
+
+      const out = [];
+      for (const item of rawArchive) {
+        if (!item.isCustomLookup && item.type && item.type !== 'COMMON') continue;
+        const bars = Array.isArray(item.bars) ? item.bars : [];
+        if (bars.length < 6) continue;
+        const allCloses = Array.isArray(item.allClosesForMa) && item.allClosesForMa.length >= bars.length
+          ? item.allClosesForMa
+          : bars.map((b) => b[4]);
+        const offsetMa = allCloses.length - bars.length;
+
+        const calcMa = (gi, len) => {
+          if (gi < len - 1 || gi >= allCloses.length) return null;
+          let s = 0;
+          for (let k = gi - len + 1; k <= gi; k++) s += allCloses[k];
+          return Math.round(s / len);
+        };
+
+        let tIdx = bars.findIndex((b) => b[0] === targetYm);
+        if (tIdx === -1 && item.isCustomLookup) tIdx = bars.length - 1;
+        if (tIdx < 2) continue;
+
+        const [ym, o, h, l, c, vol, rawTv] = bars[tIdx];
+        const tvEok = Number((rawTv ?? 0).toFixed ? rawTv.toFixed(1) : Number(rawTv || 0));
+        const g = offsetMa + tIdx;
+        const curMa10 = calcMa(g, 10);
+        const curMa20 = calcMa(g, 20);
+        const curMa60 = calcMa(g, 60);
+        const latestClose = bars[bars.length - 1][4];
+
+        let futureMaxHigh = null;
+        let futureMaxYm = null;
+        let futureMaxGainPct = null;
+        if (tIdx < bars.length - 1 && c > 0) {
+          for (let f = tIdx + 1; f < bars.length; f++) {
+            if (futureMaxHigh === null || bars[f][2] > futureMaxHigh) {
+              futureMaxHigh = bars[f][2];
+              futureMaxYm = bars[f][0];
+            }
+          }
+          if (futureMaxHigh !== null) {
+            futureMaxGainPct = Number((((futureMaxHigh - c) / c) * 100).toFixed(1));
+          }
+        }
+
+        if (!isPbMode) {
+          const evBo = evalMonthly20MaAtIdx(bars, allCloses, tIdx, minTv);
+          if (!evBo && !item.isCustomLookup) continue;
+
+          let badgeText = '조건 미충족 (직접조회)';
+          let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
+          let priority = 0;
+          if (evBo) {
+            if (evBo.isBodyPierce && evBo.cross1) {
+              badgeText = `🔥 ${evBo.underMonths12}개월침체 → 20선 몸통관통 돌파`;
+              badgeCls = 'border-emerald-400/70 bg-emerald-500/25 text-emerald-200';
+              priority = 300 + Math.min(150, evBo.tvEok / 100) + evBo.bodyGainPct * 0.4;
+            } else if (evBo.cross1) {
+              badgeText = `▲ ${evBo.underMonths12}개월침체 → 당월 20선 돌파`;
+              badgeCls = 'border-amber-400/70 bg-amber-500/20 text-amber-200';
+              priority = 240 + Math.min(150, evBo.tvEok / 100) + evBo.bodyGainPct * 0.3;
+            } else {
+              badgeText = `🚀 20선 돌파 후 연속 급등양봉 (2개월차)`;
+              badgeCls = 'border-rose-400/65 bg-rose-500/20 text-rose-200';
+              priority = 180 + Math.min(150, evBo.tvEok / 100) + evBo.bodyGainPct * 0.3;
+            }
+          }
+
+          const rng = Math.max(1, h - l);
+          out.push({
+            ...item,
+            sectorMajor: item.sectorMajor || (item.sector ? String(item.sector).split('·')[0].trim() : '기타'),
+            ym, open: o, high: h, low: l, close: c, volume: vol, tvEok,
+            latestClose,
+            isHistoricalYm: ym < maxYm,
+            futureMaxHigh, futureMaxYm, futureMaxGainPct,
+            ma10: evBo ? evBo.ma10 : curMa10,
+            ma20: evBo ? evBo.ma20 : curMa20,
+            ma60: evBo ? evBo.ma60 : curMa60,
+            underMonths12: evBo ? evBo.underMonths12 : 0,
+            crossType: evBo ? evBo.crossType : 'NONE',
+            isBodyPierce: Boolean(evBo?.isBodyPierce),
+            bodyGainPct: evBo ? evBo.bodyGainPct : (o > 0 ? Number((((c - o) / o) * 100).toFixed(1)) : 0),
+            bodyRatioPct: evBo ? evBo.bodyRatioPct : Number(((Math.abs(c - o) / rng) * 100).toFixed(1)),
+            upperWickPct: evBo ? evBo.upperWickPct : Number((((h - Math.max(o, c)) / rng) * 100).toFixed(1)),
+            distMa20Pct: evBo ? evBo.distMa20Pct : (curMa20 ? Number((((c - curMa20) / curMa20) * 100).toFixed(1)) : 0),
+            boYm: ym,
+            boTvEok: tvEok,
+            boOpen: o,
+            boClose: c,
+            monthsSinceBo: 0,
+            matched: Boolean(evBo),
+            isPullbackItem: false,
+            badgeText, badgeCls, priority,
+            targetBarIdx: tIdx
+          });
+        } else {
+          // PULLBACK MODE: Broke out 1 ~ pbWindow months prior (meeting minTv), now forming a blue bearish pullback candle (c < o) while holding 20-MA & breakout open support!
+          const isBluePullback = c < o && o > 0 && c > 0;
+          let foundBo = null;
+          let foundBoIdx = -1;
+          for (let bIdx = tIdx - 1; bIdx >= Math.max(2, tIdx - pbWindow); bIdx--) {
+            const evPrev = evalMonthly20MaAtIdx(bars, allCloses, bIdx, minTv);
+            if (evPrev) {
+              foundBo = evPrev;
+              foundBoIdx = bIdx;
+              break;
+            }
+          }
+          const holdsSupport = Boolean(
+            curMa20 &&
+            foundBo &&
+            c >= curMa20 * 0.97 &&
+            c >= foundBo.open * 0.97
+          );
+          const passPb = Boolean(isBluePullback && foundBo && holdsSupport);
+          if (!passPb && !item.isCustomLookup) continue;
+
+          const monthsSinceBo = foundBoIdx >= 0 ? (tIdx - foundBoIdx) : 0;
+          const pullbackPct = o > 0 ? Number((((c - o) / o) * 100).toFixed(1)) : 0;
+          const distMa20Pct = curMa20 && curMa20 > 0 ? Number((((c - curMa20) / curMa20) * 100).toFixed(1)) : 0;
+          const boTv = foundBo ? foundBo.tvEok : tvEok;
+          const tvRatioVsBoPct = boTv > 0 ? Number(((tvEok / boTv) * 100).toFixed(1)) : 100;
+
+          let badgeText = '조건 미충족 (직접조회)';
+          let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
+          let priority = 0;
+          if (passPb && foundBo) {
+            const shortBoYm = fmtYmShort(foundBo.ym);
+            if (monthsSinceBo === 1) {
+              badgeText = `🎯 직전달(${shortBoYm}) 돌파 → 첫 음봉눌림`;
+              badgeCls = 'border-amber-400/75 bg-amber-500/25 text-amber-200';
+              priority = 360 + Math.min(120, boTv / 100) + Math.max(0, 30 - Math.abs(distMa20Pct));
+            } else if (monthsSinceBo <= 3) {
+              badgeText = `🎯 ${shortBoYm} 돌파(${monthsSinceBo}개월차) → 초기 음봉눌림`;
+              badgeCls = 'border-sky-400/70 bg-sky-500/20 text-sky-200';
+              priority = 280 + Math.min(120, boTv / 100) + Math.max(0, 25 - Math.abs(distMa20Pct));
+            } else {
+              badgeText = `📉 ${shortBoYm} 돌파(${monthsSinceBo}개월차) → 추세 중 눌림`;
+              badgeCls = 'border-indigo-400/65 bg-indigo-500/20 text-indigo-200';
+              priority = 200 + Math.min(120, boTv / 100) - monthsSinceBo * 2;
+            }
+          }
+
+          out.push({
+            ...item,
+            sectorMajor: item.sectorMajor || (item.sector ? String(item.sector).split('·')[0].trim() : '기타'),
+            ym, open: o, high: h, low: l, close: c, volume: vol, tvEok,
+            latestClose,
+            isHistoricalYm: ym < maxYm,
+            futureMaxHigh, futureMaxYm, futureMaxGainPct,
+            ma10: curMa10,
+            ma20: curMa20,
+            ma60: curMa60,
+            underMonths12: foundBo ? foundBo.underMonths12 : 0,
+            crossType: foundBo ? foundBo.crossType : 'NONE',
+            isBodyPierce: Boolean(foundBo?.isBodyPierce),
+            bodyGainPct: foundBo ? foundBo.bodyGainPct : 0,
+            bodyRatioPct: foundBo ? foundBo.bodyRatioPct : 0,
+            upperWickPct: foundBo ? foundBo.upperWickPct : 0,
+            pullbackPct,
+            distMa20Pct,
+            tvRatioVsBoPct,
+            boYm: foundBo ? foundBo.ym : ym,
+            boTvEok: boTv,
+            boOpen: foundBo ? foundBo.open : o,
+            boClose: foundBo ? foundBo.close : c,
+            boMidPrice: foundBo ? Math.round((foundBo.open + foundBo.close) / 2) : o,
+            monthsSinceBo,
+            isNearMa20: distMa20Pct <= 18.0,
+            matched: passPb,
+            isPullbackItem: true,
+            badgeText, badgeCls, priority,
+            targetBarIdx: tIdx,
+            boBarIdx: foundBoIdx
+          });
+        }
+      }
+      return out;
+    }
+
+    function filterByMonthlyMarket(list) {
+      return list.filter((x) => {
+        if (x.isCustomLookup) return true;
+        if (state.monthlyMarket !== 'ALL' && x.market !== state.monthlyMarket) return false;
+        return true;
+      });
+    }
+
+    function updateMonthlyBadgeCount() {
+      const targetYm = getActiveMonthlyTargetYm();
+      const boMatched = filterByMonthlyMarket(evaluateMonthlyList('BREAKOUT', targetYm)).filter((x) => x.matched);
+      const pbMatched = filterByMonthlyMarket(evaluateMonthlyList('PULLBACK', targetYm)).filter((x) => x.matched);
+
+      const badge = document.getElementById('monthly-badge-count');
+      if (badge) {
+        badge.textContent = state.monthlyMode === 'PULLBACK' ? String(pbMatched.length) : String(boMatched.length);
+      }
+      const boCntEl = document.getElementById('mmode-breakout-count');
+      if (boCntEl) boCntEl.textContent = `${boMatched.length}종목`;
+      const pbCntEl = document.getElementById('mmode-pullback-count');
+      if (pbCntEl) pbCntEl.textContent = `${pbMatched.length}종목`;
+    }
+
+    function renderMonthlyYmControls() {
+      const { ymList, maxYm, minYm } = getMonthlyYmBounds();
+      const curSel = getActiveMonthlyTargetYm();
+      const inProg = isLatestMonthInProgress();
+      const wrap = document.getElementById('monthly-ym-buttons');
+      const selEl = document.getElementById('select-monthly-ym');
+
+      // Compute quick count per month for the active mode so user immediately sees which months have hits!
+      const recentYms = ymList.slice(-8).reverse();
+      if (curSel && !recentYms.includes(curSel)) {
+        recentYms.pop();
+        recentYms.push(curSel);
+      }
+
+      if (wrap) {
+        wrap.innerHTML = recentYms.map((ym) => {
+          const active = ym === curSel;
+          const cnt = filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, ym)).filter((x) => x.matched).length;
+          let lbl = fmtYmShort(ym);
+          if (ym === maxYm) lbl += inProg ? '(진행중)' : '(확정)';
+          else if (ym === ymList[ymList.length - 2] && inProg) lbl += '(직전확정)';
+          return `<button type="button" data-msel="${ym}" class="mym-btn shrink-0 rounded-lg border px-2.5 py-1 font-extrabold transition ${
+            active
+              ? 'border-emerald-400 bg-emerald-400 text-slate-950 shadow'
+              : 'border-slate-700 bg-slate-950 text-slate-300 hover:border-emerald-400/50 hover:text-white'
+          }">${lbl} <span class="tabular-nums ${active ? 'text-slate-900' : (cnt > 0 ? 'text-emerald-300' : 'text-slate-500')}">(${cnt})</span></button>`;
+        }).join('');
+
+        wrap.querySelectorAll('.mym-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.monthlySelectedYm = Number(btn.getAttribute('data-msel'));
+            state.selectedMonthlyCode = null;
+            state.monthlySectorFilter = 'ALL';
+            renderMonthlyTab();
+          });
+        });
+      }
+
+      if (selEl) {
+        selEl.innerHTML = ymList.slice().reverse().map((ym) => {
+          const tag = ym === maxYm ? (inProg ? ' (진행중)' : ' (확정)') : ' (확정)';
+          return `<option value="${ym}" ${ym === curSel ? 'selected' : ''}>${fmtYmDot(ym)}${tag}</option>`;
+        }).join('');
+      }
+
+      const noteEl = document.getElementById('monthly-archive-note');
+      if (noteEl) {
+        noteEl.textContent = `${fmtYmDot(minYm)}~${fmtYmDot(maxYm)} 월별 아카이브 (새 달 자동 추가)`;
+      }
+    }
+
+    function syncMonthlyModeUI() {
+      const targetYm = getActiveMonthlyTargetYm();
+      const { maxYm } = getMonthlyYmBounds();
+      const inProg = isLatestMonthInProgress();
+      const ymLabel = `${fmtYmDot(targetYm)}${targetYm === maxYm ? (inProg ? ' (진행중)' : ' (말일확정)') : ' (말일확정)'}`;
+      const isPb = state.monthlyMode === 'PULLBACK';
+      const tvLabel = `${fmtNum(state.monthlyMinTv)}억+`;
+
+      const boTitleEl = document.getElementById('mmode-breakout-title');
+      const boSubEl = document.getElementById('mmode-breakout-sub');
+      const pbTitleEl = document.getElementById('mmode-pullback-title');
+      const pbSubEl = document.getElementById('mmode-pullback-sub');
+      if (boTitleEl) boTitleEl.textContent = `🔥 ${fmtYmDot(targetYm)} 월봉 20선 돌파 리스트`;
+      if (boSubEl) boSubEl.textContent = `직전 12개월 중 10개월+ 20선 아래 침체 후 양봉 몸통(≥40%) 상향돌파 · 월 거래대금 ${tvLabel}`;
+      if (pbTitleEl) pbTitleEl.textContent = `🎯 돌파 후 ${fmtYmDot(targetYm)} 월봉 눌림 리스트`;
+      if (pbSubEl) pbSubEl.textContent = `직전 1~${state.monthlyPbWindow}개월 내 월봉 20선 돌파(${tvLabel}) 이후 ${fmtYmDot(targetYm)} 파란 음봉 눌림·20선 지지 종목`;
+
+      const btnBo = document.getElementById('btn-mmode-breakout');
+      const btnPb = document.getElementById('btn-mmode-pullback');
+      if (btnBo && btnPb) {
+        btnBo.className = !isPb
+          ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-4 py-3 text-left shadow-md transition'
+          : 'flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-emerald-400/60 hover:bg-slate-800/80';
+        btnPb.className = isPb
+          ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-sky-400 bg-sky-500/15 px-4 py-3 text-left shadow-md transition'
+          : 'flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80';
+      }
+
+      const tagEl = document.getElementById('monthly-mode-tag');
+      const titleEl = document.getElementById('monthly-mode-title');
+      const descEl = document.getElementById('monthly-mode-desc');
+      const listHeading = document.getElementById('monthly-list-heading');
+
+      if (isPb) {
+        if (tagEl) {
+          tagEl.textContent = `돌파 후 ${fmtYmShort(targetYm)} 눌림`;
+          tagEl.className = 'rounded-md bg-sky-400 px-2 py-0.5 text-xs font-extrabold text-slate-950';
+        }
+        if (titleEl) titleEl.textContent = `월봉 20선 돌파(${tvLabel}) 이후 ${ymLabel} 파란 음봉 눌림목 포착 리스트`;
+        if (descEl) {
+          descEl.innerHTML = `직전 <strong>1~${state.monthlyPbWindow}개월 이내</strong>에 키움 월봉 20선 장기침체 돌파 수식과 <strong>돌파월 거래대금 ${tvLabel}</strong>을 달성한 종목 중, <strong>${ymLabel}</strong> 캔들이 <strong>파란 음봉(종가 &lt; 시가)으로 쉬어가면서 월봉 20이평선 및 돌파 기준봉 시가 지지를 유지</strong>하는 눌림목 종목입니다.`;
+        }
+        if (listHeading) listHeading.textContent = `🎯 ${fmtYmDot(targetYm)} 월봉 눌림 리스트`;
+        document.getElementById('mkpi-title-1').textContent = `${fmtYmDot(targetYm)} 월봉 눌림 합계`;
+        document.getElementById('mkpi-title-2').textContent = '🔥 직전달 돌파 → 첫 눌림';
+        document.getElementById('mkpi-sub-2').textContent = '돌파 바로 다음 달 첫 음봉 눌림목';
+        document.getElementById('mkpi-title-3').textContent = '💰 돌파 기준월 평균 대금';
+        document.getElementById('mkpi-sub-3').textContent = `기준 설정: 월 ${tvLabel}`;
+        document.getElementById('mkpi-title-4').textContent = '📉 평균 음봉 조정폭';
+        document.getElementById('mkpi-sub-4').textContent = '돌파월 대비 거래대금 감소율 확인';
+      } else {
+        if (tagEl) {
+          tagEl.textContent = `${fmtYmShort(targetYm)} 20선 돌파`;
+          tagEl.className = 'rounded-md bg-emerald-400 px-2 py-0.5 text-xs font-extrabold text-slate-950';
+        }
+        if (titleEl) titleEl.textContent = `${ymLabel} 월봉 20이평 장기침체(10/12개월) 양봉 몸통 돌파 리스트`;
+        if (descEl) {
+          descEl.innerHTML = `<strong>${ymLabel}</strong> 기준 직전 12개월 중 <strong>10개월 이상 월봉 20선 아래</strong> 체류(속임수 1~2회 허용)하다가, <strong>양봉 몸통 비중 40% 이상</strong>으로 월봉 20선을 상향 돌파(또는 직전달 첫 돌파 후 당월 연속 급등)하고 <strong>월 거래대금 ${tvLabel}</strong>이 터진 대장주입니다.`;
+        }
+        if (listHeading) listHeading.textContent = `🔥 ${fmtYmDot(targetYm)} 월봉 돌파 리스트`;
+        document.getElementById('mkpi-title-1').textContent = `${fmtYmDot(targetYm)} 월봉 돌파 합계`;
+        document.getElementById('mkpi-title-2').textContent = '🎯 몸통 관통 돌파 (정석)';
+        document.getElementById('mkpi-sub-2').textContent = '시가 ≤ 20선 < 종가 (몸통 관통)';
+        document.getElementById('mkpi-title-3').textContent = '💰 당월 평균 월 거래대금';
+        document.getElementById('mkpi-sub-3').textContent = `기준 설정: 월 ${tvLabel}`;
+        document.getElementById('mkpi-title-4').textContent = '📈 평균 양봉 몸통 상승률';
+        document.getElementById('mkpi-sub-4').textContent = '직전 12개월 중 평균 20선 하회 개월';
+      }
+
+      // Render mode-specific pattern filter chips
+      const chipWrap = document.getElementById('monthly-type-filter-group');
+      if (chipWrap) {
+        const chips = isPb
+          ? [
+              { code: 'ALL', label: '전체 눌림' },
+              { code: 'PB_1M', label: '🔥 직전달 돌파 첫 눌림' },
+              { code: 'PB_3M', label: '1~3개월 내 초기눌림' },
+              { code: 'PB_NEAR20', label: '20이평선 근접 지지' }
+            ]
+          : [
+              { code: 'ALL', label: '전체 돌파' },
+              { code: 'BO_PIERCE', label: '🎯 몸통 관통 돌파' },
+              { code: 'BO_FIRST', label: '▲ 당월 첫 돌파 (CrossUp)' },
+              { code: 'BO_SECOND', label: '🚀 2개월 연속 급등돌파' }
+            ];
+        if (!chips.some((c) => c.code === state.monthlyTypeFilter)) {
+          state.monthlyTypeFilter = 'ALL';
+        }
+        chipWrap.innerHTML = chips.map((ch) => {
+          const active = ch.code === state.monthlyTypeFilter;
+          return `<button type="button" data-mfilter="${ch.code}" class="mfilter-btn shrink-0 rounded-full border px-2.5 py-0.5 transition ${
+            active
+              ? (isPb ? 'border-sky-400/70 bg-sky-500/20 font-semibold text-sky-200' : 'border-emerald-400/70 bg-emerald-500/20 font-semibold text-emerald-200')
+              : 'border-slate-700 bg-slate-950 font-medium text-slate-300 hover:text-white'
+          }">${ch.label}</button>`;
+        }).join('');
+        chipWrap.querySelectorAll('.mfilter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.monthlyTypeFilter = btn.getAttribute('data-mfilter') || 'ALL';
+            renderMonthlyTab();
+          });
+        });
+      }
+    }
+
+    function applyMonthlyTypeFilter(list) {
+      const tf = state.monthlyTypeFilter;
+      return list.filter((x) => {
+        if (x.isCustomLookup || tf === 'ALL') return true;
+        if (tf === 'BO_PIERCE') return x.isBodyPierce;
+        if (tf === 'BO_FIRST') return x.crossType === 'FIRST';
+        if (tf === 'BO_SECOND') return x.crossType === 'SECOND';
+        if (tf === 'PB_1M') return x.monthsSinceBo === 1;
+        if (tf === 'PB_3M') return x.monthsSinceBo >= 1 && x.monthsSinceBo <= 3;
+        if (tf === 'PB_NEAR20') return x.isNearMa20;
+        return true;
+      });
+    }
+
+    function renderMonthlyEmptyState(container, queryStr) {
+      if (!container) return;
+      const targetYm = getActiveMonthlyTargetYm();
+      const { ymList } = getMonthlyYmBounds();
+      const isPb = state.monthlyMode === 'PULLBACK';
+
+      // Find nearest recent months or relaxed TV thresholds that DO have matches so user is never stuck!
+      const suggestions = [];
+      const otherMode = isPb ? 'BREAKOUT' : 'PULLBACK';
+      const otherModeCnt = filterByMonthlyMarket(evaluateMonthlyList(otherMode, targetYm)).filter((x) => x.matched).length;
+      if (otherModeCnt > 0) {
+        suggestions.push({
+          type: 'MODE',
+          mode: otherMode,
+          label: `${fmtYmDot(targetYm)} ${otherMode === 'PULLBACK' ? '눌림 리스트' : '돌파 리스트'} 보기 (${otherModeCnt}종목)`
+        });
+      }
+      for (let i = ymList.length - 1; i >= Math.max(0, ymList.length - 8); i--) {
+        const ym = ymList[i];
+        if (ym === targetYm) continue;
+        const cnt = filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, ym)).filter((x) => x.matched).length;
+        if (cnt > 0) {
+          suggestions.push({
+            type: 'YM',
+            ym,
+            label: `${fmtYmDot(ym)} ${isPb ? '눌림' : '돌파'} 보기 (${cnt}종목)`
+          });
+          if (suggestions.length >= 3) break;
+        }
+      }
+      if (state.monthlyMinTv > 1000) {
+        const relaxCnt = filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, targetYm, 1000)).filter((x) => x.matched).length;
+        if (relaxCnt > 0) {
+          suggestions.push({
+            type: 'TV',
+            tv: 1000,
+            label: `거래대금 1,000억+로 완화 (${relaxCnt}종목)`
+          });
+        }
+      }
+
+      // Cross-search across entire monthlyArchive if user typed a search query!
+      let crossHitsHtml = '';
+      if (queryStr) {
+        const rawArchive = Array.isArray(state.dataset.monthlyArchive) ? state.dataset.monthlyArchive : [];
+        const hits = rawArchive.filter((it) => matchesSearch(it, queryStr)).slice(0, 5);
+        if (hits.length > 0) {
+          crossHitsHtml = `
+            <div class="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-left">
+              <div class="text-xs font-bold text-emerald-300">🔎 월봉 아카이브에서 '${escapeHtml(queryStr)}' 종목을 찾았습니다 (클릭 시 차트 즉시 표시):</div>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                ${hits.map((h) => `<button type="button" data-mlookup="${h.code}" class="rounded-md border border-emerald-400/50 bg-slate-900 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-500/20">${escapeHtml(h.name)} (${h.code})</button>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="space-y-3 p-6 text-center">
+          <p class="text-sm font-bold text-slate-200">${queryStr ? `'${escapeHtml(queryStr)}' 검색 결과가 현재 선택월(${fmtYmDot(targetYm)}) 조건에 없습니다.` : `${fmtYmDot(targetYm)} 기준 조건(${fmtNum(state.monthlyMinTv)}억+)을 충족하는 종목이 없습니다.`}</p>
+          <p class="text-xs leading-relaxed text-slate-400">월초·월중 진행 중인 달에는 아직 누적 거래대금 3,000억에 도달하기 전일 수 있습니다. 직전 확정월을 확인하거나 아래 바로가기 버튼을 눌러보세요.</p>
+          ${crossHitsHtml}
+          <div class="flex flex-wrap justify-center gap-2 pt-1">
+            ${suggestions.map((sg, idx) => `<button type="button" data-msug="${idx}" class="rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25">${sg.label}</button>`).join('')}
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-msug]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sg = suggestions[Number(btn.getAttribute('data-msug'))];
+          if (!sg) return;
+          if (sg.type === 'MODE') {
+            state.monthlyMode = sg.mode;
+            state.monthlyTypeFilter = 'ALL';
+          } else if (sg.type === 'YM') {
+            state.monthlySelectedYm = sg.ym;
+          } else if (sg.type === 'TV') {
+            state.monthlyMinTv = sg.tv;
+            const tvSel = document.getElementById('select-monthly-tv');
+            if (tvSel) tvSel.value = String(sg.tv);
+          }
+          state.selectedMonthlyCode = null;
+          renderMonthlyTab();
+        });
+      });
+
+      container.querySelectorAll('[data-mlookup]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-mlookup');
+          const existing = (state.dataset.monthlyArchive || []).find((x) => x.code === code);
+          if (existing) {
+            existing.isCustomLookup = true;
+            state.selectedMonthlyCode = existing.code;
+            state.monthlySearchQuery = '';
+            const inp = document.getElementById('input-monthly-search');
+            if (inp) inp.value = '';
+            document.getElementById('btn-clear-monthly-search')?.classList.add('hidden');
+            renderMonthlyTab(true);
+          }
+        });
+      });
+    }
+
+    function renderMonthlyTab(scrollToDetailOnMobile = false) {
+      renderMonthlyYmControls();
+      syncMonthlyModeUI();
+      updateMonthlyBadgeCount();
+
+      const targetYm = getActiveMonthlyTargetYm();
+      const isPb = state.monthlyMode === 'PULLBACK';
+      const allEvaluated = evaluateMonthlyList(state.monthlyMode, targetYm);
+      const marketFiltered = filterByMonthlyMarket(allEvaluated).filter((x) => x.matched || x.isCustomLookup);
+      const pureMatched = marketFiltered.filter((x) => x.matched);
+
+      // KPIs
+      const scannedTot = state.dataset.monthlyScannedTotal || state.dataset.scannedTotal || 2571;
+      const kospiCnt = pureMatched.filter((x) => x.market === 'KOSPI').length;
+      const kosdaqCnt = pureMatched.filter((x) => x.market === 'KOSDAQ').length;
+      const highlightCnt = isPb
+        ? pureMatched.filter((x) => x.monthsSinceBo === 1).length
+        : pureMatched.filter((x) => x.isBodyPierce).length;
+      const avgTv = pureMatched.length > 0
+        ? pureMatched.reduce((a, b) => a + (isPb ? b.boTvEok : b.tvEok), 0) / pureMatched.length
+        : 0;
+      const avgCandlePct = pureMatched.length > 0
+        ? pureMatched.reduce((a, b) => a + (isPb ? (b.pullbackPct || 0) : b.bodyGainPct), 0) / pureMatched.length
+        : 0;
+      const avgUnder = pureMatched.length > 0
+        ? pureMatched.reduce((a, b) => a + (b.underMonths12 || 0), 0) / pureMatched.length
+        : 0;
+
+      document.getElementById('mkpi-total-matched').textContent = fmtNum(pureMatched.length);
+      document.getElementById('mkpi-universe-count').textContent = `/ ${fmtNum(scannedTot)} 보통주`;
+      document.getElementById('mkpi-sub-1').textContent = `코스피 ${kospiCnt}종목 · 코스닥 ${kosdaqCnt}종목`;
+      document.getElementById('mkpi-highlight-count').textContent = `${highlightCnt}종목`;
+      document.getElementById('mkpi-avg-tv').textContent = `${fmtNum(Math.round(avgTv))}억`;
+      document.getElementById('mkpi-avg-body').textContent = `${avgCandlePct >= 0 ? '+' : ''}${avgCandlePct.toFixed(1)}%`;
+      document.getElementById('mkpi-sub-4').textContent = pureMatched.length > 0
+        ? `직전 12개월 평균 ${avgUnder.toFixed(1)}개월 20선 아래 체류`
+        : '조건 충족 종목 없음';
+
+      const typePool = applyMonthlyTypeFilter(marketFiltered);
+
+      // Sector chips
+      const secCounts = {};
+      typePool.forEach((st) => {
+        const sm = st.sectorMajor || '기타';
+        secCounts[sm] = (secCounts[sm] || 0) + 1;
+      });
+      if (state.monthlySectorFilter !== 'ALL' && !secCounts[state.monthlySectorFilter]) {
+        state.monthlySectorFilter = 'ALL';
+      }
+      const secBar = document.getElementById('monthly-sector-filter-group');
+      if (secBar) {
+        const sortedSec = Object.entries(secCounts).sort((a, b) => b[1] - a[1]);
+        secBar.innerHTML = [
+          `<button type="button" data-msfilter="ALL" class="msfilter-btn shrink-0 rounded-md border px-2 py-0.5 font-semibold transition ${
+            state.monthlySectorFilter === 'ALL'
+              ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+              : 'border-slate-800 bg-slate-950 text-slate-400 hover:text-white'
+          }">전체 섹터 (${typePool.length})</button>`
+        ].concat(
+          sortedSec.map(([sName, cnt]) => {
+            const active = state.monthlySectorFilter === sName;
+            return `<button type="button" data-msfilter="${sName}" class="msfilter-btn shrink-0 rounded-md border px-2 py-0.5 font-medium transition ${
+              active
+                ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-100 font-bold'
+                : 'border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-700 hover:text-white'
+            }">${sName} <span class="tabular-nums opacity-80">${cnt}</span></button>`;
+          })
+        ).join('');
+        secBar.querySelectorAll('.msfilter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.monthlySectorFilter = btn.getAttribute('data-msfilter') || 'ALL';
+            renderMonthlyTab();
+          });
+        });
+      }
+
+      const q = state.monthlySearchQuery.trim();
+      const visible = typePool.filter((st) => {
+        if (state.monthlySectorFilter !== 'ALL' && st.sectorMajor !== state.monthlySectorFilter) return false;
+        if (q && !matchesSearch(st, q)) return false;
+        return true;
+      });
+
+      visible.sort((a, b) => {
+        if (Boolean(a.isCustomLookup) !== Boolean(b.isCustomLookup)) return a.isCustomLookup ? -1 : 1;
+        if (state.monthlySortBy === 'TV_DESC') return (b.boTvEok || b.tvEok) - (a.boTvEok || a.tvEok);
+        if (state.monthlySortBy === 'BODY_GAIN') {
+          return isPb ? ((a.tvRatioVsBoPct || 100) - (b.tvRatioVsBoPct || 100)) : (b.bodyGainPct - a.bodyGainPct);
+        }
+        if (state.monthlySortBy === 'UNDER_MONTHS') return (b.underMonths12 - a.underMonths12) || (b.boTvEok - a.boTvEok);
+        if (state.monthlySortBy === 'MA20_NEAR') return Math.abs(a.distMa20Pct) - Math.abs(b.distMa20Pct);
+        return b.priority - a.priority;
+      });
+
+      if (!visible.some((x) => x.code === state.selectedMonthlyCode)) {
+        state.selectedMonthlyCode = visible[0]?.code || null;
+      }
+
+      const listEl = document.getElementById('monthly-list-container');
+      if (visible.length === 0) {
+        renderMonthlyEmptyState(listEl, q);
+      } else {
+        listEl.innerHTML = visible.map((st) => {
+          const isSel = st.code === state.selectedMonthlyCode;
+          const isJournaled = state.journal.some((j) => j.code === st.code);
+          const rowCls = isSel
+            ? (isPb ? 'bg-sky-500/10 border-l-4 border-l-sky-400' : 'bg-emerald-500/10 border-l-4 border-l-emerald-400')
+            : 'hover:bg-slate-800/60 border-l-4 border-l-transparent';
+          const badgeMarket = st.market === 'KOSPI'
+            ? 'bg-sky-500/15 text-sky-300'
+            : 'bg-violet-500/15 text-violet-300';
+          const sectorChip = st.sector
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
+            : '';
+          const journalChip = isJournaled
+            ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
+            : '';
+          const futureTag = st.isHistoricalYm && st.futureMaxGainPct !== null
+            ? `<span class="tabular-nums rounded bg-amber-500/15 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">이후최고 ${fmtPct(st.futureMaxGainPct)}(${fmtYmShort(st.futureMaxYm)})</span>`
+            : '';
+
+          const subLine = isPb
+            ? `<span>돌파월 <strong class="tabular-nums text-amber-300">${fmtYmDot(st.boYm)} (${fmtNum(Math.round(st.boTvEok))}억)</strong></span>
+               <span>20선 <strong class="tabular-nums text-rose-300">${st.ma20 ? fmtNum(st.ma20) + '원' : '-'}</strong> (이격 ${fmtPct(st.distMa20Pct)})</span>`
+            : `<span>월대금 <strong class="tabular-nums text-amber-300">${fmtNum(Math.round(st.tvEok))}억</strong></span>
+               <span>20선 <strong class="tabular-nums text-rose-300">${st.ma20 ? fmtNum(st.ma20) + '원' : '-'}</strong></span>
+               <span>몸통비중 <strong class="tabular-nums text-emerald-300">${st.bodyRatioPct.toFixed(0)}%</strong></span>`;
+
+          const rightTxt = isPb
+            ? `<div class="tabular-nums mt-0.5 text-xs font-bold text-sky-400">${fmtYmShort(st.ym)}음봉 ${(st.pullbackPct || 0).toFixed(1)}%</div>
+               <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">당월 ${fmtNum(Math.round(st.tvEok))}억 (${Math.round(st.tvRatioVsBoPct || 0)}%)</div>`
+            : `<div class="tabular-nums mt-0.5 text-xs font-bold ${st.bodyGainPct >= 0 ? 'text-rose-400' : 'text-sky-400'}">${fmtYmShort(st.ym)}양봉 ${fmtPct(st.bodyGainPct)}</div>
+               <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">12개월중 ${st.underMonths12}개월 침체탈출</div>`;
+
+          return `
+            <button type="button" data-mcode="${st.code}" class="monthly-row w-full px-3.5 py-3 text-left transition ${rowCls}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-bold text-white">${st.name}</span>
+                    <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
+                    <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
+                    ${sectorChip}${journalChip}
+                  </div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
+                    ${futureTag}
+                  </div>
+                  <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400">
+                    ${subLine}
+                  </div>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="tabular-nums text-sm font-extrabold text-white">${fmtNum(st.close)}원</div>
+                  ${rightTxt}
+                </div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.monthly-row').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectMonthlyStock(btn.getAttribute('data-mcode'), { scrollRow: false, scrollMobile: true });
+          });
+        });
+      }
+
+      lastVisibleMonthlyList = visible;
+      updateStockNavPosition('monthly');
+
+      const sel = visible.find((x) => x.code === state.selectedMonthlyCode) || visible[0];
+      if (sel) {
+        renderMonthlyDetail(sel);
+        if (scrollToDetailOnMobile && window.innerWidth < 1024) {
+          document.getElementById('monthly-detail-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    }
+
+    function renderMonthlyDetail(st) {
+      document.getElementById('mdetail-name').textContent = st.name;
+      document.getElementById('mdetail-code').textContent = st.code;
+      const secEl = document.getElementById('mdetail-sector');
+      secEl.textContent = `${st.market} · [${st.sector || '일반주'}]`;
+      secEl.className = `rounded border px-2 py-0.5 text-[11px] font-bold ${getSectorBadgeCls(st.sectorMajor)}`;
+
+      const bEl = document.getElementById('mdetail-badge');
+      bEl.textContent = st.badgeText;
+      bEl.className = `rounded border px-2 py-0.5 text-[11px] font-extrabold ${st.badgeCls}`;
+
+      const subEl = document.getElementById('mdetail-subtitle');
+      subEl.textContent = (st.themes && st.themes.length > 0)
+        ? `연관 테마: ${st.themes.join(' · ')} · 상장 ${st.listedMonths || st.bars.length}개 월봉`
+        : `키움 영웅문 스타일 월봉 차트 (10 · 20 · 60 이동평균선) · 상장 ${st.listedMonths || st.bars.length}개 월봉`;
+
+      const addBtn = document.getElementById('btn-monthly-add-journal');
+      const isAlready = state.journal.some((j) => j.code === st.code);
+      addBtn.innerHTML = isAlready
+        ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
+        : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+
+      document.getElementById('mmetric-label-1').textContent = `${fmtYmDot(st.ym)} 종가 / 시가`;
+      document.getElementById('mmetric-cur-price').textContent = `${fmtNum(st.close)}원`;
+      const bodyEl = document.getElementById('mmetric-body-info');
+      if (st.isPullbackItem) {
+        bodyEl.textContent = `시가 ${fmtNum(st.open)}원 → 음봉 ${(st.pullbackPct || 0).toFixed(1)}%`;
+        bodyEl.className = 'tabular-nums text-[10px] font-semibold text-sky-400';
+      } else {
+        bodyEl.textContent = `시가 ${fmtNum(st.open)}원 → 양봉 ${fmtPct(st.bodyGainPct)} (몸통 ${st.bodyRatioPct.toFixed(0)}%)`;
+        bodyEl.className = 'tabular-nums text-[10px] font-semibold text-rose-400';
+      }
+
+      document.getElementById('mmetric-ma20').textContent = st.ma20 ? `${fmtNum(st.ma20)}원` : '-';
+      document.getElementById('mmetric-ma20-sub').textContent = st.ma20
+        ? `10선 ${st.ma10 ? fmtNum(st.ma10) + '원' : '-'} · 20선 대비 ${fmtPct(st.distMa20Pct)}`
+        : '20개월 미만 상장주';
+
+      document.getElementById('mmetric-label-3').textContent = st.isPullbackItem ? '돌파 기준월 · 경과개월' : '20선 하회 침체기간';
+      document.getElementById('mmetric-bo-info').textContent = st.isPullbackItem
+        ? `${fmtYmDot(st.boYm)} (${st.monthsSinceBo}개월 전)`
+        : `직전 12개월 중 ${st.underMonths12}개월`;
+      document.getElementById('mmetric-bo-sub').textContent = st.isPullbackItem
+        ? `돌파봉 시가 ${fmtNum(st.boOpen)}원 · 종가 ${fmtNum(st.boClose)}원`
+        : (st.isBodyPierce ? '시가 ≤ 20선 < 종가 (정석 몸통관통)' : (st.crossType === 'SECOND' ? '직전달 첫 돌파 후 2개월 연속 급등' : '당월 종가 20선 상향돌파'));
+
+      document.getElementById('mmetric-label-4').textContent = st.isPullbackItem ? '눌림월 대금 / 돌파월 대금' : `${fmtYmDot(st.ym)} 월간 거래대금`;
+      document.getElementById('mmetric-tv').textContent = st.isPullbackItem
+        ? `${fmtNum(Math.round(st.tvEok))}억 / ${fmtNum(Math.round(st.boTvEok))}억`
+        : `${fmtNum(Math.round(st.tvEok))}억 원`;
+      document.getElementById('mmetric-tv-sub').textContent = st.isPullbackItem
+        ? `돌파월 거래대금 대비 ${Math.round(st.tvRatioVsBoPct || 0)}% 수준`
+        : `기준(${fmtNum(state.monthlyMinTv)}억) 대비 ${((st.tvEok / Math.max(1, state.monthlyMinTv)) * 100).toFixed(0)}% 달성`;
+
+      const vBox = document.getElementById('mdetail-verdict-box');
+      const lines = [];
+      if (st.isPullbackItem && st.matched) {
+        lines.push(`• <strong class="text-sky-300">[🎯 ${fmtYmDot(st.boYm)} 월봉 20선 돌파 → ${fmtYmDot(st.ym)} 음봉 눌림]</strong> 직전 12개월 중 <strong>${st.underMonths12}개월</strong>간 월봉 20선 아래 머물다 <strong>${fmtYmDot(st.boYm)}</strong>에 월 거래대금 <strong class="tabular-nums text-amber-300">${fmtNum(Math.round(st.boTvEok))}억</strong>·양봉(<strong class="tabular-nums">+${st.bodyGainPct.toFixed(1)}%</strong>)으로 20선을 돌파한 뒤, <strong>${fmtYmDot(st.ym)}</strong> 현재 파란 음봉(<strong class="tabular-nums">${(st.pullbackPct || 0).toFixed(1)}%</strong>)으로 조정을 받는 눌림목 구간입니다.`);
+        lines.push(`• <strong class="text-emerald-300">[지지선 및 거래대금 점검]</strong> 월봉 20선(<strong class="tabular-nums">${fmtNum(st.ma20)}원</strong>) 및 돌파 기준봉 중심값(<strong class="tabular-nums">${fmtNum(st.boMidPrice)}원</strong>)·시가(<strong class="tabular-nums">${fmtNum(st.boOpen)}원</strong>) 위에서 추세를 유지 중이며, 거래대금은 돌파월 대비 <strong class="tabular-nums">${(st.tvRatioVsBoPct || 0).toFixed(1)}%</strong> 수준입니다.`);
+      } else if (st.matched) {
+        lines.push(`• <strong class="text-emerald-300">[🔥 ${fmtYmDot(st.ym)} 키움 월봉 20선 장기침체 돌파]</strong> 직전 12개월 중 <strong>${st.underMonths12}개월</strong> 동안 종가가 월봉 20 이동평균선 아래에 억눌려 있다가, <strong>${fmtYmDot(st.ym)}</strong> 시가 <strong class="tabular-nums">${fmtNum(st.open)}원</strong> → 종가 <strong class="tabular-nums">${fmtNum(st.close)}원(${fmtPct(st.bodyGainPct)})</strong> 양봉(몸통 비중 <strong class="tabular-nums">${st.bodyRatioPct.toFixed(1)}% ≥ 40%</strong>)으로 20선(<strong class="tabular-nums">${fmtNum(st.ma20)}원</strong>)을 상향 돌파했습니다.`);
+        lines.push(`• <strong class="text-amber-300">[대량 수급 유입 확인]</strong> ${fmtYmDot(st.ym)} 월간 거래대금이 <strong class="tabular-nums">${fmtNum(Math.round(st.tvEok))}억 원</strong>으로 기준(${fmtNum(state.monthlyMinTv)}억)을 충족합니다. 급등 추격보다는 이후 월봉/일봉 눌림 시 20선(${fmtNum(st.ma20)}원) 및 기준봉 중심·시가 지지 타점을 공략하세요.`);
+      } else {
+        lines.push(`• 직접 조회한 종목입니다. ${fmtYmDot(st.ym)} 시가 ${fmtNum(st.open)}원 → 종가 ${fmtNum(st.close)}원 (월 거래대금 ${fmtNum(Math.round(st.tvEok))}억 · 20선 ${st.ma20 ? fmtNum(st.ma20) + '원' : '미생성'}).`);
+      }
+      if (st.isHistoricalYm && st.futureMaxHigh !== null) {
+        lines.push(`• <strong class="text-amber-300">[📈 ${fmtYmDot(st.ym)} 이후 실전 결과 복기]</strong> ${fmtYmDot(st.ym)} 종가(<strong class="tabular-nums">${fmtNum(st.close)}원</strong>) 이후 최고 <strong class="tabular-nums">${fmtNum(st.futureMaxHigh)}원(${fmtYmDot(st.futureMaxYm)}, ${fmtPct(st.futureMaxGainPct)})</strong>까지 상승 · 최근 종가 <strong class="tabular-nums">${fmtNum(st.latestClose)}원</strong>.`);
+      }
+      vBox.innerHTML = lines.join('<br/>');
+
+      drawKiwoomMonthlyChart(st);
+    }
+
+    function drawKiwoomMonthlyChart(st, hoverIdx = -1) {
+      const canvas = document.getElementById('monthlyCandleCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const cssW = Math.max(300, rect.width || 640);
+      const cssH = Math.max(260, rect.height || 370);
+      const dpr = window.devicePixelRatio || 1;
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      const fullBars = Array.isArray(st.bars) ? st.bars : [];
+      if (fullBars.length === 0) {
+        ctx.restore();
+        return;
+      }
+      // Show last 48 monthly candles (4 years) for crisp readability while allClosesForMa (10 years) plots exact MA10/20/60 from bar 0!
+      const bars = fullBars.slice(-48);
+      const allCloses = Array.isArray(st.allClosesForMa) && st.allClosesForMa.length >= fullBars.length
+        ? st.allClosesForMa
+        : fullBars.map((b) => b[4]);
+      const offsetMa = allCloses.length - bars.length;
+
+      const calcSeriesMa = (len) => bars.map((_, i) => {
+        const g = offsetMa + i;
+        if (g < len - 1 || g >= allCloses.length) return null;
+        let sum = 0;
+        for (let k = g - len + 1; k <= g; k++) sum += allCloses[k];
+        return sum / len;
+      });
+      const ma10Arr = calcSeriesMa(10);
+      const ma20Arr = calcSeriesMa(20);
+      const ma60Arr = calcSeriesMa(60);
+
+      // Detect all visible candles that satisfy the Kiwoom 20-MA Breakout formula (at >=500억 or active minTv) to plot Kiwoom ▲ red arrows!
+      const boFlags = bars.map((_, i) => {
+        const fullIdx = fullBars.length - bars.length + i;
+        return evalMonthly20MaAtIdx(fullBars, allCloses, fullIdx, Math.min(state.monthlyMinTv, 500));
+      });
+
+      const padL = 10;
+      const padR = 70;
+      const padT = 20;
+      const padB = 26;
+      const gapMid = 12;
+      const priceH = Math.round((cssH - padT - padB - gapMid) * 0.74);
+      const volTop = padT + priceH + gapMid;
+      const volH = (cssH - padB) - volTop;
+      const plotW = cssW - padL - padR;
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      let maxTv = Math.max(state.monthlyMinTv || 3000, 100);
+      bars.forEach((b, i) => {
+        minP = Math.min(minP, b[3]);
+        maxP = Math.max(maxP, b[2]);
+        if (ma10Arr[i] !== null) { minP = Math.min(minP, ma10Arr[i]); maxP = Math.max(maxP, ma10Arr[i]); }
+        if (ma20Arr[i] !== null) { minP = Math.min(minP, ma20Arr[i]); maxP = Math.max(maxP, ma20Arr[i]); }
+        if (ma60Arr[i] !== null) { minP = Math.min(minP, ma60Arr[i]); maxP = Math.max(maxP, ma60Arr[i]); }
+        maxTv = Math.max(maxTv, b[6] || 0);
+      });
+      const padP = Math.max(10, (maxP - minP) * 0.09);
+      minP = Math.max(0, minP - padP * 0.75);
+      maxP = maxP + padP;
+
+      const yPrice = (p) => padT + priceH - ((p - minP) / Math.max(1, maxP - minP)) * priceH;
+      const yTv = (tv) => volTop + volH - ((tv || 0) / maxTv) * volH;
+
+      // Price grid & right-axis labels
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.font = '10px Inter, "Malgun Gothic", sans-serif';
+      ctx.fillStyle = '#94a3b8';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const ticks = 5;
+      for (let t = 0; t <= ticks; t++) {
+        const val = minP + ((maxP - minP) * t) / ticks;
+        const y = yPrice(val);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillText(fmtNum(Math.round(val)), padL + plotW + 6, y);
+      }
+
+      // Pane divider + 3,000억 (minTv) reference dashed line in bottom trading value pane
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.6)';
+      ctx.beginPath();
+      ctx.moveTo(padL, volTop - gapMid / 2);
+      ctx.lineTo(padL + plotW, volTop - gapMid / 2);
+      ctx.stroke();
+
+      const yRefTv = yTv(state.monthlyMinTv);
+      if (yRefTv >= volTop && yRefTv <= volTop + volH) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padL, yRefTv);
+        ctx.lineTo(padL + plotW, yRefTv);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '600 9.5px Inter, "Malgun Gothic", sans-serif';
+        ctx.fillText(`${fmtNum(state.monthlyMinTv)}억`, padL + plotW + 4, yRefTv);
+        ctx.restore();
+      }
+
+      const step = plotW / bars.length;
+      const bodyW = Math.max(3.5, Math.min(14, step * 0.66));
+      const hitBoxes = [];
+
+      bars.forEach((b, i) => {
+        const [ym, o, h, l, c, vol, tv] = b;
+        const cx = padL + step * i + step / 2;
+        const isUp = c >= o;
+        const color = isUp ? '#ef4444' : '#2563eb';
+        const isTarget = ym === st.ym;
+        const isBoRef = st.isPullbackItem && ym === st.boYm;
+
+        if (i === hoverIdx) {
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.11)';
+          ctx.fillRect(cx - step / 2, padT, step, cssH - padT - padB);
+        } else if (isTarget) {
+          ctx.fillStyle = st.isPullbackItem ? 'rgba(56, 189, 248, 0.10)' : 'rgba(16, 185, 129, 0.10)';
+          ctx.fillRect(cx - step / 2, padT, step, cssH - padT - padB);
+        } else if (isBoRef) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+          ctx.fillRect(cx - step / 2, padT, step, cssH - padT - padB);
+        }
+
+        // Wick
+        const yH = yPrice(h);
+        const yL = yPrice(l);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(cx, yH);
+        ctx.lineTo(cx, yL);
+        ctx.stroke();
+
+        // Body
+        const yO = yPrice(o);
+        const yC = yPrice(c);
+        const bTop = Math.min(yO, yC);
+        const bHeight = Math.max(2, Math.abs(yC - yO));
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - bodyW / 2, bTop, bodyW, bHeight);
+
+        // Monthly Trading Value bar
+        const vy = yTv(tv);
+        ctx.fillStyle = (tv >= state.monthlyMinTv && isUp)
+          ? '#f59e0b'
+          : (isUp ? 'rgba(239, 68, 68, 0.85)' : 'rgba(37, 99, 235, 0.85)');
+        ctx.fillRect(cx - bodyW / 2, vy, bodyW, Math.max(1.5, volTop + volH - vy));
+
+        // Kiwoom Red Upward Breakout Arrow (▲) below candle low!
+        if (boFlags[i]) {
+          const ay = Math.min(padT + priceH - 2, yL + 9);
+          ctx.save();
+          ctx.fillStyle = boFlags[i].tvEok >= state.monthlyMinTv ? '#ef4444' : '#fb923c';
+          ctx.beginPath();
+          ctx.moveTo(cx, ay - 6);
+          ctx.lineTo(cx - 4.5, ay + 2);
+          ctx.lineTo(cx + 4.5, ay + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Pullback blue/sky dot marker above target pullback candle
+        if (isTarget && st.isPullbackItem && st.matched) {
+          ctx.save();
+          const mTxt = '▼눌림';
+          ctx.font = '700 9.5px Inter, "Malgun Gothic", sans-serif';
+          const mw = ctx.measureText(mTxt).width + 8;
+          const mx = Math.min(Math.max(cx - mw / 2, padL + 2), padL + plotW - mw - 2);
+          const my = Math.max(padT + 2, yH - 17);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(mx, my, mw, 13);
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(mTxt, mx + mw / 2, my + 7);
+          ctx.restore();
+        }
+
+        // X-axis year/month labels (every Jan or target month)
+        const mNum = ym % 100;
+        if (mNum === 1 || isTarget || i === bars.length - 1) {
+          ctx.fillStyle = isTarget ? '#6ee7b7' : '#94a3b8';
+          ctx.font = isTarget ? '700 10px Inter, sans-serif' : '10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          const lbl = mNum === 1 && !isTarget ? String(Math.floor(ym / 100)) : fmtYmShort(ym);
+          ctx.fillText(lbl, cx, cssH - 10);
+        }
+
+        hitBoxes.push({
+          xLeft: cx - step / 2,
+          xRight: cx + step / 2,
+          idx: i,
+          bar: b,
+          ma10: ma10Arr[i],
+          ma20: ma20Arr[i],
+          ma60: ma60Arr[i],
+          boEv: boFlags[i]
+        });
+      });
+
+      // Draw Kiwoom MA10 (Blue #38bdf8), MA20 (Bold Red #ef4444), MA60 (Green #22c55e)
+      const drawMa = (arr, stroke, width) => {
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        let started = false;
+        arr.forEach((val, i) => {
+          if (val === null) return;
+          const cx = padL + step * i + step / 2;
+          const cy = yPrice(val);
+          if (!started) { ctx.moveTo(cx, cy); started = true; }
+          else ctx.lineTo(cx, cy);
+        });
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawMa(ma60Arr, '#22c55e', 1.6);
+      drawMa(ma10Arr, '#38bdf8', 1.7);
+      drawMa(ma20Arr, '#ef4444', 2.5);
+
+      // Right-axis price tag for selected month close
+      const lastY = yPrice(st.close);
+      ctx.fillStyle = st.close >= st.open ? '#dc2626' : '#2563eb';
+      ctx.fillRect(padL + plotW + 2, lastY - 9, padR - 4, 18);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 10px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(fmtNum(st.close), padL + plotW + 5, lastY + 0.5);
+
+      monthlyHoverState = { bars, hitBoxes, item: st };
+      ctx.restore();
+    }
+
+    function exportMonthlyCsv() {
+      const targetYm = getActiveMonthlyTargetYm();
+      const isPb = state.monthlyMode === 'PULLBACK';
+      const rowsToExport = Array.isArray(lastVisibleMonthlyList) && lastVisibleMonthlyList.length > 0
+        ? lastVisibleMonthlyList
+        : filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, targetYm)).filter((x) => x.matched);
+
+      if (rowsToExport.length === 0) {
+        showToast('내보낼 월봉 포착 종목이 없습니다.', true);
+        return;
+      }
+
+      const ymDot = fmtYmDot(targetYm);
+      const header = [
+        '기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형',
+        `${ymDot}_시가`, `${ymDot}_고가`, `${ymDot}_저가`, `${ymDot}_종가`,
+        isPb ? '음봉조정률(%)' : '양봉상승률(%)',
+        '당월거래대금(억)', '돌파기준월', '돌파월거래대금(억)',
+        '월봉20이평선', '20선이격도(%)', '12개월중20선하회개월', '현재종가'
+      ];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csvLines = [header.join(',')];
+      rowsToExport.forEach((s) => {
+        csvLines.push([
+          ymDot,
+          isPb ? `${fmtYmDot(s.boYm)}돌파_${ymDot}눌림` : `${ymDot}_20선돌파`,
+          esc(s.code),
+          esc(s.name),
+          esc(s.market),
+          esc(s.sector || ''),
+          esc(s.badgeText),
+          s.open, s.high, s.low, s.close,
+          isPb ? (s.pullbackPct || 0).toFixed(1) : s.bodyGainPct.toFixed(1),
+          Math.round(s.tvEok),
+          fmtYmDot(s.boYm),
+          Math.round(s.boTvEok || s.tvEok),
+          s.ma20 || '',
+          (s.distMa20Pct || 0).toFixed(1),
+          s.underMonths12 || 0,
+          s.latestClose || s.close
+        ].join(','));
+      });
+
+      const fname = isPb
+        ? `월봉20선눌림_${targetYm}_${state.monthlyMinTv}억기준_${rowsToExport.length}종목.csv`
+        : `월봉20선돌파_${targetYm}_${state.monthlyMinTv}억기준_${rowsToExport.length}종목.csv`;
+      triggerCsvDownload(fname, csvLines);
+      showToast(`${fname} 파일을 저장했습니다! (엑셀에서 바로 열림)`);
+    }
+
+    function exportMonthlyKiwoomCsv() {
+      const targetYm = getActiveMonthlyTargetYm();
+      const isPb = state.monthlyMode === 'PULLBACK';
+      const rowsToExport = Array.isArray(lastVisibleMonthlyList) && lastVisibleMonthlyList.length > 0
+        ? lastVisibleMonthlyList
+        : filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, targetYm)).filter((x) => x.matched);
+
+      if (rowsToExport.length === 0) {
+        showToast('키움 관심종목으로 내보낼 월봉 종목이 없습니다.', true);
+        return;
+      }
+
+      // Pure 6-digit codes (NO BOM, ASCII + CRLF) for Kiwoom HTS [0130] batch import!
+      const codes = [];
+      const seen = new Set();
+      rowsToExport.forEach((s) => {
+        const c = String(s.code || '').trim();
+        if (c && !seen.has(c)) {
+          seen.add(c);
+          codes.push(c);
+        }
+      });
+
+      const modeSlug = isPb ? `월봉20선눌림_${targetYm}` : `월봉20선돌파_${targetYm}`;
+      const fname = `키움관심종목_${modeSlug}_${codes.length}종목.csv`;
+      const blob = new Blob([codes.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`${fname} 저장 완료! — 영웅문4 [0130] 관심종목 → 파일 불러오기로 바로 등록!`);
+    }
+
+    async function fetchMonthlySingleCode() {
+      const inputEl = document.getElementById('input-monthly-search');
+      let raw = (inputEl?.value || '').trim().toUpperCase();
+      if (!/^[0-9A-Z]{6}$/.test(raw)) {
+        raw = (window.prompt('실제 월봉 차트(10·20·60선)를 조회할 6자리 종목코드를 입력하세요 (예: 290550, 328130)') || '').trim().toUpperCase();
+      }
+      if (!/^[0-9A-Z]{6}$/.test(raw)) {
+        if (raw) showToast('6자리 종목코드를 입력해 주세요.', true);
+        return;
+      }
+
+      const existing = Array.isArray(state.dataset.monthlyArchive)
+        ? state.dataset.monthlyArchive.find((x) => String(x.code || '').toUpperCase() === raw)
+        : null;
+      if (existing) {
+        existing.isCustomLookup = true;
+        state.selectedMonthlyCode = existing.code;
+        state.monthlySearchQuery = '';
+        state.monthlySectorFilter = 'ALL';
+        state.monthlyTypeFilter = 'ALL';
+        state.monthlyMarket = 'ALL';
+        if (inputEl) inputEl.value = '';
+        document.getElementById('btn-clear-monthly-search')?.classList.add('hidden');
+        renderMonthlyTab(true);
+        showToast(`${existing.name}(${existing.code}) 월봉 차트를 바로 불러왔습니다.`);
+        return;
+      }
+
+      if (!isLocalLiveServerHost()) {
+        showToast('월봉 아카이브(658종목) 외 개별 종목 실시간 조회는 로컬 [실행_주도주검색기.bat] 실행 시 지원됩니다.', true);
+        return;
+      }
+
+      const btn = document.getElementById('btn-fetch-monthly-code');
+      if (btn) { btn.disabled = true; btn.textContent = '조회중...'; }
+      try {
+        const res = await fetch(`/api/monthly-stock?code=${encodeURIComponent(raw)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || '월봉 조회 실패');
+        const ms = data.monthlyStock;
+        if (!Array.isArray(state.dataset.monthlyArchive)) state.dataset.monthlyArchive = [];
+        state.dataset.monthlyArchive = state.dataset.monthlyArchive.filter((x) => x.code !== ms.code);
+        state.dataset.monthlyArchive.unshift(ms);
+        state.selectedMonthlyCode = ms.code;
+        state.monthlySearchQuery = '';
+        state.monthlySectorFilter = 'ALL';
+        if (inputEl) inputEl.value = '';
+        document.getElementById('btn-clear-monthly-search')?.classList.add('hidden');
+        renderMonthlyTab(true);
+        showToast(`${ms.name}(${ms.code}) 월봉 차트(${ms.listedMonths}개월)를 불러왔습니다.`);
+      } catch (err) {
+        showToast(err.message || '월봉 데이터 조회 실패 (로컬 서버 실행 시 사용 가능)', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '+ 월봉조회'; }
+      }
+    }
+
+    // =========================================================================
     // 9. EVENT BINDINGS & SCENARIO JUMPERS
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ['screener', 'yearly', 'journal', 'import', 'kiwoom'].forEach((t) => {
+      ['screener', 'monthly', 'yearly', 'journal', 'import', 'kiwoom'].forEach((t) => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`tab-btn-${t}`);
         btn.className = t === tabName
@@ -6093,6 +7715,7 @@
           : 'tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs';
       });
       if (tabName === 'screener') renderApp();
+      if (tabName === 'monthly') renderMonthlyTab();
       if (tabName === 'yearly') renderYearlyTab();
       if (tabName === 'journal') renderJournalTab();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6113,6 +7736,7 @@
         state.refDateIdx = dates.length - 1;
         populateRefDateDropdown();
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         showToast(`최신 기준일(${dates[state.refDateIdx]})로 이동했습니다.`);
         return;
@@ -6126,6 +7750,7 @@
           state.refDateIdx = i;
           populateRefDateDropdown();
           renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
           showToast(`${dates[i]} [${suit.shortLabel}] (코스피 ${fmtPct(kd)} · 삼성 ${fmtPct(sd)}) 일자로 이동했습니다.`);
           return;
@@ -6149,12 +7774,14 @@
         state.regimeAnchorOffset = 0;
         state.manualRegime = null;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-breakout-mode').addEventListener('change', (e) => {
         state.breakoutMode = e.target.value;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
@@ -6171,6 +7798,7 @@
         const sVal = Number(document.getElementById('input-manual-samsung').value);
         state.manualRegime = { kRet: Number.isFinite(kVal) ? kVal : 0, samRet: Number.isFinite(sVal) ? sVal : 0 };
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         const suit = classifyTradeSuitability(state.manualRegime.samRet, state.manualRegime.kRet);
         showToast(`수동 시황 적용 완료: ${suit.shortLabel}`);
@@ -6178,6 +7806,7 @@
       document.getElementById('btn-clear-manual-regime').addEventListener('click', () => {
         state.manualRegime = null;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         showToast('실제 데이터 기반 자동 시황 판정으로 복원했습니다.');
       });
@@ -6197,6 +7826,7 @@
           state.regimeAnchorOffset = 0;
           syncRegimePeriodButtons();
           renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
@@ -6252,6 +7882,7 @@
         searchInput.value = '';
         clearSearchBtn.classList.add('hidden');
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
@@ -6265,6 +7896,7 @@
               : 'tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';
           });
           renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
@@ -6279,6 +7911,7 @@
               : 'period-btn rounded-md border border-slate-700 bg-slate-900 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800';
           });
           renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         });
       });
@@ -6293,6 +7926,7 @@
         state.useRevenueTier = false;
         updateMinValLabel();
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
@@ -6301,72 +7935,84 @@
         state.minBody = Number(e.target.value);
         document.getElementById('label-min-body').textContent = `+${state.minBody.toFixed(1)}% 이상`;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-market').addEventListener('change', (e) => {
         state.market = e.target.value;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-wick').addEventListener('change', (e) => {
         state.maxUpperWick = Number(e.target.value);
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-box-window').addEventListener('change', (e) => {
         state.boxWindow = Number(e.target.value);
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-exclude-special').addEventListener('change', (e) => {
         state.excludeSpecial = e.target.checked;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-candle-mode')?.addEventListener('change', (e) => {
         state.candleMode = e.target.value;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-require-alpha').addEventListener('change', (e) => {
         state.requireAlpha = e.target.checked;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-require-support')?.addEventListener('change', (e) => {
         state.requireSupport = e.target.checked;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-show-unmatched').addEventListener('change', (e) => {
         state.showUnmatched = e.target.checked;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('select-sort').addEventListener('change', (e) => {
         state.sortBy = e.target.value;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-shade-down').addEventListener('change', (e) => {
         state.shadeDownDays = e.target.checked;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
       document.getElementById('check-show-buy-signals').addEventListener('change', (e) => {
         state.showBuySignals = e.target.checked;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
@@ -6385,6 +8031,7 @@
         document.getElementById('select-wick').value = String(wick);
         document.getElementById('check-exclude-special').checked = true;
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         showToast(msg);
       };
@@ -6474,6 +8121,7 @@
         badge.className = 'shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300';
         document.getElementById('import-status-box').classList.add('hidden');
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         showToast('기본 시뮬레이션 샘플 데이터로 복원했습니다.');
       });
@@ -6613,6 +8261,130 @@
         if (!yearlyHoverState.item) return;
         document.getElementById('ychart-hover-readout').textContent = '차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다';
         drawKiwoomYearlyChart(yearlyHoverState.item, -1);
+      });
+
+      // Monthly 20-MA Breakout & Pullback Tab Event Bindings
+      document.getElementById('btn-export-monthly-csv')?.addEventListener('click', exportMonthlyCsv);
+      document.getElementById('btn-export-monthly-kiwoom')?.addEventListener('click', exportMonthlyKiwoomCsv);
+      document.getElementById('select-monthly-ym')?.addEventListener('change', (e) => {
+        state.monthlySelectedYm = Number(e.target.value);
+        state.selectedMonthlyCode = null;
+        state.monthlySectorFilter = 'ALL';
+        renderMonthlyTab();
+      });
+      document.getElementById('btn-mmode-breakout')?.addEventListener('click', () => {
+        if (state.monthlyMode === 'BREAKOUT') return;
+        state.monthlyMode = 'BREAKOUT';
+        state.monthlyTypeFilter = 'ALL';
+        state.monthlySectorFilter = 'ALL';
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('btn-mmode-pullback')?.addEventListener('click', () => {
+        if (state.monthlyMode === 'PULLBACK') return;
+        state.monthlyMode = 'PULLBACK';
+        state.monthlyTypeFilter = 'ALL';
+        state.monthlySectorFilter = 'ALL';
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-tv')?.addEventListener('change', (e) => {
+        state.monthlyMinTv = Number(e.target.value) || 3000;
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-pb-window')?.addEventListener('change', (e) => {
+        state.monthlyPbWindow = Number(e.target.value) || 12;
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-market')?.addEventListener('change', (e) => {
+        state.monthlyMarket = e.target.value;
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-sort')?.addEventListener('change', (e) => {
+        state.monthlySortBy = e.target.value;
+        renderMonthlyTab();
+      });
+
+      const mSearchInput = document.getElementById('input-monthly-search');
+      const mClearBtn = document.getElementById('btn-clear-monthly-search');
+      let mSearchTimer = null;
+      mSearchInput?.addEventListener('input', (e) => {
+        state.monthlySearchQuery = e.target.value;
+        mClearBtn?.classList.toggle('hidden', !state.monthlySearchQuery);
+        clearTimeout(mSearchTimer);
+        mSearchTimer = setTimeout(() => renderMonthlyTab(), 140);
+      });
+      mSearchInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(mSearchTimer);
+          state.monthlySearchQuery = mSearchInput.value;
+          renderMonthlyTab();
+          const first = lastVisibleMonthlyList[0];
+          if (first) selectMonthlyStock(first.code, { scrollRow: true, scrollMobile: true });
+        } else if (e.key === 'Escape' && mSearchInput.value) {
+          e.stopPropagation();
+          state.monthlySearchQuery = '';
+          mSearchInput.value = '';
+          mClearBtn?.classList.add('hidden');
+          renderMonthlyTab();
+        }
+      });
+      mClearBtn?.addEventListener('click', () => {
+        state.monthlySearchQuery = '';
+        if (mSearchInput) mSearchInput.value = '';
+        mClearBtn.classList.add('hidden');
+        renderMonthlyTab();
+      });
+      document.getElementById('btn-fetch-monthly-code')?.addEventListener('click', fetchMonthlySingleCode);
+      document.getElementById('btn-monthly-back-list')?.addEventListener('click', () => {
+        document.getElementById('monthly-list-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('btn-monthly-add-journal')?.addEventListener('click', () => {
+        const list = evaluateMonthlyList(state.monthlyMode);
+        const st = list.find((x) => x.code === state.selectedMonthlyCode);
+        if (!st) return;
+        const entryPrice = st.isPullbackItem ? st.close : (st.ma20 || Math.round((st.open + st.close) / 2));
+        const stopPrice = st.isPullbackItem
+          ? Math.min(st.ma20 || st.close, st.boOpen || st.close)
+          : Math.min(st.open, st.ma20 || st.open);
+        addStockToJournal({
+          code: st.code,
+          name: st.name,
+          market: st.market,
+          sector: `${st.isPullbackItem ? '월봉20선눌림' : '월봉20선돌파'} · ${st.sectorMajor || st.sector}`,
+          refDate: `${fmtYmDot(st.ym)}월봉`,
+          priorBoxHigh: entryPrice,
+          refStopPrice: stopPrice,
+          lastClose: st.close,
+          buyTimingCode: st.isPullbackItem ? 'BUY_ZONE' : 'WAIT_PULLBACK'
+        });
+      });
+
+      const mCanvas = document.getElementById('monthlyCandleCanvas');
+      mCanvas?.addEventListener('mousemove', (e) => {
+        if (!monthlyHoverState.item || !monthlyHoverState.hitBoxes.length) return;
+        const r = mCanvas.getBoundingClientRect();
+        const x = e.clientX - r.left;
+        const hit = monthlyHoverState.hitBoxes.find((hb) => x >= hb.xLeft && x <= hb.xRight);
+        if (hit) {
+          const [ym, o, h, l, c, vol, tv] = hit.bar;
+          const bPct = o > 0 ? (((c - o) / o) * 100).toFixed(1) : '0.0';
+          const m10Txt = hit.ma10 !== null ? ` · 10선 ${fmtNum(Math.round(hit.ma10))}` : '';
+          const m20Txt = hit.ma20 !== null ? ` · 20선 ${fmtNum(Math.round(hit.ma20))}` : '';
+          const boTxt = hit.boEv ? ' · [▲20선돌파]' : '';
+          document.getElementById('mchart-hover-readout').textContent =
+            `[${fmtYmDot(ym)}] 시 ${fmtNum(o)} · 고 ${fmtNum(h)} · 저 ${fmtNum(l)} · 종 ${fmtNum(c)} (${c >= o ? '+' : ''}${bPct}%)${m10Txt}${m20Txt} · 월대금 ${fmtNum(Math.round(tv || 0))}억${boTxt}`;
+          drawKiwoomMonthlyChart(monthlyHoverState.item, hit.idx);
+        }
+      });
+      mCanvas?.addEventListener('mouseleave', () => {
+        if (!monthlyHoverState.item) return;
+        document.getElementById('mchart-hover-readout').textContent = '차트 봉 위에 마우스를 올리면 월별 시·고·저·종가 · 20선 · 월 거래대금이 표시됩니다';
+        drawKiwoomMonthlyChart(monthlyHoverState.item, -1);
       });
       // Synchronized Dual Daily Candlestick Chart: Hover Crosshair + Wheel Zoom + Drag Pan + Double-Click Reset
       const dCanvas = document.getElementById('comparisonChart');
@@ -6795,6 +8567,9 @@
         if (state.activeTab === 'screener' && dailyDualCandleState) {
           drawDailyDualCandles(-1);
         }
+        if (state.activeTab === 'monthly' && monthlyHoverState.item) {
+          drawKiwoomMonthlyChart(monthlyHoverState.item, -1);
+        }
         if (state.activeTab === 'yearly' && yearlyHoverState.item) {
           drawKiwoomYearlyChart(yearlyHoverState.item, -1);
         }
@@ -6809,27 +8584,32 @@
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
-        if (state.activeTab !== 'screener' && state.activeTab !== 'yearly') return;
+        if (state.activeTab !== 'screener' && state.activeTab !== 'monthly' && state.activeTab !== 'yearly') return;
         e.preventDefault();
         stepSelectedStock(e.key === 'ArrowDown' ? 1 : -1);
       });
 
-      // Prev / Next Stock Buttons (Screener & Yearly Tabs)
+      // Prev / Next Stock Buttons (Screener, Monthly & Yearly Tabs)
       document.getElementById('btn-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));
       document.getElementById('btn-next-stock')?.addEventListener('click', () => stepSelectedStock(1));
+      document.getElementById('btn-monthly-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));
+      document.getElementById('btn-monthly-next-stock')?.addEventListener('click', () => stepSelectedStock(1));
       document.getElementById('btn-yearly-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));
       document.getElementById('btn-yearly-next-stock')?.addEventListener('click', () => stepSelectedStock(1));
 
-      // Auto-Scroll Chart Sync Checkboxes (kept in sync across both tabs)
+      // Auto-Scroll Chart Sync Checkboxes (kept in sync across all 3 list tabs)
       const syncAutoScrollChecks = (checked) => {
         state.autoScrollSync = Boolean(checked);
         const c1 = document.getElementById('check-auto-scroll-sync');
         const c2 = document.getElementById('check-yearly-auto-scroll-sync');
+        const c3 = document.getElementById('check-monthly-auto-scroll-sync');
         if (c1) c1.checked = state.autoScrollSync;
         if (c2) c2.checked = state.autoScrollSync;
+        if (c3) c3.checked = state.autoScrollSync;
       };
       document.getElementById('check-auto-scroll-sync')?.addEventListener('change', (e) => syncAutoScrollChecks(e.target.checked));
       document.getElementById('check-yearly-auto-scroll-sync')?.addEventListener('change', (e) => syncAutoScrollChecks(e.target.checked));
+      document.getElementById('check-monthly-auto-scroll-sync')?.addEventListener('change', (e) => syncAutoScrollChecks(e.target.checked));
 
       // Debounced List Scroll -> Automatic Chart Sync
       let screenerScrollTimer = null;
@@ -6852,6 +8632,18 @@
         yearlyScrollTimer = setTimeout(() => {
           syncStockFromListScroll(yearlyListEl, '.yearly-row', 'data-ycode', (code) => {
             selectYearlyStock(code, { scrollRow: false, scrollMobile: false });
+          });
+        }, 120);
+      }, { passive: true });
+
+      let monthlyScrollTimer = null;
+      const monthlyListEl = document.getElementById('monthly-list-container');
+      monthlyListEl?.addEventListener('scroll', () => {
+        if (!state.autoScrollSync || Date.now() < suppressScrollSyncUntil) return;
+        clearTimeout(monthlyScrollTimer);
+        monthlyScrollTimer = setTimeout(() => {
+          syncStockFromListScroll(monthlyListEl, '.monthly-row', 'data-mcode', (code) => {
+            selectMonthlyStock(code, { scrollRow: false, scrollMobile: false });
           });
         }, 120);
       }, { passive: true });
@@ -6921,6 +8713,7 @@
         state.manualRegime = null;
         state.selectedCode = null;
         state.yearlySelectedYear = null;
+        state.monthlySelectedYm = null;
         populateRefDateDropdown();
 
         const latestDate = data.dates[data.dates.length - 1] || '';
@@ -6937,6 +8730,7 @@
         }
 
         renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         if (forceRefresh) {
           showToast(

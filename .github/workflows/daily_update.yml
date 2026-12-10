@@ -55,6 +55,7 @@ jobs:
           path: |
             sector_theme_cache.json
             yearly_candles_cache.json
+            monthly_candles_cache.json
           key: krx-yearly-cache-${{ github.run_id }}
           restore-keys: |
             krx-yearly-cache-

@@ -25,6 +25,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 CACHE_FILE = os.path.join(BASE_DIR, "live_market_data.json")
 SECTOR_CACHE_FILE = os.path.join(BASE_DIR, "sector_theme_cache.json")
 YEARLY_CACHE_FILE = os.path.join(BASE_DIR, "yearly_candles_cache.json")
+MONTHLY_CACHE_FILE = os.path.join(BASE_DIR, "monthly_candles_cache.json")
 DEFAULT_PORT = 8090
 
 NAVER_BASE = "https://m.stock.naver.com"
@@ -996,6 +997,240 @@ def collect_yearly_breakout_stocks(all_common, sector_catalog, latest_date="", f
     return yearly_archive, min_archive_year, cur_year
 
 
+def fetch_monthly_candles(code, retries=2):
+    """Fetch full monthly candle history from Naver: returns sorted list of [ymInt, o, h, l, c, vol, tvEok]."""
+    data = naver_get_json(f"/api/chart/domestic/item/{code}?periodType=monthCandle", retries=retries)
+    infos = data.get("priceInfos") if isinstance(data, dict) else None
+    if not isinstance(infos, list) or not infos:
+        return []
+    by_ym = {}
+    for it in infos:
+        ld = str(it.get("localDate") or "").strip()
+        if len(ld) < 6 or not ld[:6].isdigit():
+            continue
+        ym = int(ld[:6])
+        c = int(round(parse_num(it.get("closePrice"))))
+        if c <= 0:
+            continue
+        o = int(round(parse_num(it.get("openPrice")))) or c
+        h = int(round(parse_num(it.get("highPrice")))) or max(o, c)
+        l = int(round(parse_num(it.get("lowPrice")))) or min(o, c)
+        h = max(h, o, c)
+        l = min(l, o, c)
+        vol = int(round(parse_num(it.get("accumulatedTradingVolume"))))
+        typ = (o + h + l + c * 2.0) / 5.0
+        tv_eok = round((vol * typ) / 1e8, 1)
+        by_ym[ym] = [ym, o, h, l, c, vol, tv_eok]
+    return [by_ym[k] for k in sorted(by_ym.keys())]
+
+
+def _monthly_ma20_at(closes, idx):
+    if idx < 19 or idx >= len(closes):
+        return None
+    return sum(closes[idx - 19 : idx + 1]) / 20.0
+
+
+def eval_monthly_20ma_breakout_at(bars, idx, min_tv_eok=500.0):
+    """
+    Kiwoom Monthly 20-MA Long-Consolidation Body Breakout formula:
+      M20 = ma(C, 20)
+      Cond_Under = Sum(C(1..12) < ma(C(1..12), 20), 12) >= 10
+      Cond_Body  = (C > O) and ((C - O) >= (H - L) * 0.4)
+      Cond_Cross = CrossUp(C, M20) or (C(1) >= ma(C(1), 20) and C(2) < ma(C(2), 20) and C > M20)
+      + Monthly trading value >= min_tv_eok (stored from 500억+, UI defaults to 3,000억+)
+    """
+    if not bars or idx < 21 or idx >= len(bars):
+        return False
+    ym, o, h, l, c, vol, tv_eok = bars[idx]
+    if c <= o or o <= 0 or tv_eok < min_tv_eok:
+        return False
+    rng = max(1, h - l)
+    if (c - o) < rng * 0.4:
+        return False
+
+    closes = [b[4] for b in bars]
+    m20_0 = _monthly_ma20_at(closes, idx)
+    m20_1 = _monthly_ma20_at(closes, idx - 1)
+    if m20_0 is None or m20_1 is None or c <= m20_0:
+        return False
+
+    c1 = closes[idx - 1]
+    cross1 = c1 < m20_1 and c > m20_0
+    cross2 = False
+    if idx >= 21:
+        m20_2 = _monthly_ma20_at(closes, idx - 2)
+        if m20_2 is not None:
+            cross2 = (closes[idx - 2] < m20_2) and (c1 >= m20_1) and (c > m20_0)
+    if not (cross1 or cross2):
+        return False
+
+    under_cnt = 0
+    for k in range(1, 13):
+        t = idx - k
+        mt = _monthly_ma20_at(closes, t)
+        if mt is not None and closes[t] < mt:
+            under_cnt += 1
+    return under_cnt >= 10
+
+
+def collect_monthly_20ma_stocks(all_common, sector_catalog, latest_date="", force_rebuild=False, status_cb=None):
+    """
+    Scan 100% of domestic common stocks (2,570+) for Monthly 20-MA Long-Consolidation Breakout & Subsequent Pullbacks.
+    Stores all stocks that triggered a >=500억 breakout in any month from 2025-01 ~ current month
+    so the UI can filter >=3,000억 (default), >=2,000억, >=1,000억, >=500억, switch months, and inspect pullbacks!
+    """
+    cur_ym = int(latest_date[:4] + latest_date[5:7]) if latest_date and len(latest_date) >= 7 else int(datetime.now().strftime("%Y%m"))
+    min_archive_ym = 202501
+    cache_items = {}
+    need_full = force_rebuild
+
+    if not force_rebuild and os.path.exists(MONTHLY_CACHE_FILE):
+        try:
+            with open(MONTHLY_CACHE_FILE, "r", encoding="utf-8") as fp:
+                raw_cache = json.load(fp)
+            if isinstance(raw_cache, dict) and isinstance(raw_cache.get("items"), dict):
+                cache_items = raw_cache["items"]
+            age_hours = (time.time() - os.path.getmtime(MONTHLY_CACHE_FILE)) / 3600.0
+            ts_str = raw_cache.get("updatedAt")
+            if isinstance(ts_str, str) and len(ts_str) >= 19:
+                try:
+                    dt_cached = datetime.strptime(ts_str[:19], "%Y-%m-%d %H:%M:%S")
+                    age_hours = max(0.0, (datetime.now() - dt_cached).total_seconds() / 3600.0)
+                except Exception:
+                    pass
+            if age_hours >= 168 or len(cache_items) < int(len(all_common) * 0.90):
+                need_full = True
+        except Exception:
+            need_full = True
+    else:
+        need_full = True
+
+    def _needs_monthly_refresh(cand, bars):
+        if not bars or len(bars) < 22:
+            return not bars  # fetch if missing; skip newly listed (<22m) once cached unless month rolled over
+        last = bars[-1]
+        if last[0] != cur_ym:
+            return True
+        tc = cand.get("todayClose") or last[4]
+        if tc <= 0:
+            return False
+        # 1. Refresh if any recent month (>=2025-01) already qualified so current price/pullback stays live!
+        for idx in range(max(21, len(bars) - 18), len(bars)):
+            if bars[idx][0] >= min_archive_ym and eval_monthly_20ma_breakout_at(bars, idx, 500.0):
+                return True
+        # 2. Refresh if close is near/above 20-month MA and prior months were mostly under 20-MA
+        closes = [b[4] for b in bars[:-1]] + [tc]
+        m20_cur = _monthly_ma20_at(closes, len(closes) - 1)
+        if m20_cur and tc >= m20_cur * 0.88:
+            under_cnt = 0
+            for k in range(1, 13):
+                t = len(closes) - 1 - k
+                mt = _monthly_ma20_at(closes, t)
+                if mt is not None and closes[t] < mt:
+                    under_cnt += 1
+            if under_cnt >= 9:
+                return True
+        return False
+
+    to_fetch = []
+    if force_rebuild:
+        to_fetch = list(all_common)
+    else:
+        for cand in all_common:
+            bars = cache_items.get(cand["code"])
+            if need_full and not bars:
+                to_fetch.append(cand)
+            elif _needs_monthly_refresh(cand, bars):
+                to_fetch.append(cand)
+
+    total_f = len(to_fetch)
+    if total_f > 0:
+        done_f = 0
+        failed_cands = []
+        with ThreadPoolExecutor(max_workers=24) as ex:
+            fut_map = {ex.submit(fetch_monthly_candles, c["code"], 2): c for c in to_fetch}
+            for f in as_completed(fut_map):
+                done_f += 1
+                if status_cb and (done_f % 80 == 0 or done_f == total_f):
+                    status_cb(done_f, total_f)
+                cand = fut_map[f]
+                try:
+                    bars = f.result()
+                    if bars:
+                        cache_items[cand["code"]] = bars
+                    else:
+                        failed_cands.append(cand)
+                except Exception:
+                    failed_cands.append(cand)
+
+        if failed_cands:
+            time.sleep(0.4)
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                fut_map2 = {ex.submit(fetch_monthly_candles, c["code"], 3): c for c in failed_cands}
+                for f in as_completed(fut_map2):
+                    cand = fut_map2[f]
+                    try:
+                        bars = f.result()
+                        if bars:
+                            cache_items[cand["code"]] = bars
+                    except Exception:
+                        continue
+
+        try:
+            with open(MONTHLY_CACHE_FILE, "w", encoding="utf-8") as fp:
+                json.dump(
+                    {"updatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "items": cache_items},
+                    fp,
+                    ensure_ascii=False,
+                )
+        except Exception:
+            pass
+
+    monthly_archive = []
+    available_yms = set()
+    for cand in all_common:
+        code = cand["code"]
+        bars = cache_items.get(code)
+        if not bars or len(bars) < 22:
+            continue
+        qualified = False
+        for b in bars:
+            if b[0] >= min_archive_ym:
+                available_yms.add(b[0])
+        for idx in range(21, len(bars)):
+            ym = bars[idx][0]
+            if ym < 202407:
+                continue
+            if eval_monthly_20ma_breakout_at(bars, idx, 500.0):
+                qualified = True
+                break
+        if not qualified:
+            continue
+
+        cat_info = sector_catalog.get(code, {})
+        s_major, s_sub, s_label = classify_2tier_sector(
+            code, cand["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
+        )
+        themes = (cat_info.get("themes") or [])[:3]
+        all_closes = [b[4] for b in bars]
+        monthly_archive.append({
+            "code": code,
+            "name": cand["name"],
+            "market": cand["market"],
+            "type": cand["type"],
+            "sector": s_label,
+            "sectorMajor": s_major,
+            "themes": themes,
+            "listedMonths": len(bars),
+            "bars": bars[-60:],              # 5 years (60 monthly candles) for crisp Kiwoom chart
+            "allClosesForMa": all_closes[-120:],  # 10 years of closes so MA10/MA20/MA60 & Cond_Under work from bar 0!
+        })
+
+    available_yms.add(cur_ym)
+    ym_list = sorted(y for y in available_yms if min_archive_ym <= y <= cur_ym)
+    return monthly_archive, ym_list, cur_ym
+
+
 MIN_UNIVERSE_OK = 2000   # 보통주 전종목 수가 이보다 적으면 목록 수집이 부분 실패한 것으로 간주
 MIN_CANDIDATES_OK = 30   # 후보 종목이 이보다 적으면 수집 이상으로 간주
 
@@ -1212,6 +1447,18 @@ def collect_live_dataset():
                 all_etfs=all_etfs,
             )
 
+            # Pass 4: Collect Monthly 20-MA Long-Consolidation (10/12m) Body Breakout & Pullback Archive across 100% of common stocks
+            _fetch_status.update({
+                "progress": 98,
+                "message": f"전 종목({total_universe:,}개) 월봉 20이평 장기침체 돌파·눌림 스캔 중...",
+            })
+            monthly_archive, m_ym_list, m_cur_ym = collect_monthly_20ma_stocks(
+                all_common,
+                sector_catalog,
+                latest_date=dates[-1] if dates else "",
+                force_rebuild=False,
+            )
+
             elapsed = round(time.time() - t0, 1)
 
             dataset = {
@@ -1239,6 +1486,10 @@ def collect_live_dataset():
                 "yearlyScannedTotal": total_universe + len(all_etfs),
                 "yearlyCommonTotal": total_universe,
                 "yearlyEtfTotal": len(all_etfs),
+                "monthlyArchive": monthly_archive,
+                "monthlyYmList": m_ym_list,
+                "monthlyMaxYm": m_cur_ym,
+                "monthlyScannedTotal": total_universe,
             }
 
             _validate_dataset(dataset)          # 비정상 데이터면 여기서 예외 -> 기존 정상 파일 유지
@@ -1446,6 +1697,42 @@ class LiveRSHandler(SimpleHTTPRequestHandler):
             except Exception as e:
                 return self._send_json({"ok": False, "error": str(e)}, status=400)
 
+        if path == "/api/monthly-stock":
+            code = re.sub(r"[^0-9A-Za-z]", "", qs.get("code", [""])[0]).upper().zfill(6)
+            try:
+                info = naver_get_json(f"/api/stock/{code}/basic")
+                name = info.get("stockName") or code
+                end_type = str(info.get("stockEndType") or "").lower()
+                sec_type = infer_security_type(code, name, end_type)
+                exch = (info.get("stockExchangeName") or "").upper()
+                market = "KOSDAQ" if "KOSDAQ" in exch or "코스닥" in exch else "KOSPI"
+                bars = fetch_monthly_candles(code)
+                if len(bars) < 6:
+                    raise ValueError(f"{name}({code}) 월봉 데이터가 부족합니다.")
+                catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
+                cat_info = catalog.get(code, {})
+                s_major, s_sub, s_label = classify_2tier_sector(
+                    code, name, cat_info.get("industry", ""), cat_info.get("themes", [])
+                )
+                themes = (cat_info.get("themes") or [])[:3]
+                all_closes = [b[4] for b in bars]
+                item = {
+                    "code": code,
+                    "name": name,
+                    "market": market,
+                    "type": sec_type,
+                    "sector": s_label,
+                    "sectorMajor": s_major,
+                    "themes": themes,
+                    "listedMonths": len(bars),
+                    "bars": bars[-60:],
+                    "allClosesForMa": all_closes[-120:],
+                    "isCustomLookup": True,
+                }
+                return self._send_json({"ok": True, "monthlyStock": item})
+            except Exception as e:
+                return self._send_json({"ok": False, "error": str(e)}, status=400)
+
         return super().do_GET()
 
     def log_message(self, format, *args):
@@ -1549,8 +1836,34 @@ def enrich_cached_kospi_ohlc():
     return ds
 
 
+def enrich_cached_monthly(force_rebuild=False):
+    """Build/update monthlyArchive (Monthly 20-MA Breakout & Pullback) inside existing live_market_data.json."""
+    if not os.path.exists(CACHE_FILE):
+        return collect_live_dataset()
+    all_common, mkt_counts = fetch_all_market_common_stocks(include_etfs=False)
+    catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
+    with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+        ds = json.load(fp)
+    latest_date = (ds.get("dates") or [""])[-1]
+    monthly_archive, m_ym_list, m_cur_ym = collect_monthly_20ma_stocks(
+        all_common, catalog, latest_date=latest_date, force_rebuild=force_rebuild
+    )
+    ds["monthlyArchive"] = monthly_archive
+    ds["monthlyYmList"] = m_ym_list
+    ds["monthlyMaxYm"] = m_cur_ym
+    ds["monthlyScannedTotal"] = len(all_common)
+    _atomic_write_json(CACHE_FILE, ds)
+    return ds
+
+
 def main():
     import sys
+    if "--enrich-monthly" in sys.argv:
+        t0 = time.time()
+        ds = enrich_cached_monthly(force_rebuild=("--force" in sys.argv))
+        ma = ds.get("monthlyArchive", [])
+        print(f"[OK] Scanned {ds.get('monthlyScannedTotal')} stocks -> {len(ma)} monthly 20-MA archive items (latest {ds.get('monthlyMaxYm')}) in {time.time()-t0:.1f}s")
+        return
     if "--enrich-kospi-ohlc" in sys.argv:
         t0 = time.time()
         ds = enrich_cached_kospi_ohlc()
