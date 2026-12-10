@@ -41,7 +41,7 @@ jobs:
           STATUS=$(python check_update_needed.py)
           echo "Status: $STATUS"
           CODE="${STATUS%%|*}"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$CODE" != "NEED_UPDATE" ]; then
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ "$CODE" != "NEED_UPDATE" ]; then
             echo "No new trading day to collect ($CODE) - skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
