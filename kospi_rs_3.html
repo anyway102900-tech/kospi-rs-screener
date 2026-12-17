@@ -800,6 +800,7 @@
               <label for="select-monthly-tv" class="text-[11px] font-medium text-slate-400">돌파 월 거래대금</label>
               <select id="select-monthly-tv" class="bg-transparent text-xs font-extrabold text-emerald-300 focus:outline-none">
                 <option value="3000" selected>3,000억 이상 (기본)</option>
+                <option value="2500">2,500억 이상</option>
                 <option value="2000">2,000억 이상</option>
                 <option value="1000">1,000억 이상</option>
                 <option value="500">500억 이상 (중소형 초입)</option>
@@ -1433,16 +1434,24 @@
                   <td class="px-3 py-2.5"><strong class="text-emerald-300">코스피 하락 + 삼성전자 상승(최상 적합)</strong> 또는 삼성전자 상대강도 우위 확인 (코스피 하락 + 삼성 추가 급락 시 매매 중단)</td>
                 </tr>
                 <tr>
-                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">키움 [0150]</td>
-                  <td class="px-3 py-2.5">[일] 0봉전 거래대금 <strong class="text-rose-400">200,000(백만원=2,000억) 이상</strong> + 시가대비 종가 등락률 <strong class="text-rose-400">10% 이상</strong> + 우선주·ETF·ETN·스팩·관리종목 제외</td>
+                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">일봉 기준봉</td>
+                  <td class="px-3 py-2.5">[검색·타점] 일 거래대금 <strong class="text-rose-400">2,000억 이상</strong> + 빨간 양봉(몸통 또는 전일대비 <strong class="text-rose-400">+7% 이상</strong>) + 윗꼬리 ≤30% + <strong class="text-amber-300">RS+ &amp; 단기20일 RS+</strong> 유지</td>
                 </tr>
                 <tr>
-                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">KRX [12001]</td>
-                  <td class="px-3 py-2.5">주식 → 세부안내 → <code>[12001] 전종목 기본시세</code> → 조회일자 선택 → CSV 다운로드 → <strong>데이터 업로드</strong> 탭에 그대로 업로드</td>
+                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">월봉 포착</td>
+                  <td class="px-3 py-2.5">[월봉 포착] 직전 12개월 중 10개월+ 20선 아래 체류 후 양봉 몸통(≥40%) 20선 돌파 + 월 거래대금 <strong class="text-emerald-300">3,000억 이상</strong> (돌파 후 음봉 눌림 리스트 동시 제공)</td>
                 </tr>
                 <tr>
-                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">매수 타점</td>
-                  <td class="px-3 py-2.5">기준봉 당일 추격 매수 금지 → <strong class="text-amber-300">직전 20~60일 박스권 상단</strong>(또는 기준봉 중심값) 눌림 지지 시 분할 진입</td>
+                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">연봉 포착</td>
+                  <td class="px-3 py-2.5">[연봉 포착] 🅰 5년 전고점 몸통돌파 또는 🅱 3년+ 침체 후 10이평선 돌파 (직전 연도 돌파 → 당해 음봉 눌림 리스트 포함)</td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">키움 [0130]</td>
+                  <td class="px-3 py-2.5">월봉·연봉 탭의 <strong class="text-sky-300">[키움 관심종목 CSV]</strong> 저장 → 영웅문4 <code>[0130] 관심종목</code> → 등록 → 파일 불러오기로 6자리 종목코드 일괄 등록</td>
+                </tr>
+                <tr>
+                  <td class="px-3 py-2.5 font-medium text-slate-300 whitespace-nowrap">매수 · 손절</td>
+                  <td class="px-3 py-2.5">당일 추격 금지 → <strong class="text-amber-300">돌파한 밀집 저항대 ~ 직전 고점 2분할 매수존</strong> 진입 · <strong class="text-emerald-300">+15% 익절</strong> · 종가 기준 <strong class="text-rose-400">기준봉 시가 이탈 시 손절</strong></td>
                 </tr>
               </tbody>
             </table>
@@ -1460,12 +1469,12 @@
               <p class="mt-1 text-slate-400 leading-relaxed">코스피가 밀리는데 삼성전자가 양봉/상승 버팀목을 만들면 기관·외인 프로그램 수급이 살아있는 <strong>매매 적합</strong> 장세입니다. 반대로 지수 하락에 삼성전자가 더 크게 무너지면 <strong>매매 부적합</strong>으로 분류해 현금을 지킵니다.</p>
             </li>
             <li class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div class="font-semibold text-rose-300">2단계: 거래대금 2,000억 + 몸통 10% 장대양봉 기준봉 선별</div>
-              <p class="mt-1 text-slate-400 leading-relaxed">단발성 테마주나 윗꼬리 설거지 파동을 걸러내기 위해 종가 몸통 상승률 10% 이상, 윗꼬리 30% 이하, 거래대금 2,000억 이상이 터진 진짜 주도주만 남깁니다.</p>
+              <div class="font-semibold text-rose-300">2단계: 거래대금 2,000억 + 양봉 +7% 기준봉 &amp; 다중기간 RS 선별</div>
+              <p class="mt-1 text-slate-400 leading-relaxed">단발성 테마주와 윗꼬리 설거지를 걸러내기 위해 거래대금 2,000억 이상, 양봉 +7% 이상, 윗꼬리 30% 이하, 120일·단기20일 코스피 대비 강세(RS+)가 동시에 살아있는 진짜 주도주만 남깁니다.</p>
             </li>
             <li class="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
-              <div class="font-semibold text-amber-300">3단계: 직전 박스권 상단 눌림목 타점 &amp; 기준봉 시가 손절선</div>
-              <p class="mt-1 text-slate-400 leading-relaxed">돌파 기준봉이 뚫고 올라온 <strong>직전 박스권 상단 가격대</strong>가 1차 매수 적정존이 됩니다. 키움 영웅문 시세포착주문을 걸어두고, 기준봉 시가를 최종 이탈 기준선으로 삼아 손익비 1:2 이상의 매매를 3개월간 일지로 검증합니다.</p>
+              <div class="font-semibold text-amber-300">3단계: 밀집 저항대 2분할 매수존 · +15% 익절 · 기준봉 시가 손절</div>
+              <p class="mt-1 text-slate-400 leading-relaxed">기준봉이 뚫고 올라온 <strong>밀집 저항대 ~ 직전 고점 구간</strong>을 2분할 매수존으로 잡고, 종가 기준 기준봉 시가 이탈 시 손절, 평단 대비 <strong>+15% 도달 시 기계적 익절</strong>로 손익비를 지킵니다. (차트에 그린 수평선·수직선·피보나치 작도는 브라우저에 자동 저장됩니다)</p>
             </li>
           </ol>
         </div>
@@ -1791,6 +1800,75 @@
       try {
         localStorage.setItem('kiwoom_rs_journal_v2', JSON.stringify(list));
       } catch (_) {}
+    }
+
+    function loadSavedDrawings() {
+      try {
+        const raw = localStorage.getItem('kiwoom_rs_drawings_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return {};
+    }
+
+    function saveDrawings(mapObj) {
+      try {
+        localStorage.setItem('kiwoom_rs_drawings_v1', JSON.stringify(mapObj));
+      } catch (_) {}
+    }
+
+    function loadSavedPrefs() {
+      try {
+        const raw = localStorage.getItem('kiwoom_rs_prefs_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function saveUserPrefs() {
+      try {
+        localStorage.setItem('kiwoom_rs_prefs_v1', JSON.stringify({
+          requireShortRs: state.requireShortRs,
+          excludeDowntrend: state.excludeDowntrend,
+          autoScrollSync: state.autoScrollSync,
+          monthlyMinTv: state.monthlyMinTv,
+          monthlyPbWindow: state.monthlyPbWindow,
+          yearlyMarket: state.yearlyMarket,
+          yearlyWickLimit: state.yearlyWickLimit,
+          yearlyHideParkingEtf: state.yearlyHideParkingEtf
+        }));
+      } catch (_) {}
+    }
+
+    function applySavedPrefsToUI() {
+      const p = loadSavedPrefs();
+      if (!p) return;
+      if (typeof p.requireShortRs === 'boolean') state.requireShortRs = p.requireShortRs;
+      if (typeof p.excludeDowntrend === 'boolean') state.excludeDowntrend = p.excludeDowntrend;
+      if (typeof p.autoScrollSync === 'boolean') state.autoScrollSync = p.autoScrollSync;
+      if ([500, 1000, 2000, 2500, 3000].includes(Number(p.monthlyMinTv))) state.monthlyMinTv = Number(p.monthlyMinTv);
+      if ([3, 6, 12].includes(Number(p.monthlyPbWindow))) state.monthlyPbWindow = Number(p.monthlyPbWindow);
+      if (['ALL', 'STOCK_ONLY', 'ETF', 'KOSPI', 'KOSDAQ'].includes(p.yearlyMarket)) state.yearlyMarket = p.yearlyMarket;
+      if ([15, 20, 30, 100].includes(Number(p.yearlyWickLimit))) state.yearlyWickLimit = Number(p.yearlyWickLimit);
+      if (typeof p.yearlyHideParkingEtf === 'boolean') state.yearlyHideParkingEtf = p.yearlyHideParkingEtf;
+
+      const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+      setChk('check-require-short-rs', state.requireShortRs);
+      setChk('check-exclude-downtrend', state.excludeDowntrend);
+      setChk('check-auto-scroll-sync', state.autoScrollSync);
+      setChk('check-yearly-auto-scroll-sync', state.autoScrollSync);
+      setChk('check-monthly-auto-scroll-sync', state.autoScrollSync);
+      setVal('select-monthly-tv', state.monthlyMinTv);
+      setVal('select-monthly-pb-window', state.monthlyPbWindow);
+      setVal('select-yearly-market', state.yearlyMarket);
+      setVal('select-yearly-wick', state.yearlyWickLimit);
+      setChk('check-yearly-hide-parking', state.yearlyHideParkingEtf);
     }
 
     const demoData = buildDemoDataset();
@@ -3389,14 +3467,18 @@
 
       const addBtn = document.getElementById('btn-add-to-journal');
       const isAlready = state.journal.some((j) => j.code === st.code);
-      addBtn.innerHTML = isAlready
-        ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
-        : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
-      addBtn.className = isAlready
-        ? 'flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25'
-        : 'flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500';
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+      const nextJState = isAlready ? '1' : '0';
+      if (addBtn.dataset.jstate !== nextJState) {
+        addBtn.dataset.jstate = nextJState;
+        addBtn.innerHTML = isAlready
+          ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
+          : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
+        addBtn.className = isAlready
+          ? 'flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25'
+          : 'flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500';
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
       }
 
       // -----------------------------------------------------------------------
@@ -3545,7 +3627,7 @@
 
     let dailyDualCandleState = null;
     let dailyDrawTool = 'NONE'; // 'NONE' | 'HLINE' | 'VLINE' | 'FIB'
-    let dailyDrawingsByCode = {}; // { [code]: [{ type, ... }] }
+    let dailyDrawingsByCode = loadSavedDrawings(); // Persisted in localStorage per stock code!
     let dailyFibPending = null; // { date1, p1, curDate, curP }
     let lastVisibleScreenerList = [];
     let lastRegimeRef = null;
@@ -6169,11 +6251,15 @@
 
       const addBtn = document.getElementById('btn-yearly-add-journal');
       const isAlready = state.journal.some((j) => j.code === st.code);
-      addBtn.innerHTML = isAlready
-        ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
-        : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+      const nextJState = isAlready ? '1' : '0';
+      if (addBtn.dataset.jstate !== nextJState) {
+        addBtn.dataset.jstate = nextJState;
+        addBtn.innerHTML = isAlready
+          ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
+          : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
       }
 
       document.getElementById('ymetric-cur-price').textContent = `${fmtNum(st.close)}원 (${st.year}년)`;
@@ -7358,11 +7444,15 @@
 
       const addBtn = document.getElementById('btn-monthly-add-journal');
       const isAlready = state.journal.some((j) => j.code === st.code);
-      addBtn.innerHTML = isAlready
-        ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
-        : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+      const nextJState = isAlready ? '1' : '0';
+      if (addBtn.dataset.jstate !== nextJState) {
+        addBtn.dataset.jstate = nextJState;
+        addBtn.innerHTML = isAlready
+          ? `<i data-lucide="check" class="h-3.5 w-3.5"></i><span>일지 등록됨 (보기)</span>`
+          : `<i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i><span>매매일지 지정</span>`;
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
       }
 
       document.getElementById('mmetric-label-1').textContent = `${fmtYmDot(st.ym)} 종가 / 시가`;
@@ -8092,11 +8182,13 @@
 
       document.getElementById('check-require-short-rs')?.addEventListener('change', (e) => {
         state.requireShortRs = e.target.checked;
+        saveUserPrefs();
         renderApp();
       });
 
       document.getElementById('check-exclude-downtrend')?.addEventListener('change', (e) => {
         state.excludeDowntrend = e.target.checked;
+        saveUserPrefs();
         renderApp();
       });
 
@@ -8275,14 +8367,17 @@
       });
       document.getElementById('select-yearly-market').addEventListener('change', (e) => {
         state.yearlyMarket = e.target.value;
+        saveUserPrefs();
         renderYearlyTab();
       });
       document.getElementById('select-yearly-wick').addEventListener('change', (e) => {
         state.yearlyWickLimit = Number(e.target.value);
+        saveUserPrefs();
         renderYearlyTab();
       });
       document.getElementById('check-yearly-hide-parking')?.addEventListener('change', (e) => {
         state.yearlyHideParkingEtf = e.target.checked;
+        saveUserPrefs();
         renderYearlyTab();
       });
       document.getElementById('select-yearly-sort').addEventListener('change', (e) => {
@@ -8409,11 +8504,13 @@
       });
       document.getElementById('select-monthly-tv')?.addEventListener('change', (e) => {
         state.monthlyMinTv = Number(e.target.value) || 3000;
+        saveUserPrefs();
         state.selectedMonthlyCode = null;
         renderMonthlyTab();
       });
       document.getElementById('select-monthly-pb-window')?.addEventListener('change', (e) => {
         state.monthlyPbWindow = Number(e.target.value) || 12;
+        saveUserPrefs();
         state.selectedMonthlyCode = null;
         renderMonthlyTab();
       });
@@ -8548,12 +8645,14 @@
 
           if (dailyDrawTool === 'HLINE') {
             list.push({ type: 'HLINE', price: clickedPrice });
+            saveDrawings(dailyDrawingsByCode);
             setDailyDrawTool('NONE');
             drawDailyDualCandles(hit ? hit.idx : -1);
             return;
           }
           if (dailyDrawTool === 'VLINE') {
             list.push({ type: 'VLINE', date: clickedDate });
+            saveDrawings(dailyDrawingsByCode);
             setDailyDrawTool('NONE');
             drawDailyDualCandles(hit ? hit.idx : -1);
             return;
@@ -8566,6 +8665,7 @@
               drawDailyDualCandles(hit ? hit.idx : -1);
             } else {
               list.push({ type: 'FIB', date1: dailyFibPending.date1, p1: dailyFibPending.p1, date2: clickedDate, p2: clickedPrice });
+              saveDrawings(dailyDrawingsByCode);
               dailyFibPending = null;
               setDailyDrawTool('NONE');
               drawDailyDualCandles(hit ? hit.idx : -1);
@@ -8671,6 +8771,7 @@
         const list = getCurrentStockDrawings();
         if (list.length > 0) {
           list.pop();
+          saveDrawings(dailyDrawingsByCode);
           drawDailyDualCandles(-1);
         }
       });
@@ -8679,6 +8780,7 @@
         const code = dailyDualCandleState?.st?.code;
         if (code && dailyDrawingsByCode[code]) {
           dailyDrawingsByCode[code] = [];
+          saveDrawings(dailyDrawingsByCode);
         }
         drawDailyDualCandles(-1);
       });
@@ -8719,6 +8821,7 @@
       // Auto-Scroll Chart Sync Checkboxes (kept in sync across all 3 list tabs)
       const syncAutoScrollChecks = (checked) => {
         state.autoScrollSync = Boolean(checked);
+        saveUserPrefs();
         const c1 = document.getElementById('check-auto-scroll-sync');
         const c2 = document.getElementById('check-yearly-auto-scroll-sync');
         const c3 = document.getElementById('check-monthly-auto-scroll-sync');
@@ -8942,6 +9045,7 @@
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons();
       }
+      applySavedPrefsToUI();
       populateRefDateDropdown();
       syncRegimePeriodButtons();
       bindEvents();

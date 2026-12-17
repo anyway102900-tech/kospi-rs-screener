@@ -1243,12 +1243,16 @@ def _validate_dataset(ds):
         problems.append(f"거래일 수 부족({len(dates)}일)")
     if len(ds.get("kospi") or []) != len(dates) or len(ds.get("samsung") or []) != len(dates):
         problems.append("지수/삼성전자 길이 불일치")
+    if ds.get("kospiOhlc") is not None and len(ds.get("kospiOhlc") or []) != len(dates):
+        problems.append("코스피 OHLC 길이 불일치")
     if int(ds.get("scannedTotal") or 0) < MIN_UNIVERSE_OK:
         problems.append(f"전종목 수 이상({ds.get('scannedTotal')}개)")
     if len(ds.get("stocks") or []) < MIN_CANDIDATES_OK:
         problems.append(f"후보 종목 수 이상({len(ds.get('stocks') or [])}개)")
     if not ds.get("yearlyArchive"):
         problems.append("연봉 아카이브 비어 있음")
+    if not ds.get("monthlyArchive"):
+        problems.append("월봉 아카이브 비어 있음")
     try:
         if os.path.exists(CACHE_FILE):
             with open(CACHE_FILE, "r", encoding="utf-8") as fp:
@@ -1551,8 +1555,7 @@ def fetch_single_stock_on_demand(code):
             ds = json.load(fp)
         ds["stocks"] = [s for s in ds.get("stocks", []) if s["code"] != code]
         ds["stocks"].insert(0, stock_obj)
-        with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-            json.dump(ds, fp, ensure_ascii=False)
+        _atomic_write_json(CACHE_FILE, ds)
     return stock_obj
 
 
@@ -1759,8 +1762,7 @@ def enrich_cached_revenues():
                     st["profit"] = fin["opProfitEok"] >= 0
             except Exception:
                 pass
-    with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-        json.dump(ds, fp, ensure_ascii=False)
+    _atomic_write_json(CACHE_FILE, ds)
     return ds
 
 
@@ -1781,8 +1783,7 @@ def enrich_cached_sectors():
         st["sectorSub"] = s_sub
         st["themes"] = (cat_info.get("themes") or [])[:5]
         st["group"] = s_major
-    with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-        json.dump(ds, fp, ensure_ascii=False)
+    _atomic_write_json(CACHE_FILE, ds)
     return ds
 
 
@@ -1807,8 +1808,7 @@ def enrich_cached_yearly(force_rebuild=False):
     ds["yearlyCommonTotal"] = len(all_common)
     ds["yearlyEtfTotal"] = len(all_etfs)
     ds["scannedEtf"] = len(all_etfs)
-    with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-        json.dump(ds, fp, ensure_ascii=False, separators=(",", ":"))
+    _atomic_write_json(CACHE_FILE, ds)
     return ds
 
 
@@ -1831,8 +1831,7 @@ def enrich_cached_kospi_ohlc():
             p = ds_kospi[i - 1] if i > 0 and i - 1 < len(ds_kospi) else c
             aligned_ohlc.append([p, max(p, c), min(p, c), c])
     ds["kospiOhlc"] = aligned_ohlc
-    with open(CACHE_FILE, "w", encoding="utf-8") as fp:
-        json.dump(ds, fp, ensure_ascii=False, separators=(",", ":"))
+    _atomic_write_json(CACHE_FILE, ds)
     return ds
 
 
