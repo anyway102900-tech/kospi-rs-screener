@@ -386,9 +386,17 @@
                 <input id="check-require-alpha" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-rose-500 focus:ring-0" />
                 <span>RS+ 강세만</span>
               </label>
+              <label class="flex cursor-pointer items-center gap-1" title="장기(120일)만 플러스고 최근 20일간 코스피보다 약세로 꺾인 가짜 주도주를 제외합니다">
+                <input id="check-require-short-rs" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-0" />
+                <span class="text-amber-300 font-semibold">단기20일 RS+</span>
+              </label>
               <label class="flex cursor-pointer items-center gap-1" title="체크 해제 시 기준봉 시가를 이탈한 조정 종목도 모두 포착 리스트에 표시">
                 <input id="check-require-support" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0" />
                 <span>시가지지 유지</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-1" title="52주 최고가 대비 -35% 이하로 하락해 있는 역배열 반등 종목을 제외합니다">
+                <input id="check-exclude-downtrend" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-0" />
+                <span>역배열 제외</span>
               </label>
             </div>
           </div>
@@ -630,6 +638,8 @@
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span class="flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉(상승)</span>
                 <span class="flex items-center gap-1"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉(하락)</span>
+                <span class="flex items-center gap-1 text-amber-300"><span class="h-0.5 w-3 bg-amber-400"></span>20일선</span>
+                <span class="flex items-center gap-1 text-emerald-300"><span class="h-0.5 w-3 bg-emerald-400"></span>60일선</span>
                 <span class="flex items-center gap-1"><span class="font-bold text-emerald-400">▲</span>기준봉(검색일)</span>
                 <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full border border-white bg-amber-400"></span>눌림 매수타점</span>
                 <span class="flex items-center gap-1"><span class="h-0.5 w-3.5 bg-amber-400"></span>2분할 매수존(저항대)</span>
@@ -1802,7 +1812,9 @@
       market: 'ALL',
       excludeSpecial: true,
       requireAlpha: true,
+      requireShortRs: true,
       requireSupport: true,
+      excludeDowntrend: false,
       showUnmatched: false,
       searchQuery: '',
       timingFilter: 'ALL',
@@ -2204,6 +2216,50 @@
           : ((last.close - stockStartClose) / stockStartClose) * 100;
         const alpha = stockPeriodRet - kAlignedRet;
 
+        // Multi-horizon RS Alpha (20d / 60d / 120d) + 52w RS Line New High + MA20/MA60 Trend
+        const calcAlphaHorizon = (days) => {
+          if (isSnapshot) return null;
+          const s0 = Math.max(firstMasterIdx, endIdx - days);
+          if (endIdx - s0 < Math.min(15, Math.floor(days * 0.6))) return null;
+          const baseS = aligned[s0]?.close || 0;
+          const baseK = kospi[s0] || 0;
+          if (baseS <= 0 || baseK <= 0) return null;
+          const sR = ((last.close - baseS) / baseS) * 100;
+          const kR = ((kospiEnd - baseK) / baseK) * 100;
+          return sR - kR;
+        };
+        const alpha20 = calcAlphaHorizon(20);
+        const alpha60 = calcAlphaHorizon(60);
+        const alpha120 = calcAlphaHorizon(120);
+
+        let isRsNewHigh = false;
+        if (!isSnapshot && endIdx - firstMasterIdx >= 40) {
+          const rsStart = Math.max(firstMasterIdx, endIdx - 240);
+          let maxRsRatio = 0;
+          for (let ri = rsStart; ri <= endIdx; ri++) {
+            const kVal = kospi[ri] || 0;
+            const sVal = aligned[ri]?.close || 0;
+            if (kVal > 0 && sVal > 0) {
+              const r = sVal / kVal;
+              if (r > maxRsRatio) maxRsRatio = r;
+            }
+          }
+          const curRsRatio = kospiEnd > 0 ? (last.close / kospiEnd) : 0;
+          isRsNewHigh = maxRsRatio > 0 && curRsRatio >= maxRsRatio * 0.985;
+        }
+
+        const calcSmaAt = (len) => {
+          if (endIdx - firstMasterIdx + 1 < len) return null;
+          let sum = 0;
+          for (let k = endIdx - len + 1; k <= endIdx; k++) sum += aligned[k].close;
+          return Math.round(sum / len);
+        };
+        const ma20 = calcSmaAt(20);
+        const ma60 = calcSmaAt(60);
+        const aboveMa20 = Boolean(ma20 && last.close >= ma20);
+        const aboveMa60 = Boolean(ma60 && last.close >= ma60);
+        const isAlignedTrend = Boolean(ma20 && ma60 && last.close >= ma20 && ma20 >= ma60);
+
         // Revenue-tiered trading value threshold:
         // Confirmed annual revenue < 5,000억 -> 1,500억+, >= 5,000억 -> 2,000억+
         const revEok = typeof stock.revenueEok === 'number' && Number.isFinite(stock.revenueEok) ? stock.revenueEok : null;
@@ -2325,9 +2381,10 @@
               downCount++;
               if (sDayRet > kDayRet) downWin++;
               downGapSum += (sDayRet - kDayRet);
-            } else if (kDayRet > 0.05) {
+            } else if (kDayRet > 0.25) {
               upCount++;
-              upRatioSum += (sDayRet / kDayRet);
+              // Clamp per-day upside ratio to [-2.5, 4.0] so +0.06% index days never blow up elasticity!
+              upRatioSum += Math.max(-2.5, Math.min(4.0, sDayRet / kDayRet));
             }
           }
         } else {
@@ -2340,14 +2397,18 @@
         }
         const downsideDefense = downCount > 0 ? (downWin / downCount) * 100 : (alpha >= 0 ? 65 : 35);
         const avgDownGap = downCount > 0 ? downGapSum / downCount : alpha;
-        const upsideElasticity = upCount > 0 ? upRatioSum / upCount : (alpha > 0 ? 1.4 : 0.8);
+        const upsideElasticity = upCount > 0 ? (upRatioSum / upCount) : (alpha > 0 ? 1.3 : 0.8);
 
-        // RS Score
-        const alphaScore = Math.max(0, Math.min(40, 20 + alpha * (isSnapshot ? 2.0 : 0.45)));
-        const defenseScore = Math.max(0, Math.min(30, (downsideDefense / 100) * 30));
-        const upsideScore = Math.max(0, Math.min(15, upsideElasticity * 7.5));
+        // Refined RS Score (0~100): Period Alpha (30) + Short 20d RS (20) + Downside Defense (25) + Upside (10) + Vol Surge (15)
+        const alphaScore = Math.max(0, Math.min(30, 15 + alpha * (isSnapshot ? 1.5 : 0.35)));
+        const shortRsScore = alpha20 !== null
+          ? Math.max(0, Math.min(20, 10 + alpha20 * 0.5))
+          : (alphaScore * 0.67);
+        const defenseScore = Math.max(0, Math.min(25, (downsideDefense / 100) * 25));
+        const upsideScore = Math.max(0, Math.min(10, upsideElasticity * 4.0));
         const volScore = Math.max(0, Math.min(15, volMult * 5));
-        const rsScore = Math.round(alphaScore + defenseScore + upsideScore + volScore);
+        const rsBonus = (isRsNewHigh ? 4 : 0) + (isAlignedTrend ? 3 : 0) - (isDowntrendWarn ? 6 : 0);
+        const rsScore = Math.round(Math.max(1, Math.min(99, alphaScore + shortRsScore + defenseScore + upsideScore + volScore + rsBonus)));
 
         // Buy Timing Classification (3단계 매수 시점 판정)
         let buyTimingCode = 'NO_SIGNAL';
@@ -2414,6 +2475,12 @@
         if (state.excludeSpecial && isSpecial) reasons.push(`${stock.type} 제외`);
         if (state.market !== 'ALL' && stock.market !== state.market) reasons.push('시장 불일치');
         if (state.requireAlpha && alpha <= 0) reasons.push('코스피 대비 약세');
+        if (state.requireShortRs && !isSnapshot && alpha20 !== null && effLookback >= 20 && alpha20 < 0) {
+          reasons.push(`단기20일 RS 약세(${alpha20.toFixed(1)}%p)`);
+        }
+        if (state.excludeDowntrend && isDowntrendWarn) {
+          reasons.push(`역배열(${fromHigh52wPct.toFixed(0)}%) 제외`);
+        }
 
         if (state.breakoutMode === 'DAY') {
           if (!todayIsBreakout) {
@@ -2486,6 +2553,15 @@
           stockPeriodRet,
           kospiPeriodRet: kAlignedRet,
           alpha,
+          alpha20,
+          alpha60,
+          alpha120,
+          isRsNewHigh,
+          ma20,
+          ma60,
+          aboveMa20,
+          aboveMa60,
+          isAlignedTrend,
           bodyGain: lastStats.bodyGain,
           upperWickPct: lastStats.upperWickPct,
           downsideDefense,
@@ -2495,7 +2571,7 @@
           buyTimingCode,
           buyTimingLabel,
           buyTimingCls,
-          buyPriority: buyPriority + rsScore * 0.1,
+          buyPriority: buyPriority + rsScore * 0.1 + (isRsNewHigh ? 3 : 0) - (alpha20 !== null && alpha20 < 0 ? 8 : 0),
           effectiveMinValue,
           revenueEok: revEok,
           revenueYear: stock.revenueYear || null,
@@ -3200,6 +3276,12 @@
           const downWarnTag = st.isDowntrendWarn
             ? `<span class="tabular-nums rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">⚠️ 역배열주의(${st.fromHigh52wPct.toFixed(0)}%)</span>`
             : '';
+          const rsNewHighTag = st.isRsNewHigh
+            ? `<span class="rounded border border-amber-400/55 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">🔥 RS신고가</span>`
+            : '';
+          const shortRsWeakTag = (st.alpha20 !== null && st.alpha20 < 0)
+            ? `<span class="tabular-nums rounded border border-orange-500/50 bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-orange-200">20일RS ${st.alpha20.toFixed(1)}%p</span>`
+            : '';
 
           const revBadge = st.revenueEok !== null
             ? `<span class="tabular-nums rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">매출 ${fmtRevShort(st.revenueEok)}</span>`
@@ -3222,7 +3304,7 @@
                     ${sectorChip}
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-1.5">
-                    ${searchDateTag}${downWarnTag}${revBadge}${journalTag}${statusTag}
+                    ${searchDateTag}${rsNewHighTag}${shortRsWeakTag}${downWarnTag}${revBadge}${journalTag}${statusTag}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     ${timingTag}
@@ -3239,6 +3321,7 @@
                     ${st.alpha >= 0 ? '+' : ''}${st.alpha.toFixed(1)}%p
                   </div>
                   <div class="mt-0.5 text-[11px] text-slate-400">RS <strong class="tabular-nums text-white">${st.rsScore}</strong></div>
+                  ${st.alpha20 !== null ? `<div class="tabular-nums text-[10px] ${st.alpha20 >= 0 ? 'text-emerald-400' : 'text-orange-300'}">20일 ${st.alpha20 >= 0 ? '+' : ''}${st.alpha20.toFixed(1)}%p</div>` : ''}
                 </div>
               </div>
             </button>
@@ -3400,15 +3483,17 @@
         ? `${endDateStr} (1일 스냅샷) · 종가 ${fmtNum(st.lastClose)}원`
         : `${startDateStr} ~ ${endDateStr} (${st.lookback}거래일) · 종가 ${fmtNum(st.lastClose)}원`;
 
-      document.getElementById('metric-rs').textContent = `${st.rsScore}점`;
+      document.getElementById('metric-rs').textContent = `${st.rsScore}점${st.isRsNewHigh ? ' · RS신고가' : ''}`;
       document.getElementById('metric-sector-sync').textContent =
-        `${st.sectorMajor || st.sector} 동반강세 ${st.sectorPeers}종목`;
+        `${st.sectorMajor || st.sector} 동반강세 ${st.sectorPeers}종목${st.isAlignedTrend ? ' · 정배열' : (st.aboveMa60 ? ' · 60선↑' : '')}`;
 
       const alphaEl = document.getElementById('metric-alpha');
       alphaEl.textContent = `${st.alpha >= 0 ? '+' : ''}${st.alpha.toFixed(1)}%p`;
       alphaEl.className = `tabular-nums mt-1 text-lg sm:text-xl font-bold ${st.alpha >= 0 ? 'text-rose-400' : 'text-sky-400'}`;
-      document.getElementById('metric-ret-pair').textContent =
-        `종목 ${fmtPct(st.stockPeriodRet)} vs 지수 ${fmtPct(st.kospiPeriodRet)}`;
+      const fmtA = (v) => v === null || v === undefined ? '-' : `${v >= 0 ? '+' : ''}${v.toFixed(0)}%p`;
+      document.getElementById('metric-ret-pair').textContent = (st.alpha20 !== null && st.alpha60 !== null)
+        ? `20일 ${fmtA(st.alpha20)} · 60일 ${fmtA(st.alpha60)} · 120일 ${fmtA(st.alpha120)}`
+        : `종목 ${fmtPct(st.stockPeriodRet)} vs 지수 ${fmtPct(st.kospiPeriodRet)}`;
 
       document.getElementById('metric-box-top').textContent = `${fmtNum(st.priorBoxHigh)}원`;
       document.getElementById('metric-box-gap').textContent = isSnap
@@ -3967,6 +4052,30 @@
 
         hitBoxes.push({ xLeft: padL + step * i, xRight: padL + step * (i + 1), idx: g, cx });
       }
+
+      // 3b. Overlay Stock 20-Day & 60-Day Simple Moving Averages (Top Pane) for instant Trend Alignment check!
+      const drawStockMa = (len, stroke, width) => {
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < n; i++) {
+          const g = viewStart + i;
+          if (g < len - 1) continue;
+          let sum = 0;
+          for (let k = g - len + 1; k <= g; k++) sum += stockBars[k].close;
+          const cy = yStock(sum / len);
+          if (cy < padT || cy > padT + stockH) { started = false; continue; }
+          const cx = padL + step * i + step / 2;
+          if (!started) { ctx.moveTo(cx, cy); started = true; }
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawStockMa(60, 'rgba(34, 197, 94, 0.85)', 1.35);
+      drawStockMa(20, 'rgba(251, 191, 36, 0.9)', 1.25);
 
       // 4. Shared Bottom X-axis Date Labels
       ctx.fillStyle = '#94a3b8';
@@ -7979,6 +8088,16 @@
         renderApp();
         if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-require-short-rs')?.addEventListener('change', (e) => {
+        state.requireShortRs = e.target.checked;
+        renderApp();
+      });
+
+      document.getElementById('check-exclude-downtrend')?.addEventListener('change', (e) => {
+        state.excludeDowntrend = e.target.checked;
+        renderApp();
       });
 
       document.getElementById('check-require-support')?.addEventListener('change', (e) => {
