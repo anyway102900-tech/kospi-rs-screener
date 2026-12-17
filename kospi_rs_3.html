@@ -394,6 +394,10 @@
                 <input id="check-require-support" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-0" />
                 <span>시가지지 유지</span>
               </label>
+              <label class="flex cursor-pointer items-center gap-1" title="백테스트 검증: 종가≥20일선≥60일선 완전 정배열 종목만 표시 (역배열·혼조 적자구간 차단)">
+                <input id="check-require-aligned" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-400 focus:ring-0" />
+                <span class="text-emerald-300 font-semibold">정배열만</span>
+              </label>
               <label class="flex cursor-pointer items-center gap-1" title="52주 최고가 대비 -35% 이하로 하락해 있는 역배열 반등 종목을 제외합니다">
                 <input id="check-exclude-downtrend" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-0" />
                 <span>역배열 제외</span>
@@ -475,6 +479,7 @@
 
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]" id="timing-filter-group">
               <button type="button" data-tfilter="ALL" class="tfilter-btn shrink-0 rounded-full border border-rose-500/50 bg-rose-500/20 px-2.5 py-0.5 font-semibold text-rose-200">전체 타점</button>
+              <button type="button" data-tfilter="RS_NEWHIGH" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-amber-200 hover:text-white">👑 S급 RS신고가</button>
               <button type="button" data-tfilter="BUY_ZONE" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🎯 매수타점 진입</button>
               <button type="button" data-tfilter="TODAY_BREAKOUT" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">▲ 당일 장대양봉</button>
               <button type="button" data-tfilter="WAIT_PULLBACK" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">⏳ 눌림대기</button>
@@ -1834,6 +1839,7 @@
       try {
         localStorage.setItem('kiwoom_rs_prefs_v1', JSON.stringify({
           requireShortRs: state.requireShortRs,
+          requireAligned: state.requireAligned,
           excludeDowntrend: state.excludeDowntrend,
           autoScrollSync: state.autoScrollSync,
           monthlyMinTv: state.monthlyMinTv,
@@ -1849,6 +1855,7 @@
       const p = loadSavedPrefs();
       if (!p) return;
       if (typeof p.requireShortRs === 'boolean') state.requireShortRs = p.requireShortRs;
+      if (typeof p.requireAligned === 'boolean') state.requireAligned = p.requireAligned;
       if (typeof p.excludeDowntrend === 'boolean') state.excludeDowntrend = p.excludeDowntrend;
       if (typeof p.autoScrollSync === 'boolean') state.autoScrollSync = p.autoScrollSync;
       if ([500, 1000, 2000, 2500, 3000].includes(Number(p.monthlyMinTv))) state.monthlyMinTv = Number(p.monthlyMinTv);
@@ -1860,6 +1867,7 @@
       const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
       setChk('check-require-short-rs', state.requireShortRs);
+      setChk('check-require-aligned', state.requireAligned);
       setChk('check-exclude-downtrend', state.excludeDowntrend);
       setChk('check-auto-scroll-sync', state.autoScrollSync);
       setChk('check-yearly-auto-scroll-sync', state.autoScrollSync);
@@ -1891,6 +1899,7 @@
       excludeSpecial: true,
       requireAlpha: true,
       requireShortRs: true,
+      requireAligned: true,
       requireSupport: true,
       excludeDowntrend: false,
       showUnmatched: false,
@@ -2556,9 +2565,27 @@
         if (state.requireShortRs && !isSnapshot && alpha20 !== null && effLookback >= 20 && alpha20 < 0) {
           reasons.push(`단기20일 RS 약세(${alpha20.toFixed(1)}%p)`);
         }
+        if (state.requireAligned && !isSnapshot && ma20 !== null && ma60 !== null && !isAlignedTrend) {
+          reasons.push('정배열 미충족(20<60)');
+        }
         if (state.excludeDowntrend && isDowntrendWarn) {
           reasons.push(`역배열(${fromHigh52wPct.toFixed(0)}%) 제외`);
         }
+
+        // Backtest-verified Win-Rate Tier: S (RS New High + Uptrend), A (Full Aligned + 60d RS+), B (Mixed/Reverse)
+        let winTier = 'B';
+        let winTierLabel = 'B급';
+        let winTierCls = 'border-slate-600 bg-slate-800 text-slate-300';
+        if (isRsNewHigh && (isAlignedTrend || aboveMa60 || isSnapshot)) {
+          winTier = 'S';
+          winTierLabel = '👑 S급';
+          winTierCls = 'border-amber-400/75 bg-amber-500/25 text-amber-200';
+        } else if (isAlignedTrend && (alpha60 === null || alpha60 > 0)) {
+          winTier = 'A';
+          winTierLabel = '⭐ A급';
+          winTierCls = 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200';
+        }
+        const tierBoost = winTier === 'S' ? 12 : (winTier === 'A' ? 6 : -10);
 
         if (state.breakoutMode === 'DAY') {
           if (!todayIsBreakout) {
@@ -2640,6 +2667,9 @@
           aboveMa20,
           aboveMa60,
           isAlignedTrend,
+          winTier,
+          winTierLabel,
+          winTierCls,
           bodyGain: lastStats.bodyGain,
           upperWickPct: lastStats.upperWickPct,
           downsideDefense,
@@ -2649,7 +2679,7 @@
           buyTimingCode,
           buyTimingLabel,
           buyTimingCls,
-          buyPriority: buyPriority + rsScore * 0.1 + (isRsNewHigh ? 3 : 0) - (alpha20 !== null && alpha20 < 0 ? 8 : 0),
+          buyPriority: buyPriority + rsScore * 0.1 + tierBoost - (alpha20 !== null && alpha20 < 0 ? 8 : 0),
           effectiveMinValue,
           revenueEok: revEok,
           revenueYear: stock.revenueYear || null,
@@ -3253,6 +3283,7 @@
       let visibleList = basePool.filter((st) => {
         if (hasQuery) return true;   // 검색 중에는 섹터·타점 칩 필터를 무시해 검색 결과가 숨지 않게 한다
         if (state.sectorFilter !== 'ALL' && st.sectorMajor !== state.sectorFilter) return false;
+        if (state.timingFilter === 'RS_NEWHIGH') return st.winTier === 'S' || st.isRsNewHigh;
         if (state.timingFilter === 'BUY_ZONE') return st.buyTimingCode === 'BUY_ZONE' || st.buyTimingCode === 'PULLBACK_WATCH';
         if (state.timingFilter === 'TODAY_BREAKOUT') return st.daysSinceBreakout === 0 && st.hasValidBreakout;
         if (state.timingFilter === 'WAIT_PULLBACK') return st.buyTimingCode === 'WAIT_PULLBACK' || st.buyTimingCode === 'TODAY_BREAKOUT' || st.buyTimingCode === 'TODAY_EARLY';
@@ -3354,8 +3385,10 @@
           const downWarnTag = st.isDowntrendWarn
             ? `<span class="tabular-nums rounded border border-rose-500/50 bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-200">⚠️ 역배열주의(${st.fromHigh52wPct.toFixed(0)}%)</span>`
             : '';
-          const rsNewHighTag = st.isRsNewHigh
-            ? `<span class="rounded border border-amber-400/55 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">🔥 RS신고가</span>`
+          const rsNewHighTag = st.winTier === 'S'
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${st.winTierCls}">👑 S급 · RS신고가</span>`
+            : st.winTier === 'A'
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${st.winTierCls}">⭐ A급 · 정배열</span>`
             : '';
           const shortRsWeakTag = (st.alpha20 !== null && st.alpha20 < 0)
             ? `<span class="tabular-nums rounded border border-orange-500/50 bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-orange-200">20일RS ${st.alpha20.toFixed(1)}%p</span>`
@@ -3565,7 +3598,7 @@
         ? `${endDateStr} (1일 스냅샷) · 종가 ${fmtNum(st.lastClose)}원`
         : `${startDateStr} ~ ${endDateStr} (${st.lookback}거래일) · 종가 ${fmtNum(st.lastClose)}원`;
 
-      document.getElementById('metric-rs').textContent = `${st.rsScore}점${st.isRsNewHigh ? ' · RS신고가' : ''}`;
+      document.getElementById('metric-rs').textContent = `${st.rsScore}점 (${st.winTierLabel})`;
       document.getElementById('metric-sector-sync').textContent =
         `${st.sectorMajor || st.sector} 동반강세 ${st.sectorPeers}종목${st.isAlignedTrend ? ' · 정배열' : (st.aboveMa60 ? ' · 60선↑' : '')}`;
 
@@ -8182,6 +8215,12 @@
 
       document.getElementById('check-require-short-rs')?.addEventListener('change', (e) => {
         state.requireShortRs = e.target.checked;
+        saveUserPrefs();
+        renderApp();
+      });
+
+      document.getElementById('check-require-aligned')?.addEventListener('change', (e) => {
+        state.requireAligned = e.target.checked;
         saveUserPrefs();
         renderApp();
       });
