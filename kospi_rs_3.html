@@ -441,9 +441,9 @@
       </div>
 
       <!-- Main Split: Stock List + Detail Buy Timing & Chart -->
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
         <!-- LEFT: Stock List -->
-        <div id="stock-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
+        <div id="stock-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 md:col-span-5 lg:col-span-4">
           <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
@@ -497,7 +497,7 @@
         </div>
 
         <!-- RIGHT: Comparison Chart, Buy Timing Action Card & Diagnostics -->
-        <div id="detail-panel-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+        <div id="detail-panel-card" class="space-y-4 md:col-span-7 lg:col-span-8 md:sticky md:top-16 md:self-start scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Top Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -518,63 +518,11 @@
                   <button id="btn-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
                 </div>
                 <button id="btn-back-to-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
+                <button id="btn-toggle-screener-details" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 active:scale-95 transition" title="매수시점 판정 및 상세 진단 카드를 숨기거나 펼칩니다">상세 보기</button>
                 <button id="btn-add-to-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
                   <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
                   <span>매매일지 지정</span>
                 </button>
-              </div>
-            </div>
-
-            <!-- DEDICATED BUY TIMING & ENTRY ZONE ACTION CARD -->
-            <div id="buy-timing-card" class="mb-3.5 rounded-xl border border-emerald-500/35 bg-slate-950/90 p-3 sm:p-3.5">
-              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold text-slate-300">3단계 매수 시점 판정:</span>
-                  <span id="bt-signal-badge" class="rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-200">🎯 매수 타점 진입</span>
-                  <span id="bt-combined-verdict" class="rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-amber-300">시황+타점 종합판정</span>
-                </div>
-                <span id="bt-refbar-summary" class="tabular-nums text-[11px] text-slate-400">기준봉: -</span>
-              </div>
-
-              <p id="bt-action-desc" class="mt-2 text-xs leading-relaxed text-slate-200">-</p>
-
-              <!-- 4 Key Price Levels Grid -->
-              <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
-                <div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5">
-                  <div class="text-[10px] text-slate-400">현재 종가 (기준일)</div>
-                  <div id="bt-cur-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
-                  <div id="bt-cur-diff" class="tabular-nums text-[10px] text-slate-400">-</div>
-                </div>
-                <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-amber-300">★ 2분할 매수존 (50%+50%)</div>
-                  <div id="bt-box-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-amber-200">-</div>
-                  <div id="bt-box-zone-range" class="tabular-nums text-[10px] text-amber-300/80">-</div>
-                </div>
-                <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-emerald-300">🎯 +15% 무조건 익절가</div>
-                  <div id="bt-mid-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-200">-</div>
-                  <div id="bt-rr-ratio" class="tabular-nums text-[10px] text-emerald-300/80">평단 대비 +15% 매도</div>
-                </div>
-                <div class="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5">
-                  <div class="text-[10px] font-semibold text-rose-300">손절선 (종가 · 기준봉 시가)</div>
-                  <div id="bt-stop-price" class="tabular-nums mt-0.5 text-sm font-bold text-rose-200">-</div>
-                  <div id="bt-risk-pct" class="tabular-nums text-[10px] text-rose-300/80">-</div>
-                </div>
-              </div>
-
-              <!-- Visual Price Position Gauge -->
-              <div class="mt-3">
-                <div class="mb-1 flex justify-between text-[10px] text-slate-400">
-                  <span id="bt-gauge-left">기준봉 시가(이탈선)</span>
-                  <span class="font-semibold text-amber-300">★ 적정 매수존 (직전 박스상단 ~ 중심값)</span>
-                  <span id="bt-gauge-right">기준봉 고가(과열)</span>
-                </div>
-                <div class="relative h-3 w-full rounded-full bg-slate-800 overflow-hidden">
-                  <!-- Ideal Buy Zone Highlight Band -->
-                  <div id="bt-gauge-zone" class="absolute top-0 bottom-0 bg-emerald-500/35 border-x border-amber-400/80" style="left: 25%; width: 30%;"></div>
-                  <!-- Current Price Marker -->
-                  <div id="bt-gauge-marker" class="absolute top-0 bottom-0 w-2.5 -ml-1.5 rounded-full bg-white ring-2 ring-rose-500 shadow" style="left: 50%;"></div>
-                </div>
               </div>
             </div>
 
@@ -635,7 +583,7 @@
             </div>
 
             <!-- 2-Tier Vertically Synchronized Candlestick Chart (Top 65%: Stock, Bottom 35%: KOSPI) -->
-            <div class="relative h-[340px] sm:h-[400px] w-full rounded-lg border border-slate-800/80 bg-slate-950/80 p-1">
+            <div class="relative h-[360px] sm:h-[450px] w-full rounded-lg border border-slate-800/80 bg-slate-950/80 p-1">
               <canvas id="comparisonChart" class="h-full w-full cursor-crosshair"></canvas>
             </div>
 
@@ -654,8 +602,61 @@
               <span id="detail-period-summary" class="tabular-nums font-medium text-slate-300">-</span>
             </div>
 
+            <!-- DEDICATED BUY TIMING & ENTRY ZONE ACTION CARD -->
+            <div id="buy-timing-card" class="screener-extra-block hidden mt-3 mb-3.5 rounded-xl border border-emerald-500/35 bg-slate-950/90 p-3 sm:p-3.5">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold text-slate-300">3단계 매수 시점 판정:</span>
+                  <span id="bt-signal-badge" class="rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-200">🎯 매수 타점 진입</span>
+                  <span id="bt-combined-verdict" class="rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-amber-300">시황+타점 종합판정</span>
+                </div>
+                <span id="bt-refbar-summary" class="tabular-nums text-[11px] text-slate-400">기준봉: -</span>
+              </div>
+
+              <p id="bt-action-desc" class="mt-2 text-xs leading-relaxed text-slate-200">-</p>
+
+              <!-- 4 Key Price Levels Grid -->
+              <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+                <div class="rounded-lg border border-slate-800 bg-slate-900/80 p-2.5">
+                  <div class="text-[10px] text-slate-400">현재 종가 (기준일)</div>
+                  <div id="bt-cur-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
+                  <div id="bt-cur-diff" class="tabular-nums text-[10px] text-slate-400">-</div>
+                </div>
+                <div class="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5">
+                  <div class="text-[10px] font-semibold text-amber-300">★ 2분할 매수존 (50%+50%)</div>
+                  <div id="bt-box-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-amber-200">-</div>
+                  <div id="bt-box-zone-range" class="tabular-nums text-[10px] text-amber-300/80">-</div>
+                </div>
+                <div class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 p-2.5">
+                  <div class="text-[10px] font-semibold text-emerald-300">🎯 +15% 무조건 익절가</div>
+                  <div id="bt-mid-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-emerald-200">-</div>
+                  <div id="bt-rr-ratio" class="tabular-nums text-[10px] text-emerald-300/80">평단 대비 +15% 매도</div>
+                </div>
+                <div class="rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5">
+                  <div class="text-[10px] font-semibold text-rose-300">손절선 (종가 · 기준봉 시가)</div>
+                  <div id="bt-stop-price" class="tabular-nums mt-0.5 text-sm font-bold text-rose-200">-</div>
+                  <div id="bt-risk-pct" class="tabular-nums text-[10px] text-rose-300/80">-</div>
+                </div>
+              </div>
+
+              <!-- Visual Price Position Gauge -->
+              <div class="mt-3">
+                <div class="mb-1 flex justify-between text-[10px] text-slate-400">
+                  <span id="bt-gauge-left">기준봉 시가(이탈선)</span>
+                  <span class="font-semibold text-amber-300">★ 적정 매수존 (직전 박스상단 ~ 중심값)</span>
+                  <span id="bt-gauge-right">기준봉 고가(과열)</span>
+                </div>
+                <div class="relative h-3 w-full rounded-full bg-slate-800 overflow-hidden">
+                  <!-- Ideal Buy Zone Highlight Band -->
+                  <div id="bt-gauge-zone" class="absolute top-0 bottom-0 bg-emerald-500/35 border-x border-amber-400/80" style="left: 25%; width: 30%;"></div>
+                  <!-- Current Price Marker -->
+                  <div id="bt-gauge-marker" class="absolute top-0 bottom-0 w-2.5 -ml-1.5 rounded-full bg-white ring-2 ring-rose-500 shadow" style="left: 50%;"></div>
+                </div>
+              </div>
+            </div>
+
             <!-- Buy Signals & Prior Box Strip -->
-            <div id="buy-signals-strip" class="mt-3 rounded-lg border border-slate-800/80 bg-slate-950/60 p-3">
+            <div id="buy-signals-strip" class="screener-extra-block hidden mt-3 rounded-lg border border-slate-800/80 bg-slate-950/60 p-3">
               <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-slate-200">기간 내 포착된 기준봉 &amp; 눌림목 매수타점 이력</span>
                 <span id="buy-signals-count" class="tabular-nums text-[11px] font-medium text-emerald-400">0회 포착</span>
@@ -664,6 +665,7 @@
             </div>
           </div>
 
+          <div id="screener-extra-cards" class="screener-extra-block hidden space-y-4">
           <!-- 4 Diagnostics Cards -->
           <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
             <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
@@ -728,6 +730,7 @@
               </div>
             </div>
           </div>
+          </div>
         </div>
       </div>
     </section>
@@ -763,28 +766,39 @@
         </div>
       </div>
 
-      <!-- TOP BIG 2-WAY MODE SWITCHER: Monthly 20-MA Breakout vs Post-Breakout Pullback -->
-      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <button id="btn-mmode-breakout" type="button" class="flex items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-4 py-3 text-left shadow-md transition">
+      <!-- TOP BIG 3-WAY MODE SWITCHER: Monthly 20-MA Breakout vs Pullback vs 60-MA 9x Base Candle -->
+      <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <button id="btn-mmode-breakout" type="button" class="flex items-center justify-between gap-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-3.5 py-3 text-left shadow-md transition">
           <div>
-            <div class="flex items-center gap-2">
-              <span id="mmode-breakout-title" class="text-sm sm:text-base font-extrabold text-white">🔥 월봉 20선 돌파 리스트</span>
-              <span id="mmode-breakout-count" class="tabular-nums rounded-full bg-emerald-400 px-2.5 py-0.5 text-xs font-extrabold text-slate-950">0종목</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="mmode-breakout-title" class="text-sm font-extrabold text-white">🔥 월봉 20선 돌파</span>
+              <span id="mmode-breakout-count" class="tabular-nums rounded-full bg-emerald-400 px-2 py-0.5 text-[11px] font-extrabold text-slate-950">0종목</span>
             </div>
-            <p id="mmode-breakout-sub" class="mt-0.5 text-[11px] sm:text-xs text-emerald-100/90">직전 12개월 중 10개월+ 20선 아래 침체 후 양봉 몸통(≥40%) 돌파 · 월 거래대금 3,000억+</p>
+            <p id="mmode-breakout-sub" class="mt-0.5 text-[11px] text-emerald-100/90">10/12개월 침체 후 양봉(≥40%) 20선 돌파 · 3,000억+</p>
           </div>
-          <span class="shrink-0 text-xs font-bold text-emerald-300">보기 ▸</span>
+          <span class="shrink-0 text-xs font-bold text-emerald-300">▸</span>
         </button>
 
-        <button id="btn-mmode-pullback" type="button" class="flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80">
+        <button id="btn-mmode-pullback" type="button" class="flex items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80">
           <div>
-            <div class="flex items-center gap-2">
-              <span id="mmode-pullback-title" class="text-sm sm:text-base font-extrabold text-slate-200">🎯 돌파 후 월봉 눌림 리스트</span>
-              <span id="mmode-pullback-count" class="tabular-nums rounded-full bg-sky-500/25 border border-sky-400/50 px-2.5 py-0.5 text-xs font-extrabold text-sky-200">0종목</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="mmode-pullback-title" class="text-sm font-extrabold text-slate-200">🎯 돌파 후 월봉 눌림</span>
+              <span id="mmode-pullback-count" class="tabular-nums rounded-full bg-sky-500/25 border border-sky-400/50 px-2 py-0.5 text-[11px] font-extrabold text-sky-200">0종목</span>
             </div>
-            <p id="mmode-pullback-sub" class="mt-0.5 text-[11px] sm:text-xs text-slate-400">월봉 20선 돌파(3,000억+) 달 이후 선택월에 파란 음봉(종가 &lt; 시가) 눌림·20선 지지 중인 종목</p>
+            <p id="mmode-pullback-sub" class="mt-0.5 text-[11px] text-slate-400">20선 돌파 이후 선택월 파란 음봉 눌림·지지 종목</p>
           </div>
-          <span class="shrink-0 text-xs font-bold text-sky-300">보기 ▸</span>
+          <span class="shrink-0 text-xs font-bold text-sky-300">▸</span>
+        </button>
+
+        <button id="btn-mmode-base60" type="button" class="flex items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-left transition hover:border-amber-400/60 hover:bg-slate-800/80">
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="mmode-base60-title" class="text-sm font-extrabold text-slate-200">⚡ 월봉 기준봉 (9배·60선)</span>
+              <span id="mmode-base60-count" class="tabular-nums rounded-full bg-amber-500/25 border border-amber-400/50 px-2 py-0.5 text-[11px] font-extrabold text-amber-200">0종목</span>
+            </div>
+            <p id="mmode-base60-sub" class="mt-0.5 text-[11px] text-slate-400">1년 평균대금 9배↑ 폭발 + 월봉 60선 양봉 종가돌파</p>
+          </div>
+          <span class="shrink-0 text-xs font-bold text-amber-300">▸</span>
         </button>
       </div>
 
@@ -801,23 +815,51 @@
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <div class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-slate-950 px-2.5 py-1.5 text-xs" title="돌파 기준월의 월간 누적 거래대금 기준입니다 (기본 3,000억 이상)">
-              <label for="select-monthly-tv" class="text-[11px] font-medium text-slate-400">돌파 월 거래대금</label>
-              <select id="select-monthly-tv" class="bg-transparent text-xs font-extrabold text-emerald-300 focus:outline-none">
-                <option value="3000" selected>3,000억 이상 (기본)</option>
-                <option value="2500">2,500억 이상</option>
-                <option value="2000">2,000억 이상</option>
-                <option value="1000">1,000억 이상</option>
-                <option value="500">500억 이상 (중소형 초입)</option>
-              </select>
+            <div id="monthly-20ma-controls" class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-slate-950 px-2.5 py-1.5 text-xs" title="돌파 기준월의 월간 누적 거래대금 기준입니다 (기본 3,000억 이상)">
+                <label for="select-monthly-tv" class="text-[11px] font-medium text-slate-400">돌파 월 거래대금</label>
+                <select id="select-monthly-tv" class="bg-transparent text-xs font-extrabold text-emerald-300 focus:outline-none">
+                  <option value="3000" selected>3,000억 이상 (기본)</option>
+                  <option value="2500">2,500억 이상</option>
+                  <option value="2000">2,000억 이상</option>
+                  <option value="1000">1,000억 이상</option>
+                  <option value="500">500억 이상 (중소형 초입)</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs" title="돌파 후 눌림 모드에서 몇 개월 이내에 20선 돌파 기준봉이 있었던 종목을 찾을지 설정합니다">
+                <label for="select-monthly-pb-window" class="text-[11px] font-medium text-slate-400">눌림 탐색범위</label>
+                <select id="select-monthly-pb-window" class="bg-transparent text-xs font-semibold text-sky-300 focus:outline-none">
+                  <option value="3">돌파 후 1~3개월 내</option>
+                  <option value="6">돌파 후 1~6개월 내</option>
+                  <option value="12" selected>돌파 후 1~12개월 내 (기본)</option>
+                </select>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs" title="돌파 후 눌림 모드에서 몇 개월 이내에 20선 돌파 기준봉이 있었던 종목을 찾을지 설정합니다">
-              <label for="select-monthly-pb-window" class="text-[11px] font-medium text-slate-400">눌림 탐색범위</label>
-              <select id="select-monthly-pb-window" class="bg-transparent text-xs font-semibold text-sky-300 focus:outline-none">
-                <option value="3">돌파 후 1~3개월 내</option>
-                <option value="6">돌파 후 1~6개월 내</option>
-                <option value="12" selected>돌파 후 1~12개월 내 (기본)</option>
-              </select>
+            <div id="monthly-base60-controls" class="hidden flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 rounded-lg border border-amber-500/45 bg-slate-950 px-2.5 py-1.5 text-xs" title="선택월 기준 최근 1년간 발생한 월봉 기준봉을 한 번에 보거나, 선택한 해당 월 1개월만 조회합니다">
+                <label for="select-monthly-base60-scope" class="text-[11px] font-medium text-slate-400">조회범위</label>
+                <select id="select-monthly-base60-scope" class="bg-transparent text-xs font-extrabold text-amber-300 focus:outline-none">
+                  <option value="RECENT12" selected>최근 1년 기준봉 모아보기 (기본)</option>
+                  <option value="SINGLE">선택월 단일 조회</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-slate-950 px-2.5 py-1.5 text-xs" title="직전 12개월 월평균 거래대금 대비 배수 기준입니다">
+                <label for="select-monthly-base60-mult" class="text-[11px] font-medium text-slate-400">1년평균 대비</label>
+                <select id="select-monthly-base60-mult" class="bg-transparent text-xs font-extrabold text-amber-300 focus:outline-none">
+                  <option value="5">5배 이상</option>
+                  <option value="9" selected>9배 이상 (기본)</option>
+                  <option value="15">15배 이상 (초폭발)</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs" title="소형 품절주 왜곡 방지를 위한 최소 월 거래대금 기준입니다">
+                <label for="select-monthly-base60-tv" class="text-[11px] font-medium text-slate-400">최소 대금</label>
+                <select id="select-monthly-base60-tv" class="bg-transparent text-xs font-semibold text-emerald-300 focus:outline-none">
+                  <option value="0">제한 없음 (순수 9배+)</option>
+                  <option value="300" selected>300억 이상 (기본)</option>
+                  <option value="500">500억 이상</option>
+                  <option value="1000">1,000억 이상</option>
+                </select>
+              </div>
             </div>
             <div class="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs">
               <label for="select-monthly-market" class="text-[11px] font-medium text-slate-400">시장</label>
@@ -859,9 +901,9 @@
       </div>
 
       <!-- Main Split: Monthly Stock List + Kiwoom-Style Monthly Candle Chart (MA10/20/60) -->
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
         <!-- LEFT: Monthly Stock List -->
-        <div id="monthly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
+        <div id="monthly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 md:col-span-5 lg:col-span-4">
           <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
@@ -907,7 +949,7 @@
         </div>
 
         <!-- RIGHT: Kiwoom-Style Monthly Candlestick + MA10 / MA20 / MA60 Chart & Breakdown -->
-        <div id="monthly-detail-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+        <div id="monthly-detail-card" class="space-y-4 md:col-span-7 lg:col-span-8 md:sticky md:top-16 md:self-start scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -927,6 +969,7 @@
                   <button id="btn-monthly-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
                 </div>
                 <button id="btn-monthly-back-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
+                <button id="btn-toggle-monthly-details" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 active:scale-95 transition">상세 보기</button>
                 <button id="btn-monthly-add-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
                   <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
                   <span>매매일지 지정</span>
@@ -934,8 +977,29 @@
               </div>
             </div>
 
+            <!-- Kiwoom HTS Style Monthly Candlestick + MA10/MA20/MA60 Canvas -->
+            <div class="mb-3.5 rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="font-bold text-slate-200">월봉 차트 · 종가 단순</span>
+                  <span class="flex items-center gap-1 font-bold text-sky-400"><span class="h-0.5 w-3.5 bg-sky-400"></span>10선</span>
+                  <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>20선</span>
+                  <span class="flex items-center gap-1 font-bold text-emerald-400"><span class="h-0.5 w-3.5 bg-emerald-400"></span>60선</span>
+                  <span class="flex items-center gap-1 font-bold text-rose-400"><span>▲</span>20월봉돌파</span>
+                  <span class="flex items-center gap-1 font-bold text-amber-300"><span>⚡</span>기준봉(9배·60선)</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
+                </div>
+                <span id="mchart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 월별 시·고·저·종가 · 20선 · 월 거래대금이 표시됩니다</span>
+              </div>
+
+              <div class="relative h-[340px] sm:h-[395px] w-full">
+                <canvas id="monthlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
+              </div>
+            </div>
+
             <!-- 4 Key Monthly Metrics Box -->
-            <div class="mb-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+            <div id="monthly-extra-metrics" class="monthly-extra-block hidden grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
               <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5">
                 <div id="mmetric-label-1" class="text-[10px] text-slate-400">선택월 종가 / 시가</div>
                 <div id="mmetric-cur-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
@@ -958,28 +1022,8 @@
               </div>
             </div>
 
-            <!-- Kiwoom HTS Style Monthly Candlestick + MA10/MA20/MA60 Canvas -->
-            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
-              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span class="font-bold text-slate-200">월봉 차트 · 종가 단순</span>
-                  <span class="flex items-center gap-1 font-bold text-sky-400"><span class="h-0.5 w-3.5 bg-sky-400"></span>10선</span>
-                  <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>20선</span>
-                  <span class="flex items-center gap-1 font-bold text-emerald-400"><span class="h-0.5 w-3.5 bg-emerald-400"></span>60선</span>
-                  <span class="flex items-center gap-1 font-bold text-rose-400"><span>▲</span>20월봉돌파</span>
-                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
-                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
-                </div>
-                <span id="mchart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 월별 시·고·저·종가 · 20선 · 월 거래대금이 표시됩니다</span>
-              </div>
-
-              <div class="relative h-[340px] sm:h-[395px] w-full">
-                <canvas id="monthlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
-              </div>
-            </div>
-
             <!-- Plain-Korean Explanation Box for Selected Monthly Stock -->
-            <div id="mdetail-verdict-box" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
+            <div id="mdetail-verdict-box" class="monthly-extra-block hidden mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
               -
             </div>
           </div>
@@ -1105,9 +1149,9 @@
       </div>
 
       <!-- Main Split: Yearly Stock List + Kiwoom-Style Yearly Candle Chart -->
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-12">
         <!-- LEFT: Yearly Stock List -->
-        <div id="yearly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 lg:col-span-5">
+        <div id="yearly-list-panel" class="flex flex-col rounded-xl border border-slate-800 bg-slate-900/80 md:col-span-5 lg:col-span-4">
           <div class="space-y-2.5 border-b border-slate-800 p-3 sm:px-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
@@ -1157,7 +1201,7 @@
         </div>
 
         <!-- RIGHT: Kiwoom-Style Yearly Candlestick + MA5 / MA10 Chart & Breakdown -->
-        <div id="yearly-detail-card" class="space-y-4 lg:col-span-7 scroll-mt-16">
+        <div id="yearly-detail-card" class="space-y-4 md:col-span-7 lg:col-span-8 md:sticky md:top-16 md:self-start scroll-mt-16">
           <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 sm:p-4">
             <!-- Detail Header -->
             <div class="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
@@ -1177,6 +1221,7 @@
                   <button id="btn-yearly-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
                 </div>
                 <button id="btn-yearly-back-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
+                <button id="btn-toggle-yearly-details" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 active:scale-95 transition">상세 보기</button>
                 <button id="btn-yearly-add-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
                   <i data-lucide="bookmark-plus" class="h-3.5 w-3.5"></i>
                   <span>매매일지 지정</span>
@@ -1184,8 +1229,27 @@
               </div>
             </div>
 
+            <!-- Kiwoom HTS Style Yearly Candlestick + MA5/MA10 Canvas -->
+            <div class="mb-3.5 rounded-xl border border-slate-800 bg-slate-950 p-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="font-bold text-slate-200">연봉 차트 · 종가 단순</span>
+                  <span class="flex items-center gap-1 font-bold text-sky-400"><span class="h-0.5 w-3.5 bg-sky-400"></span>5선</span>
+                  <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>10선</span>
+                  <span class="flex items-center gap-1 text-blue-300"><span class="h-0.5 w-3.5 border-t border-dashed border-blue-400"></span>5년 전고점 기준선</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
+                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
+                </div>
+                <span id="ychart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다</span>
+              </div>
+
+              <div class="relative h-[340px] sm:h-[390px] w-full">
+                <canvas id="yearlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
+              </div>
+            </div>
+
             <!-- 4 Key Yearly Metrics Box -->
-            <div class="mb-3.5 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
+            <div id="yearly-extra-metrics" class="yearly-extra-block hidden grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
               <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5">
                 <div class="text-[10px] text-slate-400">올해 연봉 현재가 / 시가</div>
                 <div id="ymetric-cur-price" class="tabular-nums mt-0.5 text-sm font-extrabold text-white">-</div>
@@ -1208,27 +1272,8 @@
               </div>
             </div>
 
-            <!-- Kiwoom HTS Style Yearly Candlestick + MA5/MA10 Canvas -->
-            <div class="rounded-xl border border-slate-800 bg-slate-950 p-3">
-              <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span class="font-bold text-slate-200">연봉 차트 · 종가 단순</span>
-                  <span class="flex items-center gap-1 font-bold text-sky-400"><span class="h-0.5 w-3.5 bg-sky-400"></span>5선</span>
-                  <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>10선</span>
-                  <span class="flex items-center gap-1 text-blue-300"><span class="h-0.5 w-3.5 border-t border-dashed border-blue-400"></span>5년 전고점 기준선</span>
-                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
-                  <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
-                </div>
-                <span id="ychart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다</span>
-              </div>
-
-              <div class="relative h-[340px] sm:h-[390px] w-full">
-                <canvas id="yearlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
-              </div>
-            </div>
-
             <!-- Plain-Korean Explanation Box for Selected Stock -->
-            <div id="ydetail-verdict-box" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
+            <div id="ydetail-verdict-box" class="yearly-extra-block hidden mt-3 rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
               -
             </div>
           </div>
@@ -1844,6 +1889,9 @@
           autoScrollSync: state.autoScrollSync,
           monthlyMinTv: state.monthlyMinTv,
           monthlyPbWindow: state.monthlyPbWindow,
+          monthlyBase60Scope: state.monthlyBase60Scope,
+          monthlyBase60Mult: state.monthlyBase60Mult,
+          monthlyBase60MinTv: state.monthlyBase60MinTv,
           yearlyMarket: state.yearlyMarket,
           yearlyWickLimit: state.yearlyWickLimit,
           yearlyHideParkingEtf: state.yearlyHideParkingEtf
@@ -1860,6 +1908,9 @@
       if (typeof p.autoScrollSync === 'boolean') state.autoScrollSync = p.autoScrollSync;
       if ([500, 1000, 2000, 2500, 3000].includes(Number(p.monthlyMinTv))) state.monthlyMinTv = Number(p.monthlyMinTv);
       if ([3, 6, 12].includes(Number(p.monthlyPbWindow))) state.monthlyPbWindow = Number(p.monthlyPbWindow);
+      if (['RECENT12', 'SINGLE'].includes(p.monthlyBase60Scope)) state.monthlyBase60Scope = p.monthlyBase60Scope;
+      if ([5, 9, 15].includes(Number(p.monthlyBase60Mult))) state.monthlyBase60Mult = Number(p.monthlyBase60Mult);
+      if ([0, 300, 500, 1000].includes(Number(p.monthlyBase60MinTv))) state.monthlyBase60MinTv = Number(p.monthlyBase60MinTv);
       if (['ALL', 'STOCK_ONLY', 'ETF', 'KOSPI', 'KOSDAQ'].includes(p.yearlyMarket)) state.yearlyMarket = p.yearlyMarket;
       if ([15, 20, 30, 100].includes(Number(p.yearlyWickLimit))) state.yearlyWickLimit = Number(p.yearlyWickLimit);
       if (typeof p.yearlyHideParkingEtf === 'boolean') state.yearlyHideParkingEtf = p.yearlyHideParkingEtf;
@@ -1874,6 +1925,9 @@
       setChk('check-monthly-auto-scroll-sync', state.autoScrollSync);
       setVal('select-monthly-tv', state.monthlyMinTv);
       setVal('select-monthly-pb-window', state.monthlyPbWindow);
+      setVal('select-monthly-base60-scope', state.monthlyBase60Scope);
+      setVal('select-monthly-base60-mult', state.monthlyBase60Mult);
+      setVal('select-monthly-base60-tv', state.monthlyBase60MinTv);
       setVal('select-yearly-market', state.yearlyMarket);
       setVal('select-yearly-wick', state.yearlyWickLimit);
       setChk('check-yearly-hide-parking', state.yearlyHideParkingEtf);
@@ -1923,9 +1977,12 @@
       yearlySortBy: 'PRIORITY',
       selectedYearlyCode: null,
       monthlySelectedYm: null, // null = auto-select latest month (e.g. 202612)
-      monthlyMode: 'BREAKOUT', // 'BREAKOUT' (월봉 20선 돌파) | 'PULLBACK' (돌파한 달 이후 음봉 눌림)
+      monthlyMode: 'BREAKOUT', // 'BREAKOUT' (월봉 20선 돌파) | 'PULLBACK' (돌파 후 음봉 눌림) | 'BASE60' (월봉 기준봉: 9배+ & 60선 돌파)
       monthlyMinTv: 3000, // Default 3,000억 이상
       monthlyPbWindow: 12, // Post-breakout lookback months (3 / 6 / 12)
+      monthlyBase60Scope: 'RECENT12', // 'RECENT12' (최근 1년 모아보기) | 'SINGLE' (선택월 단일 조회)
+      monthlyBase60Mult: 9, // Default 9x prior 12-month avg trading value
+      monthlyBase60MinTv: 300, // Default 300억 이상 (품절주 왜곡 방지)
       monthlyMarket: 'ALL',
       monthlyTypeFilter: 'ALL',
       monthlySectorFilter: 'ALL',
@@ -6795,11 +6852,73 @@
       };
     }
 
+    function evalMonthly60MaBaseAtIdx(bars, allCloses, idx, minMult = state.monthlyBase60Mult, minTv = state.monthlyBase60MinTv) {
+      if (!bars || idx < 12 || idx >= bars.length) return null;
+      const offsetMa = allCloses.length - bars.length;
+      const g = offsetMa + idx;
+      if (g < 60 || g >= allCloses.length) return null;
+
+      const bar = bars[idx];
+      const ym = bar[0];
+      const o = bar[1];
+      const h = bar[2];
+      const l = bar[3];
+      const c = bar[4];
+      const vol = bar[5] || 0;
+      const tvEok = Number(bar[6] ?? 0);
+
+      if (c <= o || o <= 0 || tvEok < minTv || tvEok <= 0) return null;
+
+      // Prior 12-month average trading value (bars[idx-12 .. idx-1])
+      let sumTv12 = 0;
+      for (let k = idx - 12; k < idx; k++) sumTv12 += Number(bars[k][6] ?? 0);
+      const avg12Tv = sumTv12 / 12.0;
+      if (avg12Tv <= 0) return null;
+      const tvMult12 = tvEok / avg12Tv;
+      if (tvMult12 < minMult) return null;
+
+      const calcMa = (gi, len) => {
+        if (gi < len - 1 || gi >= allCloses.length) return null;
+        let s = 0;
+        for (let k = gi - len + 1; k <= gi; k++) s += allCloses[k];
+        return s / len;
+      };
+
+      const ma60_0 = calcMa(g, 60);
+      const ma60_1 = calcMa(g - 1, 60);
+      if (ma60_0 === null || ma60_1 === null) return null;
+      const c1 = allCloses[g - 1];
+      // CrossUp(C, MA60): prior close <= prior MA60 and current bullish close > current MA60
+      if (!(c1 <= ma60_1 && c > ma60_0)) return null;
+
+      const ma10Raw = calcMa(g, 10);
+      const ma20Raw = calcMa(g, 20);
+      const rng = Math.max(1, h - l);
+      const bodyLen = c - o;
+
+      return {
+        ym, open: o, high: h, low: l, close: c, volume: vol, tvEok: Number(tvEok.toFixed(1)),
+        avg12Tv: Number(avg12Tv.toFixed(1)),
+        tvMult12: Number(tvMult12.toFixed(1)),
+        ma10: ma10Raw !== null ? Math.round(ma10Raw) : null,
+        ma20: ma20Raw !== null ? Math.round(ma20Raw) : null,
+        ma60: Math.round(ma60_0),
+        bodyGainPct: Number(((bodyLen / o) * 100).toFixed(1)),
+        bodyRatioPct: Number(((bodyLen / rng) * 100).toFixed(1)),
+        upperWickPct: Number((((h - c) / rng) * 100).toFixed(1)),
+        distMa60Pct: Number((((c - ma60_0) / ma60_0) * 100).toFixed(1))
+      };
+    }
+
     function evaluateMonthlyList(mode = state.monthlyMode, targetYm = getActiveMonthlyTargetYm(), minTv = state.monthlyMinTv) {
       const isPbMode = mode === 'PULLBACK';
+      const isBase60Mode = mode === 'BASE60';
       const { maxYm } = getMonthlyYmBounds();
       const rawArchive = Array.isArray(state.dataset.monthlyArchive) ? state.dataset.monthlyArchive : [];
       const pbWindow = Number(state.monthlyPbWindow) || 12;
+      const base60Scope = state.monthlyBase60Scope || 'RECENT12';
+      const base60Mult = Number(state.monthlyBase60Mult) || 9;
+      const base60MinTv = Number(state.monthlyBase60MinTv ?? 300);
 
       const out = [];
       for (const item of rawArchive) {
@@ -6845,7 +6964,110 @@
           }
         }
 
-        if (!isPbMode) {
+        if (isBase60Mode) {
+          // BASE60 MODE: Monthly Base Candle (>=9x 12m avg trading value + CrossUp MA60)
+          let foundBase = null;
+          let foundBaseIdx = -1;
+          if (base60Scope === 'SINGLE') {
+            foundBase = evalMonthly60MaBaseAtIdx(bars, allCloses, tIdx, base60Mult, base60MinTv);
+            if (foundBase) foundBaseIdx = tIdx;
+          } else {
+            // RECENT12: scan targetYm back 12 months and pick the most recent qualifying base candle!
+            for (let bIdx = tIdx; bIdx >= Math.max(12, tIdx - 11); bIdx--) {
+              const evB = evalMonthly60MaBaseAtIdx(bars, allCloses, bIdx, base60Mult, base60MinTv);
+              if (evB) {
+                foundBase = evB;
+                foundBaseIdx = bIdx;
+                break;
+              }
+            }
+          }
+          if (!foundBase && !item.isCustomLookup) continue;
+
+          const monthsSinceBo = foundBaseIdx >= 0 ? (tIdx - foundBaseIdx) : 0;
+          const holdsMa60Now = Boolean(curMa60 && c >= curMa60);
+          const isPullingBackNow = Boolean(foundBase && monthsSinceBo >= 1 && c < o && curMa60 && c >= curMa60 * 0.95);
+          const distMa60NowPct = curMa60 && curMa60 > 0 ? Number((((c - curMa60) / curMa60) * 100).toFixed(1)) : 0;
+          const distMa20NowPct = curMa20 && curMa20 > 0 ? Number((((c - curMa20) / curMa20) * 100).toFixed(1)) : 0;
+
+          let baseFutureMaxHigh = null;
+          let baseFutureMaxYm = null;
+          let baseFutureMaxGainPct = null;
+          if (foundBaseIdx >= 0 && foundBaseIdx < bars.length - 1 && foundBase.close > 0) {
+            for (let f = foundBaseIdx + 1; f < bars.length; f++) {
+              if (baseFutureMaxHigh === null || bars[f][2] > baseFutureMaxHigh) {
+                baseFutureMaxHigh = bars[f][2];
+                baseFutureMaxYm = bars[f][0];
+              }
+            }
+            if (baseFutureMaxHigh !== null) {
+              baseFutureMaxGainPct = Number((((baseFutureMaxHigh - foundBase.close) / foundBase.close) * 100).toFixed(1));
+            }
+          }
+
+          let badgeText = '조건 미충족 (직접조회)';
+          let badgeCls = 'border-slate-600 bg-slate-800 text-slate-300';
+          let priority = 0;
+          if (foundBase) {
+            const mStr = `${foundBase.tvMult12.toFixed(1)}배`;
+            const ymStr = fmtYmShort(foundBase.ym);
+            if (monthsSinceBo === 0) {
+              badgeText = `⚡ ${ymStr} 당월 기준봉 (${mStr} · 60선 돌파)`;
+              badgeCls = 'border-amber-400/80 bg-amber-500/25 text-amber-200';
+              priority = 400 + Math.min(180, foundBase.tvMult12 * 3) + Math.min(100, foundBase.tvEok / 100);
+            } else if (isPullingBackNow) {
+              badgeText = `⚡ ${ymStr} 기준봉(${mStr}) → 음봉 눌림중`;
+              badgeCls = 'border-sky-400/75 bg-sky-500/20 text-sky-200';
+              priority = 320 + Math.min(150, foundBase.tvMult12 * 2) - monthsSinceBo * 4;
+            } else if (holdsMa60Now) {
+              badgeText = `⚡ ${ymStr} 기준봉(${mStr}) · 60선 위 유지`;
+              badgeCls = 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200';
+              priority = 260 + Math.min(150, foundBase.tvMult12 * 2) - monthsSinceBo * 5;
+            } else {
+              badgeText = `⚡ ${ymStr} 기준봉(${mStr}) · 조정중`;
+              badgeCls = 'border-slate-500/70 bg-slate-800/80 text-slate-300';
+              priority = 160 + Math.min(100, foundBase.tvMult12 * 1.5) - monthsSinceBo * 5;
+            }
+          }
+
+          out.push({
+            ...item,
+            sectorMajor: item.sectorMajor || (item.sector ? String(item.sector).split('·')[0].trim() : '기타'),
+            ym, open: o, high: h, low: l, close: c, volume: vol, tvEok,
+            latestClose,
+            isHistoricalYm: foundBase ? (foundBase.ym < maxYm) : (ym < maxYm),
+            futureMaxHigh: baseFutureMaxHigh,
+            futureMaxYm: baseFutureMaxYm,
+            futureMaxGainPct: baseFutureMaxGainPct,
+            ma10: curMa10,
+            ma20: curMa20,
+            ma60: curMa60,
+            underMonths12: 0,
+            crossType: 'BASE60',
+            isBodyPierce: false,
+            bodyGainPct: foundBase ? foundBase.bodyGainPct : (o > 0 ? Number((((c - o) / o) * 100).toFixed(1)) : 0),
+            bodyRatioPct: foundBase ? foundBase.bodyRatioPct : 0,
+            upperWickPct: foundBase ? foundBase.upperWickPct : 0,
+            distMa20Pct: distMa20NowPct,
+            distMa60Pct: distMa60NowPct,
+            boYm: foundBase ? foundBase.ym : ym,
+            boTvEok: foundBase ? foundBase.tvEok : tvEok,
+            boOpen: foundBase ? foundBase.open : o,
+            boClose: foundBase ? foundBase.close : c,
+            boMa60: foundBase ? foundBase.ma60 : curMa60,
+            avg12Tv: foundBase ? foundBase.avg12Tv : 0,
+            tvMult12: foundBase ? foundBase.tvMult12 : 0,
+            monthsSinceBo,
+            holdsMa60Now,
+            isPullingBackNow,
+            matched: Boolean(foundBase),
+            isPullbackItem: false,
+            isBase60Item: true,
+            badgeText, badgeCls, priority,
+            targetBarIdx: tIdx,
+            boBarIdx: foundBaseIdx
+          });
+        } else if (!isPbMode) {
           const evBo = evalMonthly20MaAtIdx(bars, allCloses, tIdx, minTv);
           if (!evBo && !item.isCustomLookup) continue;
 
@@ -6993,15 +7215,20 @@
       const targetYm = getActiveMonthlyTargetYm();
       const boMatched = filterByMonthlyMarket(evaluateMonthlyList('BREAKOUT', targetYm)).filter((x) => x.matched);
       const pbMatched = filterByMonthlyMarket(evaluateMonthlyList('PULLBACK', targetYm)).filter((x) => x.matched);
+      const b60Matched = filterByMonthlyMarket(evaluateMonthlyList('BASE60', targetYm)).filter((x) => x.matched);
 
       const badge = document.getElementById('monthly-badge-count');
       if (badge) {
-        badge.textContent = state.monthlyMode === 'PULLBACK' ? String(pbMatched.length) : String(boMatched.length);
+        badge.textContent = state.monthlyMode === 'PULLBACK'
+          ? String(pbMatched.length)
+          : (state.monthlyMode === 'BASE60' ? String(b60Matched.length) : String(boMatched.length));
       }
       const boCntEl = document.getElementById('mmode-breakout-count');
       if (boCntEl) boCntEl.textContent = `${boMatched.length}종목`;
       const pbCntEl = document.getElementById('mmode-pullback-count');
       if (pbCntEl) pbCntEl.textContent = `${pbMatched.length}종목`;
+      const b60CntEl = document.getElementById('mmode-base60-count');
+      if (b60CntEl) b60CntEl.textContent = `${b60Matched.length}종목`;
     }
 
     function renderMonthlyYmControls() {
@@ -7061,26 +7288,44 @@
       const inProg = isLatestMonthInProgress();
       const ymLabel = `${fmtYmDot(targetYm)}${targetYm === maxYm ? (inProg ? ' (진행중)' : ' (말일확정)') : ' (말일확정)'}`;
       const isPb = state.monthlyMode === 'PULLBACK';
+      const isBase60 = state.monthlyMode === 'BASE60';
       const tvLabel = `${fmtNum(state.monthlyMinTv)}억+`;
+      const b60Mult = Number(state.monthlyBase60Mult) || 9;
+      const b60TvLbl = state.monthlyBase60MinTv > 0 ? `${fmtNum(state.monthlyBase60MinTv)}억+` : '대금제한없음';
 
       const boTitleEl = document.getElementById('mmode-breakout-title');
       const boSubEl = document.getElementById('mmode-breakout-sub');
       const pbTitleEl = document.getElementById('mmode-pullback-title');
       const pbSubEl = document.getElementById('mmode-pullback-sub');
-      if (boTitleEl) boTitleEl.textContent = `🔥 ${fmtYmDot(targetYm)} 월봉 20선 돌파 리스트`;
-      if (boSubEl) boSubEl.textContent = `직전 12개월 중 10개월+ 20선 아래 침체 후 양봉 몸통(≥40%) 상향돌파 · 월 거래대금 ${tvLabel}`;
-      if (pbTitleEl) pbTitleEl.textContent = `🎯 돌파 후 ${fmtYmDot(targetYm)} 월봉 눌림 리스트`;
-      if (pbSubEl) pbSubEl.textContent = `직전 1~${state.monthlyPbWindow}개월 내 월봉 20선 돌파(${tvLabel}) 이후 ${fmtYmDot(targetYm)} 파란 음봉 눌림·20선 지지 종목`;
+      const b60TitleEl = document.getElementById('mmode-base60-title');
+      const b60SubEl = document.getElementById('mmode-base60-sub');
+      if (boTitleEl) boTitleEl.textContent = `🔥 ${fmtYmShort(targetYm)} 월봉 20선 돌파`;
+      if (boSubEl) boSubEl.textContent = `10/12개월 침체 후 양봉(≥40%) 20선 돌파 · ${tvLabel}`;
+      if (pbTitleEl) pbTitleEl.textContent = `🎯 돌파 후 ${fmtYmShort(targetYm)} 월봉 눌림`;
+      if (pbSubEl) pbSubEl.textContent = `20선 돌파(${tvLabel}) 이후 ${fmtYmShort(targetYm)} 파란 음봉 눌림·지지`;
+      if (b60TitleEl) b60TitleEl.textContent = `⚡ 월봉 기준봉 (${b60Mult}배·60선)`;
+      if (b60SubEl) b60SubEl.textContent = `1년 평균대금 ${b60Mult}배↑ 폭발 + 월봉 60선 양봉 종가돌파 (${b60TvLbl})`;
 
       const btnBo = document.getElementById('btn-mmode-breakout');
       const btnPb = document.getElementById('btn-mmode-pullback');
-      if (btnBo && btnPb) {
-        btnBo.className = !isPb
-          ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-4 py-3 text-left shadow-md transition'
-          : 'flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-emerald-400/60 hover:bg-slate-800/80';
+      const btnB60 = document.getElementById('btn-mmode-base60');
+      if (btnBo && btnPb && btnB60) {
+        btnBo.className = (!isPb && !isBase60)
+          ? 'flex items-center justify-between gap-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-3.5 py-3 text-left shadow-md transition'
+          : 'flex items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-left transition hover:border-emerald-400/60 hover:bg-slate-800/80';
         btnPb.className = isPb
-          ? 'flex items-center justify-between gap-3 rounded-xl border-2 border-sky-400 bg-sky-500/15 px-4 py-3 text-left shadow-md transition'
-          : 'flex items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80';
+          ? 'flex items-center justify-between gap-2.5 rounded-xl border-2 border-sky-400 bg-sky-500/15 px-3.5 py-3 text-left shadow-md transition'
+          : 'flex items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-left transition hover:border-sky-400/60 hover:bg-slate-800/80';
+        btnB60.className = isBase60
+          ? 'flex items-center justify-between gap-2.5 rounded-xl border-2 border-amber-400 bg-amber-500/15 px-3.5 py-3 text-left shadow-md transition'
+          : 'flex items-center justify-between gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-left transition hover:border-amber-400/60 hover:bg-slate-800/80';
+      }
+
+      document.getElementById('monthly-20ma-controls')?.classList.toggle('hidden', isBase60);
+      const b60Ctrl = document.getElementById('monthly-base60-controls');
+      if (b60Ctrl) {
+        b60Ctrl.classList.toggle('hidden', !isBase60);
+        b60Ctrl.classList.toggle('flex', isBase60);
       }
 
       const tagEl = document.getElementById('monthly-mode-tag');
@@ -7088,7 +7333,25 @@
       const descEl = document.getElementById('monthly-mode-desc');
       const listHeading = document.getElementById('monthly-list-heading');
 
-      if (isPb) {
+      if (isBase60) {
+        const scopeTxt = state.monthlyBase60Scope === 'SINGLE' ? `${ymLabel} 단일월` : `${ymLabel} 기준 최근 1년`;
+        if (tagEl) {
+          tagEl.textContent = `월봉 기준봉 (${b60Mult}배·60선)`;
+          tagEl.className = 'rounded-md bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-slate-950';
+        }
+        if (titleEl) titleEl.textContent = `${scopeTxt} 월봉 기준봉 (1년 평균대금 ${b60Mult}배↑ 폭발 + 월봉 60선 돌파)`;
+        if (descEl) {
+          descEl.innerHTML = `<strong>${scopeTxt}</strong> 범위에서 직전 12개월 월평균 거래대금 대비 <strong>${b60Mult}배 이상 대량 수급</strong>(${b60TvLbl})이 터지며 <strong>빨간 양봉 종가로 월봉 60 이동평균선(하늘·초록 5년선)을 상향 돌파</strong>한 세력 기준봉 종목(예: 삼륭물산 25.04)을 포착합니다.`;
+        }
+        if (listHeading) listHeading.textContent = `⚡ 월봉 기준봉 리스트 (${state.monthlyBase60Scope === 'SINGLE' ? fmtYmDot(targetYm) : '최근 1년'})`;
+        document.getElementById('mkpi-title-1').textContent = '월봉 기준봉 포착 합계';
+        document.getElementById('mkpi-title-2').textContent = '🔥 15배+ 초대형 폭발';
+        document.getElementById('mkpi-sub-2').textContent = '직전 1년 평균 대비 15배 이상';
+        document.getElementById('mkpi-title-3').textContent = '💰 기준봉 평균 월 대금';
+        document.getElementById('mkpi-sub-3').textContent = `최소 기준: ${b60TvLbl}`;
+        document.getElementById('mkpi-title-4').textContent = '⚡ 평균 거래대금 폭발배수';
+        document.getElementById('mkpi-sub-4').textContent = '직전 12개월 월평균 대비 배수';
+      } else if (isPb) {
         if (tagEl) {
           tagEl.textContent = `돌파 후 ${fmtYmShort(targetYm)} 눌림`;
           tagEl.className = 'rounded-md bg-sky-400 px-2 py-0.5 text-xs font-extrabold text-slate-950';
@@ -7127,7 +7390,14 @@
       // Render mode-specific pattern filter chips
       const chipWrap = document.getElementById('monthly-type-filter-group');
       if (chipWrap) {
-        const chips = isPb
+        const chips = isBase60
+          ? [
+              { code: 'ALL', label: '전체 기준봉' },
+              { code: 'B60_15X', label: '🔥 15배+ 초대형 폭발' },
+              { code: 'B60_HOLD60', label: '✅ 60선 위 지지중' },
+              { code: 'B60_PB', label: '🎯 기준봉 후 음봉 눌림중' }
+            ]
+          : isPb
           ? [
               { code: 'ALL', label: '전체 눌림' },
               { code: 'PB_1M', label: '🔥 직전달 돌파 첫 눌림' },
@@ -7145,10 +7415,11 @@
         }
         chipWrap.innerHTML = chips.map((ch) => {
           const active = ch.code === state.monthlyTypeFilter;
+          const activeCls = isBase60
+            ? 'border-amber-400/75 bg-amber-500/20 font-semibold text-amber-200'
+            : (isPb ? 'border-sky-400/70 bg-sky-500/20 font-semibold text-sky-200' : 'border-emerald-400/70 bg-emerald-500/20 font-semibold text-emerald-200');
           return `<button type="button" data-mfilter="${ch.code}" class="mfilter-btn shrink-0 rounded-full border px-2.5 py-0.5 transition ${
-            active
-              ? (isPb ? 'border-sky-400/70 bg-sky-500/20 font-semibold text-sky-200' : 'border-emerald-400/70 bg-emerald-500/20 font-semibold text-emerald-200')
-              : 'border-slate-700 bg-slate-950 font-medium text-slate-300 hover:text-white'
+            active ? activeCls : 'border-slate-700 bg-slate-950 font-medium text-slate-300 hover:text-white'
           }">${ch.label}</button>`;
         }).join('');
         chipWrap.querySelectorAll('.mfilter-btn').forEach((btn) => {
@@ -7164,6 +7435,9 @@
       const tf = state.monthlyTypeFilter;
       return list.filter((x) => {
         if (x.isCustomLookup || tf === 'ALL') return true;
+        if (tf === 'B60_15X') return (x.tvMult12 || 0) >= 15;
+        if (tf === 'B60_HOLD60') return Boolean(x.holdsMa60Now);
+        if (tf === 'B60_PB') return Boolean(x.isPullingBackNow);
         if (tf === 'BO_PIERCE') return x.isBodyPierce;
         if (tf === 'BO_FIRST') return x.crossType === 'FIRST';
         if (tf === 'BO_SECOND') return x.crossType === 'SECOND';
@@ -7286,6 +7560,7 @@
 
       const targetYm = getActiveMonthlyTargetYm();
       const isPb = state.monthlyMode === 'PULLBACK';
+      const isBase60 = state.monthlyMode === 'BASE60';
       const allEvaluated = evaluateMonthlyList(state.monthlyMode, targetYm);
       const marketFiltered = filterByMonthlyMarket(allEvaluated).filter((x) => x.matched || x.isCustomLookup);
       const pureMatched = marketFiltered.filter((x) => x.matched);
@@ -7294,14 +7569,14 @@
       const scannedTot = state.dataset.monthlyScannedTotal || state.dataset.scannedTotal || 2571;
       const kospiCnt = pureMatched.filter((x) => x.market === 'KOSPI').length;
       const kosdaqCnt = pureMatched.filter((x) => x.market === 'KOSDAQ').length;
-      const highlightCnt = isPb
-        ? pureMatched.filter((x) => x.monthsSinceBo === 1).length
-        : pureMatched.filter((x) => x.isBodyPierce).length;
+      const highlightCnt = isBase60
+        ? pureMatched.filter((x) => (x.tvMult12 || 0) >= 15).length
+        : (isPb ? pureMatched.filter((x) => x.monthsSinceBo === 1).length : pureMatched.filter((x) => x.isBodyPierce).length);
       const avgTv = pureMatched.length > 0
-        ? pureMatched.reduce((a, b) => a + (isPb ? b.boTvEok : b.tvEok), 0) / pureMatched.length
+        ? pureMatched.reduce((a, b) => a + (isPb || isBase60 ? b.boTvEok : b.tvEok), 0) / pureMatched.length
         : 0;
       const avgCandlePct = pureMatched.length > 0
-        ? pureMatched.reduce((a, b) => a + (isPb ? (b.pullbackPct || 0) : b.bodyGainPct), 0) / pureMatched.length
+        ? pureMatched.reduce((a, b) => a + (isBase60 ? (b.tvMult12 || 0) : (isPb ? (b.pullbackPct || 0) : b.bodyGainPct)), 0) / pureMatched.length
         : 0;
       const avgUnder = pureMatched.length > 0
         ? pureMatched.reduce((a, b) => a + (b.underMonths12 || 0), 0) / pureMatched.length
@@ -7312,10 +7587,12 @@
       document.getElementById('mkpi-sub-1').textContent = `코스피 ${kospiCnt}종목 · 코스닥 ${kosdaqCnt}종목`;
       document.getElementById('mkpi-highlight-count').textContent = `${highlightCnt}종목`;
       document.getElementById('mkpi-avg-tv').textContent = `${fmtNum(Math.round(avgTv))}억`;
-      document.getElementById('mkpi-avg-body').textContent = `${avgCandlePct >= 0 ? '+' : ''}${avgCandlePct.toFixed(1)}%`;
-      document.getElementById('mkpi-sub-4').textContent = pureMatched.length > 0
-        ? `직전 12개월 평균 ${avgUnder.toFixed(1)}개월 20선 아래 체류`
-        : '조건 충족 종목 없음';
+      document.getElementById('mkpi-avg-body').textContent = isBase60
+        ? `${avgCandlePct.toFixed(1)}배`
+        : `${avgCandlePct >= 0 ? '+' : ''}${avgCandlePct.toFixed(1)}%`;
+      document.getElementById('mkpi-sub-4').textContent = isBase60
+        ? (pureMatched.length > 0 ? `기준봉 60선 위 유지 ${pureMatched.filter((x) => x.holdsMa60Now).length}종목` : '조건 충족 종목 없음')
+        : (pureMatched.length > 0 ? `직전 12개월 평균 ${avgUnder.toFixed(1)}개월 20선 아래 체류` : '조건 충족 종목 없음');
 
       const typePool = applyMonthlyTypeFilter(marketFiltered);
 
@@ -7385,7 +7662,7 @@
           const isSel = st.code === state.selectedMonthlyCode;
           const isJournaled = state.journal.some((j) => j.code === st.code);
           const rowCls = isSel
-            ? (isPb ? 'bg-sky-500/10 border-l-4 border-l-sky-400' : 'bg-emerald-500/10 border-l-4 border-l-emerald-400')
+            ? (isBase60 ? 'bg-amber-500/10 border-l-4 border-l-amber-400' : (isPb ? 'bg-sky-500/10 border-l-4 border-l-sky-400' : 'bg-emerald-500/10 border-l-4 border-l-emerald-400'))
             : 'hover:bg-slate-800/60 border-l-4 border-l-transparent';
           const badgeMarket = st.market === 'KOSPI'
             ? 'bg-sky-500/15 text-sky-300'
@@ -7400,14 +7677,20 @@
             ? `<span class="tabular-nums rounded bg-amber-500/15 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">이후최고 ${fmtPct(st.futureMaxGainPct)}(${fmtYmShort(st.futureMaxYm)})</span>`
             : '';
 
-          const subLine = isPb
+          const subLine = isBase60
+            ? `<span>기준봉 <strong class="tabular-nums text-amber-300">${fmtYmDot(st.boYm)} (${fmtNum(Math.round(st.boTvEok))}억 · ${st.tvMult12.toFixed(1)}배)</strong></span>
+               <span>60선 <strong class="tabular-nums text-emerald-300">${st.ma60 ? fmtNum(st.ma60) + '원' : '-'}</strong></span>`
+            : isPb
             ? `<span>돌파월 <strong class="tabular-nums text-amber-300">${fmtYmDot(st.boYm)} (${fmtNum(Math.round(st.boTvEok))}억)</strong></span>
                <span>20선 <strong class="tabular-nums text-rose-300">${st.ma20 ? fmtNum(st.ma20) + '원' : '-'}</strong> (이격 ${fmtPct(st.distMa20Pct)})</span>`
             : `<span>월대금 <strong class="tabular-nums text-amber-300">${fmtNum(Math.round(st.tvEok))}억</strong></span>
                <span>20선 <strong class="tabular-nums text-rose-300">${st.ma20 ? fmtNum(st.ma20) + '원' : '-'}</strong></span>
                <span>몸통비중 <strong class="tabular-nums text-emerald-300">${st.bodyRatioPct.toFixed(0)}%</strong></span>`;
 
-          const rightTxt = isPb
+          const rightTxt = isBase60
+            ? `<div class="tabular-nums mt-0.5 text-xs font-extrabold text-amber-300">⚡ ${st.tvMult12.toFixed(1)}배 폭발</div>
+               <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">기준봉 +${st.bodyGainPct.toFixed(1)}% (1년평균 ${fmtNum(Math.round(st.avg12Tv))}억)</div>`
+            : isPb
             ? `<div class="tabular-nums mt-0.5 text-xs font-bold text-sky-400">${fmtYmShort(st.ym)}음봉 ${(st.pullbackPct || 0).toFixed(1)}%</div>
                <div class="tabular-nums mt-0.5 text-[10px] text-slate-400">당월 ${fmtNum(Math.round(st.tvEok))}억 (${Math.round(st.tvRatioVsBoPct || 0)}%)</div>`
             : `<div class="tabular-nums mt-0.5 text-xs font-bold ${st.bodyGainPct >= 0 ? 'text-rose-400' : 'text-sky-400'}">${fmtYmShort(st.ym)}양봉 ${fmtPct(st.bodyGainPct)}</div>
@@ -7504,25 +7787,38 @@
         ? `10선 ${st.ma10 ? fmtNum(st.ma10) + '원' : '-'} · 20선 대비 ${fmtPct(st.distMa20Pct)}`
         : '20개월 미만 상장주';
 
-      document.getElementById('mmetric-label-3').textContent = st.isPullbackItem ? '돌파 기준월 · 경과개월' : '20선 하회 침체기간';
-      document.getElementById('mmetric-bo-info').textContent = st.isPullbackItem
-        ? `${fmtYmDot(st.boYm)} (${st.monthsSinceBo}개월 전)`
-        : `직전 12개월 중 ${st.underMonths12}개월`;
-      document.getElementById('mmetric-bo-sub').textContent = st.isPullbackItem
-        ? `돌파봉 시가 ${fmtNum(st.boOpen)}원 · 종가 ${fmtNum(st.boClose)}원`
-        : (st.isBodyPierce ? '시가 ≤ 20선 < 종가 (정석 몸통관통)' : (st.crossType === 'SECOND' ? '직전달 첫 돌파 후 2개월 연속 급등' : '당월 종가 20선 상향돌파'));
+      document.getElementById('mmetric-label-3').textContent = st.isBase60Item
+        ? '⚡ 기준봉 발생월 · 60선 돌파'
+        : (st.isPullbackItem ? '돌파 기준월 · 경과개월' : '20선 하회 침체기간');
+      document.getElementById('mmetric-bo-info').textContent = st.isBase60Item
+        ? `${fmtYmDot(st.boYm)} (60선 ${st.boMa60 ? fmtNum(st.boMa60) + '원' : '-'})`
+        : (st.isPullbackItem ? `${fmtYmDot(st.boYm)} (${st.monthsSinceBo}개월 전)` : `직전 12개월 중 ${st.underMonths12}개월`);
+      document.getElementById('mmetric-bo-sub').textContent = st.isBase60Item
+        ? `기준봉 ${fmtNum(st.boOpen)}→${fmtNum(st.boClose)}원 (+${st.bodyGainPct.toFixed(1)}%)`
+        : (st.isPullbackItem
+          ? `돌파봉 시가 ${fmtNum(st.boOpen)}원 · 종가 ${fmtNum(st.boClose)}원`
+          : (st.isBodyPierce ? '시가 ≤ 20선 < 종가 (정석 몸통관통)' : (st.crossType === 'SECOND' ? '직전달 첫 돌파 후 2개월 연속 급등' : '당월 종가 20선 상향돌파')));
 
-      document.getElementById('mmetric-label-4').textContent = st.isPullbackItem ? '눌림월 대금 / 돌파월 대금' : `${fmtYmDot(st.ym)} 월간 거래대금`;
-      document.getElementById('mmetric-tv').textContent = st.isPullbackItem
-        ? `${fmtNum(Math.round(st.tvEok))}억 / ${fmtNum(Math.round(st.boTvEok))}억`
-        : `${fmtNum(Math.round(st.tvEok))}억 원`;
-      document.getElementById('mmetric-tv-sub').textContent = st.isPullbackItem
-        ? `돌파월 거래대금 대비 ${Math.round(st.tvRatioVsBoPct || 0)}% 수준`
-        : `기준(${fmtNum(state.monthlyMinTv)}억) 대비 ${((st.tvEok / Math.max(1, state.monthlyMinTv)) * 100).toFixed(0)}% 달성`;
+      document.getElementById('mmetric-label-4').textContent = st.isBase60Item
+        ? '기준봉 대금 / 1년 월평균 대비'
+        : (st.isPullbackItem ? '눌림월 대금 / 돌파월 대금' : `${fmtYmDot(st.ym)} 월간 거래대금`);
+      document.getElementById('mmetric-tv').textContent = st.isBase60Item
+        ? `${fmtNum(Math.round(st.boTvEok))}억 (⚡ ${st.tvMult12.toFixed(1)}배)`
+        : (st.isPullbackItem
+          ? `${fmtNum(Math.round(st.tvEok))}억 / ${fmtNum(Math.round(st.boTvEok))}억`
+          : `${fmtNum(Math.round(st.tvEok))}억 원`);
+      document.getElementById('mmetric-tv-sub').textContent = st.isBase60Item
+        ? `직전 12개월 월평균 ${fmtNum(Math.round(st.avg12Tv))}억 대비 ${st.tvMult12.toFixed(1)}배 폭발`
+        : (st.isPullbackItem
+          ? `돌파월 거래대금 대비 ${Math.round(st.tvRatioVsBoPct || 0)}% 수준`
+          : `기준(${fmtNum(state.monthlyMinTv)}억) 대비 ${((st.tvEok / Math.max(1, state.monthlyMinTv)) * 100).toFixed(0)}% 달성`);
 
       const vBox = document.getElementById('mdetail-verdict-box');
       const lines = [];
-      if (st.isPullbackItem && st.matched) {
+      if (st.isBase60Item && st.matched) {
+        lines.push(`• <strong class="text-amber-300">[⚡ ${fmtYmDot(st.boYm)} 월봉 기준봉 — 1년 평균 거래대금 ${st.tvMult12.toFixed(1)}배 폭발 + 월봉 60선 돌파]</strong> 직전 12개월 월평균 거래대금(<strong class="tabular-nums">${fmtNum(Math.round(st.avg12Tv))}억</strong>) 대비 <strong class="tabular-nums text-amber-300">${st.tvMult12.toFixed(1)}배(${fmtNum(Math.round(st.boTvEok))}억)</strong>의 폭발적 수급이 유입되며, 시가 <strong class="tabular-nums">${fmtNum(st.boOpen)}원</strong> → 종가 <strong class="tabular-nums">${fmtNum(st.boClose)}원(+${st.bodyGainPct.toFixed(1)}%)</strong> 양봉으로 <strong>월봉 60 이동평균선(${st.boMa60 ? fmtNum(st.boMa60) + '원' : '-'})</strong>을 단숨에 돌파했습니다.`);
+        lines.push(`• <strong class="text-emerald-300">[현재 추세 및 지지 점검]</strong> 현재가 <strong class="tabular-nums">${fmtNum(st.close)}원</strong>은 현재 월봉 60선(<strong class="tabular-nums">${st.ma60 ? fmtNum(st.ma60) + '원' : '-'}</strong>) 대비 <strong class="tabular-nums">${fmtPct(st.distMa60Pct || 0)}</strong> 위치입니다. 기준봉 시가(<strong class="tabular-nums">${fmtNum(st.boOpen)}원</strong>) 및 월봉 60선 지지 구간에서 눌림목 타점을 점검하세요.`);
+      } else if (st.isPullbackItem && st.matched) {
         lines.push(`• <strong class="text-sky-300">[🎯 ${fmtYmDot(st.boYm)} 월봉 20선 돌파 → ${fmtYmDot(st.ym)} 음봉 눌림]</strong> 직전 12개월 중 <strong>${st.underMonths12}개월</strong>간 월봉 20선 아래 머물다 <strong>${fmtYmDot(st.boYm)}</strong>에 월 거래대금 <strong class="tabular-nums text-amber-300">${fmtNum(Math.round(st.boTvEok))}억</strong>·양봉(<strong class="tabular-nums">+${st.bodyGainPct.toFixed(1)}%</strong>)으로 20선을 돌파한 뒤, <strong>${fmtYmDot(st.ym)}</strong> 현재 파란 음봉(<strong class="tabular-nums">${(st.pullbackPct || 0).toFixed(1)}%</strong>)으로 조정을 받는 눌림목 구간입니다.`);
         lines.push(`• <strong class="text-emerald-300">[지지선 및 거래대금 점검]</strong> 월봉 20선(<strong class="tabular-nums">${fmtNum(st.ma20)}원</strong>) 및 돌파 기준봉 중심값(<strong class="tabular-nums">${fmtNum(st.boMidPrice)}원</strong>)·시가(<strong class="tabular-nums">${fmtNum(st.boOpen)}원</strong>) 위에서 추세를 유지 중이며, 거래대금은 돌파월 대비 <strong class="tabular-nums">${(st.tvRatioVsBoPct || 0).toFixed(1)}%</strong> 수준입니다.`);
       } else if (st.matched) {
@@ -7581,10 +7877,14 @@
       const ma20Arr = calcSeriesMa(20);
       const ma60Arr = calcSeriesMa(60);
 
-      // Detect all visible candles that satisfy the Kiwoom 20-MA Breakout formula (at >=500억 or active minTv) to plot Kiwoom ▲ red arrows!
+      // Detect all visible candles that satisfy the Kiwoom 20-MA Breakout OR 60-MA 9x Base Candle formula!
       const boFlags = bars.map((_, i) => {
         const fullIdx = fullBars.length - bars.length + i;
         return evalMonthly20MaAtIdx(fullBars, allCloses, fullIdx, Math.min(state.monthlyMinTv, 500));
+      });
+      const base60Flags = bars.map((_, i) => {
+        const fullIdx = fullBars.length - bars.length + i;
+        return evalMonthly60MaBaseAtIdx(fullBars, allCloses, fullIdx, state.monthlyBase60Mult || 9, state.monthlyBase60MinTv ?? 300);
       });
 
       const padL = 10;
@@ -7734,6 +8034,22 @@
           ctx.restore();
         }
 
+        // Monthly Base Candle (9x+ & MA60 CrossUp) Golden ⚡ Marker!
+        if (base60Flags[i]) {
+          ctx.save();
+          const bTxt = `⚡${Math.round(base60Flags[i].tvMult12)}배`;
+          ctx.font = '700 9.5px Inter, "Malgun Gothic", sans-serif';
+          const bw = ctx.measureText(bTxt).width + 8;
+          const bx = Math.min(Math.max(cx - bw / 2, padL + 2), padL + plotW - bw - 2);
+          const by = Math.max(padT + 2, yH - 17);
+          ctx.fillStyle = '#f59e0b';
+          ctx.fillRect(bx, by, bw, 13);
+          ctx.fillStyle = '#0f172a';
+          ctx.textAlign = 'center';
+          ctx.fillText(bTxt, bx + bw / 2, by + 7);
+          ctx.restore();
+        }
+
         // X-axis year/month labels (every Jan or target month)
         const mNum = ym % 100;
         if (mNum === 1 || isTarget || i === bars.length - 1) {
@@ -7773,9 +8089,9 @@
         ctx.stroke();
         ctx.restore();
       };
-      drawMa(ma60Arr, '#22c55e', 1.6);
+      drawMa(ma60Arr, '#22c55e', st.isBase60Item ? 2.5 : 1.6);
       drawMa(ma10Arr, '#38bdf8', 1.7);
-      drawMa(ma20Arr, '#ef4444', 2.5);
+      drawMa(ma20Arr, '#ef4444', st.isBase60Item ? 1.8 : 2.5);
 
       // Right-axis price tag for selected month close
       const lastY = yPrice(st.close);
@@ -7793,6 +8109,7 @@
     function exportMonthlyCsv() {
       const targetYm = getActiveMonthlyTargetYm();
       const isPb = state.monthlyMode === 'PULLBACK';
+      const isBase60 = state.monthlyMode === 'BASE60';
       const rowsToExport = Array.isArray(lastVisibleMonthlyList) && lastVisibleMonthlyList.length > 0
         ? lastVisibleMonthlyList
         : filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, targetYm)).filter((x) => x.matched);
@@ -7803,39 +8120,44 @@
       }
 
       const ymDot = fmtYmDot(targetYm);
-      const header = [
-        '기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형',
-        `${ymDot}_시가`, `${ymDot}_고가`, `${ymDot}_저가`, `${ymDot}_종가`,
-        isPb ? '음봉조정률(%)' : '양봉상승률(%)',
-        '당월거래대금(억)', '돌파기준월', '돌파월거래대금(억)',
-        '월봉20이평선', '20선이격도(%)', '12개월중20선하회개월', '현재종가'
-      ];
+      const header = isBase60
+        ? ['기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형', '기준봉발생월', '기준봉대금(억)', '직전1년월평균(억)', '폭발배수(배)', '기준봉상승률(%)', '월봉60선', '현재종가']
+        : [
+          '기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형',
+          `${ymDot}_시가`, `${ymDot}_고가`, `${ymDot}_저가`, `${ymDot}_종가`,
+          isPb ? '음봉조정률(%)' : '양봉상승률(%)',
+          '당월거래대금(억)', '돌파기준월', '돌파월거래대금(억)',
+          '월봉20이평선', '20선이격도(%)', '12개월중20선하회개월', '현재종가'
+        ];
       const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const csvLines = [header.join(',')];
       rowsToExport.forEach((s) => {
-        csvLines.push([
-          ymDot,
-          isPb ? `${fmtYmDot(s.boYm)}돌파_${ymDot}눌림` : `${ymDot}_20선돌파`,
-          esc(s.code),
-          esc(s.name),
-          esc(s.market),
-          esc(s.sector || ''),
-          esc(s.badgeText),
-          s.open, s.high, s.low, s.close,
-          isPb ? (s.pullbackPct || 0).toFixed(1) : s.bodyGainPct.toFixed(1),
-          Math.round(s.tvEok),
-          fmtYmDot(s.boYm),
-          Math.round(s.boTvEok || s.tvEok),
-          s.ma20 || '',
-          (s.distMa20Pct || 0).toFixed(1),
-          s.underMonths12 || 0,
-          s.latestClose || s.close
-        ].join(','));
+        if (isBase60) {
+          csvLines.push([
+            ymDot,
+            `월봉기준봉_${state.monthlyBase60Mult}배_60선`,
+            esc(s.code), esc(s.name), esc(s.market), esc(s.sector || ''), esc(s.badgeText),
+            fmtYmDot(s.boYm), Math.round(s.boTvEok || s.tvEok), Math.round(s.avg12Tv || 0),
+            (s.tvMult12 || 0).toFixed(1), s.bodyGainPct.toFixed(1), s.ma60 || '', s.latestClose || s.close
+          ].join(','));
+        } else {
+          csvLines.push([
+            ymDot,
+            isPb ? `${fmtYmDot(s.boYm)}돌파_${ymDot}눌림` : `${ymDot}_20선돌파`,
+            esc(s.code), esc(s.name), esc(s.market), esc(s.sector || ''), esc(s.badgeText),
+            s.open, s.high, s.low, s.close,
+            isPb ? (s.pullbackPct || 0).toFixed(1) : s.bodyGainPct.toFixed(1),
+            Math.round(s.tvEok), fmtYmDot(s.boYm), Math.round(s.boTvEok || s.tvEok),
+            s.ma20 || '', (s.distMa20Pct || 0).toFixed(1), s.underMonths12 || 0, s.latestClose || s.close
+          ].join(','));
+        }
       });
 
-      const fname = isPb
-        ? `월봉20선눌림_${targetYm}_${state.monthlyMinTv}억기준_${rowsToExport.length}종목.csv`
-        : `월봉20선돌파_${targetYm}_${state.monthlyMinTv}억기준_${rowsToExport.length}종목.csv`;
+      const fname = isBase60
+        ? `월봉기준봉_${targetYm}_${state.monthlyBase60Mult}배60선_${rowsToExport.length}종목.csv`
+        : (isPb
+          ? `월봉20선눌림_${targetYm}_${state.monthlyMinTv}억기준_${rowsToExport.length}종목.csv`
+          : `월봉20선돌파_${targetYm}_${state.monthlyMinTv}억기준_${rowsToExport.length}종목.csv`);
       triggerCsvDownload(fname, csvLines);
       showToast(`${fname} 파일을 저장했습니다! (엑셀에서 바로 열림)`);
     }
@@ -7843,6 +8165,7 @@
     function exportMonthlyKiwoomCsv() {
       const targetYm = getActiveMonthlyTargetYm();
       const isPb = state.monthlyMode === 'PULLBACK';
+      const isBase60 = state.monthlyMode === 'BASE60';
       const rowsToExport = Array.isArray(lastVisibleMonthlyList) && lastVisibleMonthlyList.length > 0
         ? lastVisibleMonthlyList
         : filterByMonthlyMarket(evaluateMonthlyList(state.monthlyMode, targetYm)).filter((x) => x.matched);
@@ -7863,7 +8186,7 @@
         }
       });
 
-      const modeSlug = isPb ? `월봉20선눌림_${targetYm}` : `월봉20선돌파_${targetYm}`;
+      const modeSlug = isBase60 ? `월봉기준봉_${targetYm}` : (isPb ? `월봉20선눌림_${targetYm}` : `월봉20선돌파_${targetYm}`);
       const fname = `키움관심종목_${modeSlug}_${codes.length}종목.csv`;
       const blob = new Blob([codes.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -8541,6 +8864,32 @@
         state.selectedMonthlyCode = null;
         renderMonthlyTab();
       });
+      document.getElementById('btn-mmode-base60')?.addEventListener('click', () => {
+        if (state.monthlyMode === 'BASE60') return;
+        state.monthlyMode = 'BASE60';
+        state.monthlyTypeFilter = 'ALL';
+        state.monthlySectorFilter = 'ALL';
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-base60-scope')?.addEventListener('change', (e) => {
+        state.monthlyBase60Scope = e.target.value || 'RECENT12';
+        saveUserPrefs();
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-base60-mult')?.addEventListener('change', (e) => {
+        state.monthlyBase60Mult = Number(e.target.value) || 9;
+        saveUserPrefs();
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
+      document.getElementById('select-monthly-base60-tv')?.addEventListener('change', (e) => {
+        state.monthlyBase60MinTv = Number(e.target.value);
+        saveUserPrefs();
+        state.selectedMonthlyCode = null;
+        renderMonthlyTab();
+      });
       document.getElementById('select-monthly-tv')?.addEventListener('change', (e) => {
         state.monthlyMinTv = Number(e.target.value) || 3000;
         saveUserPrefs();
@@ -8850,6 +9199,35 @@
       });
 
       // Prev / Next Stock Buttons (Screener, Monthly & Yearly Tabs)
+      const initDetailsToggle = (btnId, blockSelector, storageKey) => {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        const apply = (hidden) => {
+          document.querySelectorAll(blockSelector).forEach((el) => {
+            el.classList.toggle('hidden', hidden);
+          });
+          btn.textContent = hidden ? '상세 보기' : '상세 숨기기';
+          btn.classList.toggle('border-sky-500/60', !hidden);
+          btn.classList.toggle('text-sky-200', !hidden);
+        };
+        let isHidden = true;
+        try {
+          const saved = localStorage.getItem(storageKey);
+          if (saved === '0') isHidden = false;
+        } catch {}
+        apply(isHidden);
+        btn.addEventListener('click', () => {
+          isHidden = !isHidden;
+          try {
+            localStorage.setItem(storageKey, isHidden ? '1' : '0');
+          } catch {}
+          apply(isHidden);
+        });
+      };
+      initDetailsToggle('btn-toggle-screener-details', '.screener-extra-block', 'rs_hide_screener_details_v1');
+      initDetailsToggle('btn-toggle-monthly-details', '.monthly-extra-block', 'rs_hide_monthly_details_v1');
+      initDetailsToggle('btn-toggle-yearly-details', '.yearly-extra-block', 'rs_hide_yearly_details_v1');
+
       document.getElementById('btn-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));
       document.getElementById('btn-next-stock')?.addEventListener('click', () => stepSelectedStock(1));
       document.getElementById('btn-monthly-prev-stock')?.addEventListener('click', () => stepSelectedStock(-1));

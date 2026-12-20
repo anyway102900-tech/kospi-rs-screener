@@ -1073,6 +1073,28 @@ def eval_monthly_20ma_breakout_at(bars, idx, min_tv_eok=500.0):
     return under_cnt >= 10
 
 
+def eval_monthly_60ma_base_at(bars, idx, min_mult=5.0, min_tv_eok=0.0):
+    """
+    Monthly Base Candle (월봉 기준봉):
+      1. Bullish monthly candle (C > O) with monthly trading value >= min_tv_eok
+      2. Monthly trading value >= min_mult x prior 12-month average trading value (default 9x in UI, stored from 5x+)
+      3. CrossUp(C, MA60): prior month close <= prior MA60 and current month close > current MA60
+    """
+    if not bars or idx < 60 or idx >= len(bars):
+        return False
+    ym, o, h, l, c, vol, tv_eok = bars[idx]
+    if c <= o or o <= 0 or tv_eok < min_tv_eok or tv_eok <= 0:
+        return False
+    prev12_tv = [b[6] for b in bars[idx - 12 : idx]]
+    avg12_tv = sum(prev12_tv) / 12.0 if len(prev12_tv) == 12 else 0.0
+    if avg12_tv <= 0 or (tv_eok / avg12_tv) < min_mult:
+        return False
+    closes = [b[4] for b in bars]
+    ma60_0 = sum(closes[idx - 59 : idx + 1]) / 60.0
+    ma60_1 = sum(closes[idx - 60 : idx]) / 60.0
+    return closes[idx - 1] <= ma60_1 and c > ma60_0
+
+
 def collect_monthly_20ma_stocks(all_common, sector_catalog, latest_date="", force_rebuild=False, status_cb=None):
     """
     Scan 100% of domestic common stocks (2,570+) for Monthly 20-MA Long-Consolidation Breakout & Subsequent Pullbacks.
@@ -1115,11 +1137,19 @@ def collect_monthly_20ma_stocks(all_common, sector_catalog, latest_date="", forc
         if tc <= 0:
             return False
         # 1. Refresh if any recent month (>=2025-01) already qualified so current price/pullback stays live!
-        for idx in range(max(21, len(bars) - 18), len(bars)):
-            if bars[idx][0] >= min_archive_ym and eval_monthly_20ma_breakout_at(bars, idx, 500.0):
+        for idx in range(max(21, len(bars) - 24), len(bars)):
+            if bars[idx][0] >= min_archive_ym and (
+                eval_monthly_20ma_breakout_at(bars, idx, 500.0)
+                or eval_monthly_60ma_base_at(bars, idx, 5.0, 0.0)
+            ):
                 return True
-        # 2. Refresh if close is near/above 20-month MA and prior months were mostly under 20-MA
+        # 2. Refresh if close is near/above 20-month MA or crossing 60-month MA!
         closes = [b[4] for b in bars[:-1]] + [tc]
+        if len(closes) >= 61:
+            m60_cur = sum(closes[-60:]) / 60.0
+            m60_prev = sum(closes[-61:-1]) / 60.0
+            if closes[-2] <= m60_prev and tc >= m60_cur * 0.90:
+                return True
         m20_cur = _monthly_ma20_at(closes, len(closes) - 1)
         if m20_cur and tc >= m20_cur * 0.88:
             under_cnt = 0
@@ -1201,7 +1231,7 @@ def collect_monthly_20ma_stocks(all_common, sector_catalog, latest_date="", forc
             ym = bars[idx][0]
             if ym < 202407:
                 continue
-            if eval_monthly_20ma_breakout_at(bars, idx, 500.0):
+            if eval_monthly_20ma_breakout_at(bars, idx, 500.0) or eval_monthly_60ma_base_at(bars, idx, 5.0, 0.0):
                 qualified = True
                 break
         if not qualified:
