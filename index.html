@@ -998,6 +998,44 @@
               </div>
             </div>
 
+            <!-- Official Surge Catalyst & Disclosure Auto-Summary Card (Shown in BASE60 Mode right below chart) -->
+            <div id="mdetail-catalyst-card" class="hidden mb-3.5 rounded-xl border border-amber-500/35 bg-gradient-to-b from-slate-950/95 to-slate-900/90 p-3.5 shadow-sm">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800/90 pb-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs sm:text-sm font-extrabold text-amber-300">⚡ 월봉 기준봉 (9배·60선) 급등 원인 정리</span>
+                  <span id="mcatalyst-signal-badge" class="rounded-full border px-2 py-0.5 text-[11px] font-extrabold">-</span>
+                  <span id="mcatalyst-ym-tag" class="tabular-nums text-[11px] font-semibold text-slate-400">-</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="btn-copy-catalyst-one" type="button" class="flex items-center gap-1 rounded-lg border border-amber-400/55 bg-amber-500/15 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/25 active:scale-95" title="현재 선택한 종목의 기준봉 급등 원인과 후속 공시 요약을 메모장(.txt) 형식으로 복사합니다">
+                    <span>📋 이 종목 복사</span>
+                  </button>
+                  <button id="btn-copy-catalyst-all" type="button" class="flex items-center gap-1 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95" title="현재 화면에 필터링된 월봉 기준봉 리스트 전체의 급등 원인 정리를 한 번에 메모장용으로 복사합니다">
+                    <span>📋 리스트 전체 복사</span>
+                  </button>
+                  <a id="mcatalyst-naver-news" href="https://finance.naver.com" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-sky-400/60 hover:text-sky-200">네이버뉴스 ↗</a>
+                  <a id="mcatalyst-naver-disc" href="https://finance.naver.com" target="_blank" rel="noopener noreferrer" class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-sky-400/60 hover:text-sky-200">공식공시 ↗</a>
+                </div>
+              </div>
+
+              <div class="mt-2.5 space-y-2.5 text-xs">
+                <div class="rounded-lg border border-slate-800/90 bg-slate-950/75 p-2.5">
+                  <div class="flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+                    <span>⚡ 기준봉 발생월 핵심 급등 원인 (공식 뉴스 · 공시)</span>
+                  </div>
+                  <p id="mcatalyst-reason-text" class="mt-1 text-xs font-semibold leading-relaxed text-slate-100">-</p>
+                  <div id="mcatalyst-evidence-list" class="mt-2 space-y-1 text-[11px] text-slate-300"></div>
+                </div>
+
+                <div id="mcatalyst-followup-wrap" class="rounded-lg border border-slate-800/80 bg-slate-950/60 px-2.5 py-2">
+                  <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span class="shrink-0 text-[11px] font-bold text-sky-300">📌 최근 후속 공시·이슈 체크:</span>
+                    <span id="mcatalyst-followup-text" class="text-[11px] leading-relaxed text-slate-200">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- 4 Key Monthly Metrics Box -->
             <div id="monthly-extra-metrics" class="monthly-extra-block hidden grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
               <div class="rounded-lg border border-slate-800 bg-slate-950/90 p-2.5">
@@ -1798,30 +1836,52 @@
       const yearlyArchive = [...yearlyStocks, ...yearlyPullbackStocks];
       const makeDemoMonthlyItem = (code, name, market, sector, sectorMajor, boIdxOffset, boTv, curIsPb) => {
         const yms = [];
-        for (let y = 2022; y <= 2026; y++) {
+        for (let y = 2021; y <= 2026; y++) {
           for (let m = 1; m <= 12; m++) yms.push(y * 100 + m);
         }
         const bars = [];
         const allCloses = [];
-        for (let k = 0; k < 48; k++) allCloses.push(14000 - k * 80);
+        for (let k = 0; k < 48; k++) allCloses.push(9400 - k * 15);
+        const boTargetIdx = yms.length - 1 - boIdxOffset;
+        const boYmVal = yms[boTargetIdx];
         for (let i = 0; i < yms.length; i++) {
           const ym = yms[i];
-          const isBo = i === yms.length - 1 - boIdxOffset;
+          const isBo = i === boTargetIdx;
           const isLast = i === yms.length - 1;
-          let o = 8200, h = 8600, l = 7600, c = 7900, v = 1200000, tv = 420;
-          if (i < yms.length - 16) {
-            o = 11500 - i * 65; c = o - 120; h = o + 240; l = c - 200;
+          let o = 8200, h = 8600, l = 7600, c = 7900, v = 1200000, tv = 180;
+          if (i < boTargetIdx - 12) {
+            o = 9500 - (i % 18) * 65; c = o - 110; h = o + 220; l = c - 180; tv = 190;
+          } else if (i < boTargetIdx) {
+            o = 8050; c = 7850; h = 8250; l = 7650; tv = 160;
           } else if (isBo) {
             o = 8100; c = 12400; h = 13100; l = 7950; v = 35000000; tv = boTv;
           } else if (isLast && curIsPb) {
             o = 12350; c = 11100; h = 12650; l = 10750; v = 14200000; tv = 1650;
-          } else if (i > yms.length - 1 - boIdxOffset) {
-            o = 11800; c = 12300; h = 12900; l = 11400; v = 19000000; tv = 2200;
+          } else if (i > boTargetIdx) {
+            o = 11800; c = 12300; h = 12900; l = 11400; v = 19000000; tv = 1200;
           }
           bars.push([ym, o, h, l, c, v, tv]);
           allCloses.push(c);
         }
-        return { code, name, market, type: 'COMMON', sector, sectorMajor, themes: [sectorMajor], listedMonths: 108, bars, allClosesForMa: allCloses };
+        const base60Catalysts = {
+          [String(boYmVal)]: {
+            signal: 'FUNDAMENTAL',
+            signalLabel: '🟢 사업성과·수주',
+            reason: `[특징주] ${name}, 핵심 수주·실적 성장 기대감에 거래대금 폭발 및 월봉 60선 돌파`,
+            followup: '기준봉 이후 특이 희석·경보 공시 없음 (추세·지지선 중심 대응)',
+            news: [
+              {
+                date: `${String(boYmVal).slice(0, 4)}.${String(boYmVal).slice(4, 6)}.15`,
+                title: `[특징주] ${name}, 신규 공급·수주 모멘텀 부각에 강세`,
+                summary: `${name} 주가가 대규모 거래대금을 동반하며 장기 저항선을 돌파했다.`,
+                press: '연합뉴스',
+                url: `https://finance.naver.com/item/news.naver?code=${code}`
+              }
+            ],
+            disclosures: []
+          }
+        };
+        return { code, name, market, type: 'COMMON', sector, sectorMajor, themes: [sectorMajor], listedMonths: 120, bars, allClosesForMa: allCloses, base60Catalysts };
       };
       const monthlyArchive = [
         makeDemoMonthlyItem('041830', '인바디', 'KOSDAQ', '바이오·제약 · 의료기기', '바이오·제약', 0, 3850, false),
@@ -7030,6 +7090,16 @@
             }
           }
 
+          const catMap = (item.base60Catalysts && typeof item.base60Catalysts === 'object') ? item.base60Catalysts : null;
+          const catObj = (catMap && foundBase) ? (catMap[String(foundBase.ym)] || null) : null;
+          const fallbackThemeTxt = (Array.isArray(item.themes) && item.themes.length > 0)
+            ? item.themes.join(' · ')
+            : (item.sector || '주도 섹터');
+          const catalystSignal = catObj?.signal || 'THEME';
+          const catalystSignalLabel = catObj?.signalLabel || (foundBase ? '🟡 주도 테마·수급' : '');
+          const catalystReason = catObj?.reason || (foundBase ? `[${fallbackThemeTxt}] 연관 섹터·테마 대량 수급 유입 및 월봉 60선 돌파` : '');
+          const catalystFollowup = catObj?.followup || '네이버증권 뉴스·공시 원문에서 세부 이력을 확인하세요';
+
           out.push({
             ...item,
             sectorMajor: item.sectorMajor || (item.sector ? String(item.sector).split('·')[0].trim() : '기타'),
@@ -7060,6 +7130,11 @@
             monthsSinceBo,
             holdsMa60Now,
             isPullingBackNow,
+            catalyst: catObj,
+            catalystSignal,
+            catalystSignalLabel,
+            catalystReason,
+            catalystFollowup,
             matched: Boolean(foundBase),
             isPullbackItem: false,
             isBase60Item: true,
@@ -7393,6 +7468,7 @@
         const chips = isBase60
           ? [
               { code: 'ALL', label: '전체 기준봉' },
+              { code: 'B60_FUND', label: '🟢 공시·수주·실적' },
               { code: 'B60_15X', label: '🔥 15배+ 초대형 폭발' },
               { code: 'B60_HOLD60', label: '✅ 60선 위 지지중' },
               { code: 'B60_PB', label: '🎯 기준봉 후 음봉 눌림중' }
@@ -7431,10 +7507,77 @@
       }
     }
 
+    function getCatalystBadgeCls(signal) {
+      if (signal === 'FUNDAMENTAL') return 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200';
+      if (signal === 'CAUTION') return 'border-rose-400/75 bg-rose-500/25 text-rose-200';
+      return 'border-amber-400/65 bg-amber-500/15 text-amber-200';
+    }
+
+    function formatBase60SingleMemo(st) {
+      if (!st) return '';
+      return [
+        `[⚡ 월봉 기준봉(9배·60선) 급등 원인 메모]`,
+        `■ 종목: ${st.name} (${st.code}) | ${st.market} · [${st.sector || '일반주'}]`,
+        `■ 기준봉: ${fmtYmDot(st.boYm)} | 월대금 ${fmtNum(Math.round(st.boTvEok || st.tvEok))}억 (1년평균 ${fmtNum(Math.round(st.avg12Tv || 0))}억 대비 ${(st.tvMult12 || 0).toFixed(1)}배) | 양봉 +${(st.bodyGainPct || 0).toFixed(1)}% | 현재가 ${fmtNum(st.close)}원`,
+        `■ 재료분류: ${st.catalystSignalLabel || '🟡 주도 테마·수급'}`,
+        `■ 급등원인: ${st.catalystReason || '-'}`,
+        `■ 최근체크: ${st.catalystFollowup || '-'}`,
+        `■ 확인링크: https://finance.naver.com/item/news.naver?code=${st.code}`
+      ].join('\r\n');
+    }
+
+    function formatBase60ListMemo(list) {
+      if (!Array.isArray(list) || list.length === 0) return '';
+      const targetYm = getActiveMonthlyTargetYm();
+      const scopeTxt = state.monthlyBase60Scope === 'SINGLE' ? `${fmtYmDot(targetYm)} 단일월` : `${fmtYmDot(targetYm)} 기준 최근 1년`;
+      const tvTxt = state.monthlyBase60MinTv > 0 ? `${fmtNum(state.monthlyBase60MinTv)}억+` : '제한없음';
+      const lines = [
+        `====================================================================`,
+        `[⚡ 월봉 기준봉 (${state.monthlyBase60Mult}배·60선 돌파) 급등 원인 메모장 정리]`,
+        `조회범위: ${scopeTxt} | 조건: 1년평균 ${state.monthlyBase60Mult}배↑ · 월대금 ${tvTxt} | 포착: ${list.length}종목`,
+        `====================================================================`,
+        ``
+      ];
+      list.forEach((st, idx) => {
+        lines.push(`${idx + 1}. ${st.name}(${st.code}) [${st.market} · ${st.sector || '일반'}] — ${st.catalystSignalLabel || '🟡 주도 테마·수급'}`);
+        lines.push(`   • 기준봉: ${fmtYmDot(st.boYm)} | 월대금 ${fmtNum(Math.round(st.boTvEok || st.tvEok))}억 (${(st.tvMult12 || 0).toFixed(1)}배) | 양봉 +${(st.bodyGainPct || 0).toFixed(1)}% | 현재가 ${fmtNum(st.close)}원`);
+        lines.push(`   • 급등원인: ${st.catalystReason || '-'}`);
+        lines.push(`   • 최근체크: ${st.catalystFollowup || '-'}`);
+        lines.push(``);
+      });
+      return lines.join('\r\n');
+    }
+
+    function copyBase60CatalystMemo(mode = 'ONE') {
+      if (mode === 'ALL') {
+        const list = (Array.isArray(lastVisibleMonthlyList) && lastVisibleMonthlyList.length > 0)
+          ? lastVisibleMonthlyList.filter((x) => x.isBase60Item && x.matched)
+          : filterByMonthlyMarket(evaluateMonthlyList('BASE60', getActiveMonthlyTargetYm())).filter((x) => x.matched);
+        if (list.length === 0) {
+          showToast('복사할 월봉 기준봉 종목이 없습니다.', true);
+          return;
+        }
+        const txt = formatBase60ListMemo(list);
+        copyTextFallback(txt, `월봉 기준봉 ${list.length}종목 급등 원인 전체 리스트를 복사했습니다! (메모장에 붙여넣기 하세요)`);
+        return;
+      }
+      const list = Array.isArray(lastVisibleMonthlyList) && lastVisibleMonthlyList.length > 0
+        ? lastVisibleMonthlyList
+        : evaluateMonthlyList(state.monthlyMode, getActiveMonthlyTargetYm());
+      const st = list.find((x) => x.code === state.selectedMonthlyCode) || list[0];
+      if (!st) {
+        showToast('선택된 종목이 없습니다.', true);
+        return;
+      }
+      const txt = formatBase60SingleMemo(st);
+      copyTextFallback(txt, `${st.name}(${st.code}) 급등 원인 메모를 복사했습니다!`);
+    }
+
     function applyMonthlyTypeFilter(list) {
       const tf = state.monthlyTypeFilter;
       return list.filter((x) => {
         if (x.isCustomLookup || tf === 'ALL') return true;
+        if (tf === 'B60_FUND') return x.catalystSignal === 'FUNDAMENTAL';
         if (tf === 'B60_15X') return (x.tvMult12 || 0) >= 15;
         if (tf === 'B60_HOLD60') return Boolean(x.holdsMa60Now);
         if (tf === 'B60_PB') return Boolean(x.isPullingBackNow);
@@ -7676,6 +7819,12 @@
           const futureTag = st.isHistoricalYm && st.futureMaxGainPct !== null
             ? `<span class="tabular-nums rounded bg-amber-500/15 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">이후최고 ${fmtPct(st.futureMaxGainPct)}(${fmtYmShort(st.futureMaxYm)})</span>`
             : '';
+          const catChip = isBase60 && st.matched && st.catalystSignalLabel
+            ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getCatalystBadgeCls(st.catalystSignal)}">${escapeHtml(st.catalystSignalLabel)}</span>`
+            : '';
+          const catReasonLine = isBase60 && st.matched && st.catalystReason
+            ? `<div class="mt-1 truncate text-[10.5px] text-slate-300/90" title="${escapeHtml(st.catalystReason)}">💡 ${escapeHtml(st.catalystReason)}</div>`
+            : '';
 
           const subLine = isBase60
             ? `<span>기준봉 <strong class="tabular-nums text-amber-300">${fmtYmDot(st.boYm)} (${fmtNum(Math.round(st.boTvEok))}억 · ${st.tvMult12.toFixed(1)}배)</strong></span>
@@ -7708,11 +7857,13 @@
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
+                    ${catChip}
                     ${futureTag}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-slate-400">
                     ${subLine}
                   </div>
+                  ${catReasonLine}
                 </div>
                 <div class="shrink-0 text-right">
                   <div class="tabular-nums text-sm font-extrabold text-white">${fmtNum(st.close)}원</div>
@@ -7831,6 +7982,58 @@
         lines.push(`• <strong class="text-amber-300">[📈 ${fmtYmDot(st.ym)} 이후 실전 결과 복기]</strong> ${fmtYmDot(st.ym)} 종가(<strong class="tabular-nums">${fmtNum(st.close)}원</strong>) 이후 최고 <strong class="tabular-nums">${fmtNum(st.futureMaxHigh)}원(${fmtYmDot(st.futureMaxYm)}, ${fmtPct(st.futureMaxGainPct)})</strong>까지 상승 · 최근 종가 <strong class="tabular-nums">${fmtNum(st.latestClose)}원</strong>.`);
       }
       vBox.innerHTML = lines.join('<br/>');
+
+      // Official Surge Catalyst & Disclosure Auto-Summary Card (Right below chart for BASE60)
+      const catCard = document.getElementById('mdetail-catalyst-card');
+      if (catCard) {
+        const showCat = Boolean(st.isBase60Item && st.matched);
+        catCard.classList.toggle('hidden', !showCat);
+        if (showCat) {
+          const sigBadge = document.getElementById('mcatalyst-signal-badge');
+          if (sigBadge) {
+            sigBadge.textContent = st.catalystSignalLabel || '🟡 주도 테마·수급';
+            sigBadge.className = `rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${getCatalystBadgeCls(st.catalystSignal)}`;
+          }
+          const ymTag = document.getElementById('mcatalyst-ym-tag');
+          if (ymTag) {
+            ymTag.textContent = `${fmtYmDot(st.boYm)} 기준봉 · ${(st.tvMult12 || 0).toFixed(1)}배(${fmtNum(Math.round(st.boTvEok || st.tvEok))}억) · 양봉 +${(st.bodyGainPct || 0).toFixed(1)}%`;
+          }
+          const newsLink = document.getElementById('mcatalyst-naver-news');
+          if (newsLink) newsLink.href = `https://finance.naver.com/item/news.naver?code=${encodeURIComponent(st.code)}`;
+          const discLink = document.getElementById('mcatalyst-naver-disc');
+          if (discLink) discLink.href = `https://finance.naver.com/item/news_notice.naver?code=${encodeURIComponent(st.code)}`;
+
+          const reasonEl = document.getElementById('mcatalyst-reason-text');
+          if (reasonEl) reasonEl.textContent = st.catalystReason || '-';
+
+          const evListEl = document.getElementById('mcatalyst-evidence-list');
+          if (evListEl) {
+            const catNews = Array.isArray(st.catalyst?.news) ? st.catalyst.news : [];
+            const catDiscs = Array.isArray(st.catalyst?.disclosures) ? st.catalyst.disclosures : [];
+            const evRows = [];
+            catDiscs.slice(0, 2).forEach((d) => {
+              evRows.push(`<div class="flex flex-wrap items-center gap-1.5"><span class="rounded bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">공시 ${escapeHtml(d.date || '')}</span><span class="text-slate-200 font-medium">${escapeHtml(d.title || '')}</span></div>`);
+            });
+            catNews.slice(0, 2).forEach((n) => {
+              const linkHtml = n.url
+                ? `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[10px] font-bold text-sky-300 hover:underline">[원문 ↗]</a>`
+                : '';
+              evRows.push(`<div class="flex flex-wrap items-center gap-1.5"><span class="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${escapeHtml(n.press || '뉴스')} · ${escapeHtml(n.date || '')}</span><span class="text-slate-200">${escapeHtml(n.title || '')}</span>${linkHtml}</div>`);
+            });
+            evListEl.innerHTML = evRows.join('');
+            evListEl.classList.toggle('hidden', evRows.length === 0);
+          }
+
+          const fwWrap = document.getElementById('mcatalyst-followup-wrap');
+          const fwEl = document.getElementById('mcatalyst-followup-text');
+          if (fwEl) fwEl.textContent = st.catalystFollowup || '-';
+          if (fwWrap) {
+            fwWrap.className = st.catalystSignal === 'CAUTION'
+              ? 'rounded-lg border border-rose-500/45 bg-rose-950/35 px-2.5 py-2'
+              : 'rounded-lg border border-slate-800/80 bg-slate-950/60 px-2.5 py-2';
+          }
+        }
+      }
 
       drawKiwoomMonthlyChart(st);
     }
@@ -8121,7 +8324,7 @@
 
       const ymDot = fmtYmDot(targetYm);
       const header = isBase60
-        ? ['기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형', '기준봉발생월', '기준봉대금(억)', '직전1년월평균(억)', '폭발배수(배)', '기준봉상승률(%)', '월봉60선', '현재종가']
+        ? ['기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형', '기준봉발생월', '기준봉대금(억)', '직전1년월평균(억)', '폭발배수(배)', '기준봉상승률(%)', '월봉60선', '현재종가', '재료분류', '기준봉_급등원인', '최근_후속공시']
         : [
           '기준월', '구분', '종목코드', '종목명', '시장', '섹터분류', '포착유형',
           `${ymDot}_시가`, `${ymDot}_고가`, `${ymDot}_저가`, `${ymDot}_종가`,
@@ -8138,7 +8341,8 @@
             `월봉기준봉_${state.monthlyBase60Mult}배_60선`,
             esc(s.code), esc(s.name), esc(s.market), esc(s.sector || ''), esc(s.badgeText),
             fmtYmDot(s.boYm), Math.round(s.boTvEok || s.tvEok), Math.round(s.avg12Tv || 0),
-            (s.tvMult12 || 0).toFixed(1), s.bodyGainPct.toFixed(1), s.ma60 || '', s.latestClose || s.close
+            (s.tvMult12 || 0).toFixed(1), s.bodyGainPct.toFixed(1), s.ma60 || '', s.latestClose || s.close,
+            esc(s.catalystSignalLabel || ''), esc(s.catalystReason || ''), esc(s.catalystFollowup || '')
           ].join(','));
         } else {
           csvLines.push([
@@ -8842,6 +9046,8 @@
       // Monthly 20-MA Breakout & Pullback Tab Event Bindings
       document.getElementById('btn-export-monthly-csv')?.addEventListener('click', exportMonthlyCsv);
       document.getElementById('btn-export-monthly-kiwoom')?.addEventListener('click', exportMonthlyKiwoomCsv);
+      document.getElementById('btn-copy-catalyst-one')?.addEventListener('click', () => copyBase60CatalystMemo('ONE'));
+      document.getElementById('btn-copy-catalyst-all')?.addEventListener('click', () => copyBase60CatalystMemo('ALL'));
       document.getElementById('select-monthly-ym')?.addEventListener('change', (e) => {
         state.monthlySelectedYm = Number(e.target.value);
         state.selectedMonthlyCode = null;

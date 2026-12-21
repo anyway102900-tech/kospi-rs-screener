@@ -8,6 +8,7 @@ KOSPI RS 주도주 검색기 - 코스피·코스닥 전 종목 + 4개월(80거�
 - 스레드별 HTTPS Keep-Alive 연결로 고속 전수 스캔 및 실시간 진행률(/api/status) 제공
 """
 
+import html
 import json
 import math
 import os
@@ -26,6 +27,7 @@ CACHE_FILE = os.path.join(BASE_DIR, "live_market_data.json")
 SECTOR_CACHE_FILE = os.path.join(BASE_DIR, "sector_theme_cache.json")
 YEARLY_CACHE_FILE = os.path.join(BASE_DIR, "yearly_candles_cache.json")
 MONTHLY_CACHE_FILE = os.path.join(BASE_DIR, "monthly_candles_cache.json")
+MONTHLY_CATALYST_CACHE_FILE = os.path.join(BASE_DIR, "monthly_catalyst_cache.json")
 DEFAULT_PORT = 8090
 
 NAVER_BASE = "https://m.stock.naver.com"
@@ -1095,6 +1097,392 @@ def eval_monthly_60ma_base_at(bars, idx, min_mult=5.0, min_tv_eok=0.0):
     return closes[idx - 1] <= ma60_1 and c > ma60_0
 
 
+_FUND_DISC_KW = (
+    "단일판매", "공급계약", "자기주식소각", "주식소각", "자기주식취득", "무상증자",
+    "영업(잠정)실적", "잠정실적", "매출액또는손익구조", "특허", "품목허가", "임상", "타법인주식", "수주"
+)
+_GOV_DISC_KW = ("최대주주 변경", "최대주주변경", "경영권", "공개매수", "합병", "분할")
+_CAUTION_WARN_KW = ("투자위험종목 지정", "투자위험종목지정", "불성실공시", "관리종목", "감자결정", "상장적격성")
+_CAUTION_DILUTE_KW = ("유상증자결정", "전환청구권행사", "전환청구권·신주인수권", "추가상장(국내CB", "추가상장(해외CB", "추가상장(BW", "신주인수권행사", "전환사채권발행결정")
+_NOISE_DISC_KW = ("주주명부폐쇄", "정기주주총회", "임시주주총회결과", "기업설명회(IR)", "사외이사의선임", "감사보고서제출")
+_FUND_NEWS_KW = (
+    "수주", "공급계약", "자사주", "소각", "흑자전환", "사상 최대", "최대 실적", "영업익", "영업이익",
+    "국책", "주관기관", "주관사 선정", "실증", "구축", "품목허가", "승인", "양산", "개발", "인수", "독점", "배당", "밸류업"
+)
+_SURGE_NEWS_KW = ("특징주", "상한가", "급등", "강세", "신고가", "돌파", "폭등", "매수세", "수혜")
+_PENALTY_NEWS_KW = ("코스닥 거래상위", "코스피 거래상위", "[마감시황]", "[표]", "오늘의 증시", "장마감 후", "부고", "인사", "학술대회", "학술상", "[신간]")
+_ORG_SUFFIX_RE = r"(?:법학회|학회|협회|기술협회|진흥협회|연구원|산업연구원|공사|공단|재단|연합회|조합|노동조합|노조|대학교|대학)"
+
+
+def _clean_text(s):
+    txt = html.unescape(str(s or ""))
+    txt = re.sub(r"<[^>]+>", "", txt)
+    txt = re.sub(r"\s+", " ", txt).strip()
+    return txt
+
+
+def _mentions_stock(text, stock_name):
+    if not text or not stock_name:
+        return False
+    return bool(re.search(rf"{re.escape(stock_name)}(?!{_ORG_SUFFIX_RE})", text))
+
+
+def _strip_corp_prefix(title, stock_name):
+    t = _clean_text(title)
+    for pat in (
+        rf"^\(주\)\s*{re.escape(stock_name)}\s*",
+        rf"^{re.escape(stock_name)}\s*\(주\)\s*",
+        rf"^주식회사\s*{re.escape(stock_name)}\s*",
+        rf"^{re.escape(stock_name)}\s*주식회사\s*",
+        rf"^{re.escape(stock_name)}\s+",
+    ):
+        t = re.sub(pat, "", t)
+    return t.strip() or _clean_text(title)
+
+
+def _fetch_stock_catalyst_raw(code, min_target_ym):
+    """Fetch official Naver stock disclosures + paginated stock news back to min_target_ym (up to 6 pages)."""
+    disclosures = []
+    try:
+        dc = naver_get_json(f"/api/stock/{code}/disclosure?pageSize=50&page=1", retries=2)
+        if isinstance(dc, list):
+            for d in dc:
+                dt_raw = str(d.get("datetime") or "").strip()
+                if len(dt_raw) >= 10:
+                    ymd = dt_raw[:10].replace("-", ".")
+                    ym = int(dt_raw[:7].replace("-", "")) if dt_raw[:7].replace("-", "").isdigit() else 0
+                    disclosures.append({
+                        "ym": ym,
+                        "date": ymd,
+                        "title": _clean_text(d.get("title")),
+                    })
+    except Exception:
+        pass
+
+    news_items = []
+    seen_ids = set()
+    max_pages = 6
+    for pg in range(1, max_pages + 1):
+        try:
+            nw = naver_get_json(f"/api/news/stock/{code}?pageSize=50&page={pg}", retries=2)
+        except Exception:
+            break
+        if not isinstance(nw, list) or not nw:
+            break
+        page_yms = []
+        for grp in nw:
+            for it in (grp.get("items") or []):
+                nid = str(it.get("id") or "")
+                if nid in seen_ids:
+                    continue
+                seen_ids.add(nid)
+                dt = str(it.get("datetime") or "").strip()
+                if len(dt) < 8 or not dt[:8].isdigit():
+                    continue
+                ym = int(dt[:6])
+                page_yms.append(ym)
+                ymd = f"{dt[:4]}.{dt[4:6]}.{dt[6:8]}"
+                title = _clean_text(it.get("titleFull") or it.get("title"))
+                body = _clean_text(it.get("body"))
+                press = _clean_text(it.get("officeName"))
+                url = str(it.get("mobileNewsUrl") or "").strip()
+                if not url and it.get("officeId") and it.get("articleId"):
+                    url = f"https://n.news.naver.com/mnews/article/{it['officeId']}/{it['articleId']}"
+                if title:
+                    news_items.append({
+                        "ym": ym,
+                        "date": ymd,
+                        "title": title,
+                        "body": body,
+                        "press": press,
+                        "url": url,
+                    })
+        if not page_yms or min(page_yms) < min_target_ym:
+            break
+    return news_items, disclosures
+
+
+def _build_ym_catalyst_summary(stock_name, sector_label, themes, bo_ym, news_items, disclosures, cur_ym):
+    """Build structured official surge reason, disclosures, and 3-color signal for a base-candle month bo_ym."""
+    # 1. Filter & rank news in bo_ym (fallback: allow adjacent next month if bo_ym was late month-end)
+    ym_news = [n for n in news_items if n["ym"] == bo_ym]
+    scored_news = []
+    for n in ym_news:
+        t = n["title"]
+        b = n["body"]
+        sc = 0
+        name_in_title = _mentions_stock(t, stock_name)
+        name_in_body = _mentions_stock(b, stock_name)
+        if name_in_title:
+            sc += 85
+        elif name_in_body:
+            sc += 25
+        else:
+            sc -= 25
+        if "특징주" in t:
+            sc += 65
+        for kw in _SURGE_NEWS_KW:
+            if kw in t:
+                sc += 18
+        for kw in _FUND_NEWS_KW:
+            if kw in t:
+                sc += 22
+            elif name_in_title and kw in b:
+                sc += 10
+        for pkw in _PENALTY_NEWS_KW:
+            if pkw in t and not name_in_title:
+                sc -= 60
+        scored_news.append((sc, n))
+
+    scored_news.sort(key=lambda x: (x[0], x[1]["date"]), reverse=True)
+    top_news = []
+    seen_t_keys = set()
+    for sc, n in scored_news:
+        if sc < -5:
+            continue
+        t_key = re.sub(r"[^가-힣A-Za-z0-9]", "", n["title"])[:18]
+        if t_key in seen_t_keys:
+            continue
+        seen_t_keys.add(t_key)
+        clean_body = n["body"]
+        if len(clean_body) > 125:
+            clean_body = clean_body[:122].rstrip() + "..."
+        has_mention = _mentions_stock(n["title"], stock_name) or _mentions_stock(n["body"], stock_name)
+        top_news.append({
+            "date": n["date"],
+            "title": n["title"],
+            "summary": clean_body if has_mention else "",
+            "press": n["press"],
+            "url": n["url"],
+            "hasName": has_mention,
+        })
+        if len(top_news) >= 3:
+            break
+
+    # 2. Filter disclosures in bo_ym
+    ym_discs_raw = [d for d in disclosures if d["ym"] == bo_ym]
+    ym_discs = []
+    seen_d = set()
+    for d in ym_discs_raw:
+        short_t = _strip_corp_prefix(d["title"], stock_name)
+        if any(nk in short_t for nk in _NOISE_DISC_KW):
+            continue
+        if short_t in seen_d:
+            continue
+        seen_d.add(short_t)
+        ym_discs.append({"date": d["date"], "title": short_t})
+
+    # 3. Check recent follow-up (disclosures / news after bo_ym, or recent warnings in cur_ym)
+    recent_cut_ym = (cur_ym - 1) if (cur_ym % 100 > 1) else (cur_ym - 89)
+    recent_discs = []
+    seen_rd = set()
+    for d in disclosures:
+        if d["ym"] < recent_cut_ym:
+            continue
+        short_t = _strip_corp_prefix(d["title"], stock_name)
+        if any(nk in short_t for nk in _NOISE_DISC_KW):
+            continue
+        if short_t in seen_rd:
+            continue
+        seen_rd.add(short_t)
+        recent_discs.append({"ym": d["ym"], "date": d["date"], "title": short_t})
+
+    # Determine active caution / fundamental / theme 3-color signal
+    caution_reasons = []
+    check_pool = recent_discs if bo_ym >= recent_cut_ym else ([{"ym": bo_ym, **x} for x in ym_discs] + recent_discs)
+    # Check active warnings (ignore if '해제' is newer than '지정')
+    has_warn_release = any("해제" in d["title"] and ("투자경고" in d["title"] or "투자위험" in d["title"]) for d in recent_discs[:3])
+    for d in recent_discs:
+        dt = d["title"]
+        if any(kw in dt for kw in _CAUTION_WARN_KW) and "예고" not in dt and not has_warn_release:
+            caution_reasons.append("투자경고·시장경보")
+            break
+    for d in recent_discs:
+        dt = d["title"]
+        if any(kw in dt for kw in _CAUTION_DILUTE_KW):
+            if "유상증자" in dt and "제3자배정" not in dt:
+                caution_reasons.append("유상증자")
+            else:
+                caution_reasons.append("CB전환·물량주의")
+            break
+
+    fund_disc_hits = [d for d in ym_discs if any(kw in d["title"] for kw in _FUND_DISC_KW)]
+    gov_disc_hits = [d for d in ym_discs if any(kw in d["title"] for kw in _GOV_DISC_KW)]
+    fund_news_hit = any(
+        n["hasName"] and any(kw in (n["title"] + " " + n["summary"]) for kw in _FUND_NEWS_KW)
+        for n in top_news[:2]
+    )
+
+    if caution_reasons:
+        signal = "CAUTION"
+        signal_label = f"🔴 주의 ({caution_reasons[0]})"
+    elif fund_disc_hits or fund_news_hit:
+        signal = "FUNDAMENTAL"
+        if any("소각" in d["title"] or "자기주식" in d["title"] for d in fund_disc_hits):
+            signal_label = "🟢 공시·자사주환원"
+        elif any("공급계약" in d["title"] or "단일판매" in d["title"] for d in fund_disc_hits):
+            signal_label = "🟢 공시·수주계약"
+        elif any("실적" in d["title"] or "손익구조" in d["title"] for d in fund_disc_hits):
+            signal_label = "🟢 공시·실적호재"
+        else:
+            signal_label = "🟢 사업성과·수주"
+    else:
+        signal = "THEME"
+        signal_label = "🟡 주도 테마·수급"
+
+    # Build crisp 1~2 line core surge reason text
+    reason_parts = []
+    if fund_disc_hits:
+        fd = fund_disc_hits[0]
+        reason_parts.append(f"[공식공시] {fd['title']} ({fd['date']})")
+    elif gov_disc_hits:
+        gd = gov_disc_hits[0]
+        reason_parts.append(f"[주요공시] {gd['title']} ({gd['date']})")
+    if top_news:
+        n0 = top_news[0]
+        reason_parts.append(f"{n0['title']} ({n0['press']}, {n0['date']})")
+        if len(top_news) >= 2 and len(" ".join(reason_parts)) < 95:
+            reason_parts.append(f"{top_news[1]['title']} ({top_news[1]['press']})")
+    if not reason_parts:
+        th_txt = " · ".join(themes) if themes else (sector_label or "주도 섹터")
+        if ym_discs:
+            reason_parts.append(f"[{th_txt}] 수급 집중 및 월봉 60선 돌파 (당월 공시: {ym_discs[0]['title']})")
+        else:
+            reason_parts.append(f"[{th_txt}] 연관 섹터·테마 대량 수급 유입 (네이버증권 원문에서 당시 세부 뉴스·공시 확인)")
+
+    # Build recent follow-up line
+    followup_parts = []
+    if recent_discs:
+        for rd in recent_discs[:2]:
+            if bo_ym == cur_ym and ((fund_disc_hits and rd["title"] == fund_disc_hits[0]["title"]) or (gov_disc_hits and rd["title"] == gov_disc_hits[0]["title"])):
+                continue
+            followup_parts.append(f"[공시 {rd['date'][5:]}] {rd['title']}")
+    if bo_ym < cur_ym and news_items:
+        latest_n = next((n for n in news_items if _mentions_stock(n["title"], stock_name) and n["ym"] > bo_ym), None)
+        if latest_n:
+            followup_parts.append(f"[최근뉴스 {latest_n['date'][5:]}] {latest_n['title']}")
+    followup_text = " / ".join(followup_parts[:2]) if followup_parts else "기준봉 이후 특이 희석·경보 공시 없음 (추세·지지선 중심 대응)"
+
+    return {
+        "signal": signal,
+        "signalLabel": signal_label,
+        "reason": " / ".join(reason_parts),
+        "followup": followup_text,
+        "news": [{k: v for k, v in n.items() if k != "hasName"} for n in top_news[:2]],
+        "disclosures": ym_discs[:3],
+    }
+
+
+def attach_monthly_base60_catalysts(monthly_archive, full_bars_map, cur_ym, force_rebuild=False):
+    """
+    Auto-collect and cache official Naver news & DART/KRX disclosures for Monthly Base Candle (BASE60) stocks
+    within the recent 15 months (plus any historical 9x+ 300억+ base candle where disclosures exist).
+    Historical base-candle months are cached permanently; only current-month / recent follow-ups refresh daily!
+    """
+    cat_cache = {}
+    if not force_rebuild and os.path.exists(MONTHLY_CATALYST_CACHE_FILE):
+        try:
+            with open(MONTHLY_CATALYST_CACHE_FILE, "r", encoding="utf-8") as fp:
+                raw = json.load(fp)
+            if isinstance(raw, dict) and isinstance(raw.get("items"), dict):
+                cat_cache = raw["items"]
+        except Exception:
+            cat_cache = {}
+
+    cur_y, cur_m = divmod(cur_ym, 100)
+    # 14 months back from cur_ym covers full RECENT12 across recent months
+    back_total_m = (cur_y * 12 + (cur_m - 1)) - 13
+    min_recent_ym = (back_total_m // 12) * 100 + (back_total_m % 12 + 1)
+    today_str = datetime.now().strftime("%Y-%m-%d")
+
+    targets = []
+    for entry in monthly_archive:
+        code = entry["code"]
+        fbars = full_bars_map.get(code) or entry.get("bars") or []
+        if len(fbars) < 61:
+            continue
+        qual_yms = []
+        for idx in range(60, len(fbars)):
+            ym = fbars[idx][0]
+            if ym < 202501:
+                continue
+            if eval_monthly_60ma_base_at(fbars, idx, 5.0, 0.0):
+                qual_yms.append(ym)
+        if not qual_yms:
+            continue
+        recent_yms = [y for y in qual_yms if y >= min_recent_ym]
+        # Focus network pagination on recent 1-year+ BASE60 stocks (fast & exact!)
+        if not recent_yms and not any(eval_monthly_60ma_base_at(fbars, idx, 9.0, 300.0) for idx in range(60, len(fbars)) if fbars[idx][0] >= 202501):
+            continue
+
+        target_yms = sorted(set(recent_yms or qual_yms[-2:]))
+        cached_rec = cat_cache.get(code)
+        need_net = force_rebuild or not isinstance(cached_rec, dict)
+        if not need_net:
+            by_ym_cached = cached_rec.get("byYm") or {}
+            if any(str(y) not in by_ym_cached for y in target_yms):
+                need_net = True
+            elif cur_ym in target_yms and cached_rec.get("updatedDate") != today_str:
+                need_net = True
+            elif any(y >= min_recent_ym for y in target_yms) and cached_rec.get("updatedDate") != today_str:
+                # Refresh recent follow-up disclosures once per day for active recent-12m base60 stocks
+                need_net = True
+        targets.append((entry, target_yms, recent_yms, need_net))
+
+    to_fetch = [(entry, target_yms, recent_yms) for (entry, target_yms, recent_yms, need_net) in targets if need_net]
+    if to_fetch:
+        def _worker(job):
+            ent, t_yms, r_yms = job
+            code = ent["code"]
+            prev_by_ym = dict((cat_cache.get(code) or {}).get("byYm") or {})
+            # Only paginate back to uncached months or cur_ym!
+            uncached_yms = [y for y in t_yms if (y == cur_ym or str(y) not in prev_by_ym) and y >= min_recent_ym]
+            min_fetch_ym = min(uncached_yms) if uncached_yms else cur_ym
+            news_items, disclosures = _fetch_stock_catalyst_raw(code, min_fetch_ym)
+            for y in t_yms:
+                if str(y) in prev_by_ym and y != cur_ym:
+                    # Update only followup & active caution signal from fresh page-1 disclosures/news!
+                    refreshed = _build_ym_catalyst_summary(
+                        ent["name"], ent.get("sector", ""), ent.get("themes", []),
+                        y, news_items, disclosures, cur_ym
+                    )
+                    old_item = dict(prev_by_ym[str(y)])
+                    old_item["followup"] = refreshed["followup"]
+                    # If active recent caution popped up, reflect it; if old reason was good, keep old base-month news & reason!
+                    if refreshed["signal"] == "CAUTION":
+                        old_item["signal"] = "CAUTION"
+                        old_item["signalLabel"] = refreshed["signalLabel"]
+                    prev_by_ym[str(y)] = old_item
+                else:
+                    prev_by_ym[str(y)] = _build_ym_catalyst_summary(
+                        ent["name"], ent.get("sector", ""), ent.get("themes", []),
+                        y, news_items, disclosures, cur_ym
+                    )
+            return code, {"updatedDate": today_str, "updatedYm": cur_ym, "byYm": prev_by_ym}
+
+        with ThreadPoolExecutor(max_workers=16) as ex:
+            futs = [ex.submit(_worker, jb) for jb in to_fetch]
+            for f in as_completed(futs):
+                try:
+                    c_code, rec = f.result()
+                    cat_cache[c_code] = rec
+                except Exception:
+                    continue
+
+        try:
+            _atomic_write_json(
+                MONTHLY_CATALYST_CACHE_FILE,
+                {"updatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "items": cat_cache},
+            )
+        except Exception:
+            pass
+
+    for entry, target_yms, _, _ in targets:
+        rec = cat_cache.get(entry["code"])
+        if isinstance(rec, dict) and rec.get("byYm"):
+            entry["base60Catalysts"] = rec["byYm"]
+
+
 def collect_monthly_20ma_stocks(all_common, sector_catalog, latest_date="", force_rebuild=False, status_cb=None):
     """
     Scan 100% of domestic common stocks (2,570+) for Monthly 20-MA Long-Consolidation Breakout & Subsequent Pullbacks.
@@ -1255,6 +1643,8 @@ def collect_monthly_20ma_stocks(all_common, sector_catalog, latest_date="", forc
             "bars": bars[-60:],              # 5 years (60 monthly candles) for crisp Kiwoom chart
             "allClosesForMa": all_closes[-120:],  # 10 years of closes so MA10/MA20/MA60 & Cond_Under work from bar 0!
         })
+
+    attach_monthly_base60_catalysts(monthly_archive, cache_items, cur_ym, force_rebuild=force_rebuild)
 
     available_yms.add(cur_ym)
     ym_list = sorted(y for y in available_yms if min_archive_ym <= y <= cur_ym)
@@ -1762,6 +2152,15 @@ class LiveRSHandler(SimpleHTTPRequestHandler):
                     "allClosesForMa": all_closes[-120:],
                     "isCustomLookup": True,
                 }
+                if len(bars) >= 61:
+                    cur_ym_now = bars[-1][0]
+                    qual_yms = [bars[idx][0] for idx in range(60, len(bars)) if bars[idx][0] >= 202501 and eval_monthly_60ma_base_at(bars, idx, 5.0, 0.0)]
+                    if qual_yms:
+                        nw_items, dc_items = _fetch_stock_catalyst_raw(code, min(qual_yms[-2:]))
+                        item["base60Catalysts"] = {
+                            str(y): _build_ym_catalyst_summary(name, s_label, themes, y, nw_items, dc_items, cur_ym_now)
+                            for y in qual_yms[-3:]
+                        }
                 return self._send_json({"ok": True, "monthlyStock": item})
             except Exception as e:
                 return self._send_json({"ok": False, "error": str(e)}, status=400)
