@@ -486,6 +486,9 @@
               <button type="button" data-tfilter="WAIT_PULLBACK" class="tfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">⏳ 눌림대기</button>
             </div>
 
+            <!-- Top 3 Hot Sector Briefing Bar (Click to filter) -->
+            <div id="screener-hot-sector-bar" class="hidden flex-wrap items-center gap-1.5 rounded-lg border border-amber-500/30 bg-slate-950/90 px-2.5 py-1.5 text-[11px]"></div>
+
             <!-- Dynamic 2-Tier Sector Filter Chips -->
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pt-0.5 text-[11px]" id="sector-filter-group">
               <!-- Populated dynamically by JS -->
@@ -917,6 +920,7 @@
               </div>
               <select id="select-monthly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none">
                 <option value="PRIORITY" selected>타점 · 거래대금 우선순</option>
+                <option value="HOT_SECTOR">🔥 주도섹터(1~3위) 우선순</option>
                 <option value="TV_DESC">돌파 월 거래대금 높은순</option>
                 <option value="BODY_GAIN">양봉 상승률 / 눌림 양호순</option>
                 <option value="UNDER_MONTHS">20선 아래 장기침체 개월순</option>
@@ -3349,6 +3353,131 @@
       return 'border-slate-600 bg-slate-800/80 text-slate-200';
     }
 
+    function extractThemeTokens(st) {
+      const tokens = new Set();
+      const addTok = (raw) => {
+        const cleaned = String(raw || '').replace(/\([^)]*\)/g, '').trim();
+        if (!cleaned) return;
+        cleaned.split(/[·,/|]+/).forEach((part) => {
+          const p = part.trim().toLowerCase();
+          if (p.length >= 2) tokens.add(p);
+        });
+      };
+      if (st.sectorSub) addTok(st.sectorSub);
+      else if (st.sector && String(st.sector).includes('·')) {
+        addTok(String(st.sector).split('·').slice(1).join('·'));
+      }
+      if (Array.isArray(st.themes)) {
+        st.themes.slice(0, 5).forEach(addTok);
+      }
+      return tokens;
+    }
+
+    function computeScreenerSectorRanks(matchedList) {
+      const byMaj = {};
+      (matchedList || []).forEach((st) => {
+        const maj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
+        if (!maj || maj === '기타' || maj === '기타 주도주') return;
+        if (!byMaj[maj]) {
+          byMaj[maj] = {
+            sectorMajor: maj,
+            peers: [],
+            count: 0,
+            activeShortCount: 0,
+            totalRefTv: 0,
+            rsSum: 0,
+            subSectors: new Set(),
+            hotTokens: new Set()
+          };
+        }
+        const g = byMaj[maj];
+        g.peers.push(st.name);
+        g.count += 1;
+        if (st.alpha20 === null || st.alpha20 === undefined || st.alpha20 >= 0) {
+          g.activeShortCount += 1;
+        }
+        g.totalRefTv += Number(st.refTradingValue || 0);
+        g.rsSum += Number(st.rsScore || 50);
+        const sub = String(st.sector || '').trim();
+        if (sub) g.subSectors.add(sub);
+        extractThemeTokens(st).forEach((tok) => g.hotTokens.add(tok));
+      });
+
+      const candidates = Object.values(byMaj).filter((g) => g.count >= 2);
+      candidates.forEach((g) => {
+        const avgRs = g.rsSum / Math.max(1, g.count);
+        const tvBonus = Math.min(25, Math.log10(Math.max(1, g.totalRefTv / 1000)) * 12);
+        // Leadership Score: stock count + active 20d RS+ weight + trading value + avg RS
+        g.score = Number((g.count * 12 + g.activeShortCount * 10 + tvBonus + (avgRs / 100) * 10).toFixed(1));
+      });
+
+      candidates.sort((a, b) =>
+        (b.score - a.score)
+        || (b.activeShortCount - a.activeShortCount)
+        || (b.count - a.count)
+        || (b.totalRefTv - a.totalRefTv)
+      );
+
+      const top3 = candidates.slice(0, 3);
+      const rankMap = {};
+      top3.forEach((g, idx) => {
+        g.rank = idx + 1;
+        rankMap[g.sectorMajor] = g;
+      });
+      state.screenerSectorRankMap = rankMap;
+      state.screenerTopSectors = top3;
+      return rankMap;
+    }
+
+    function ensureScreenerSectorRanks() {
+      if (!state.screenerSectorRankMap || !Array.isArray(state.screenerTopSectors)) {
+        const { evaluated } = evaluateStocks();
+        computeScreenerSectorRanks(evaluated.filter((x) => x.matched));
+      }
+      return state.screenerSectorRankMap || {};
+    }
+
+    function matchScreenerSectorRank(st) {
+      const rankMap = ensureScreenerSectorRanks();
+      const maj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
+      const cand = maj ? rankMap[maj] : null;
+      if (!cand) return null;
+      const sub = String(st.sector || '').trim();
+      let isDirect = Boolean(sub && cand.subSectors && cand.subSectors.has(sub));
+      if (!isDirect && cand.hotTokens && cand.hotTokens.size > 0) {
+        const toks = extractThemeTokens(st);
+        for (const t of toks) {
+          if (cand.hotTokens.has(t)) {
+            isDirect = true;
+            break;
+          }
+        }
+      }
+      return { ...cand, matchLevel: isDirect ? 'DIRECT' : 'MAJOR' };
+    }
+
+    function buildSectorRankChipHtml(st) {
+      const sr = matchScreenerSectorRank(st);
+      if (!sr) return '';
+      const medal = sr.rank === 1 ? '🥇' : (sr.rank === 2 ? '🥈' : '🥉');
+      const isDirect = sr.matchLevel === 'DIRECT';
+      const cls = isDirect
+        ? (sr.rank === 1
+          ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
+          : (sr.rank === 2
+            ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
+            : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white'))
+        : (sr.rank === 1
+          ? 'border-rose-400/60 bg-rose-500/15 text-rose-200'
+          : (sr.rank === 2
+            ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+            : 'border-sky-400/60 bg-sky-500/15 text-sky-200'));
+      const label = isDirect ? `${medal}${sr.rank}순위(${sr.count})` : `${medal}${sr.rank}순위·연관`;
+      const matchDesc = isDirect ? '핵심 세부테마 직결' : '동일 대분류 연관섹터';
+      const tip = `검색타점 [${sr.sectorMajor}] ${sr.rank}순위 (${sr.count}종목 · 단기20일RS+ ${sr.activeShortCount}개 · ${matchDesc}): ${sr.peers.slice(0, 8).join(', ')}`;
+      return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${label}</span>`;
+    }
+
     function renderApp(scrollToDetailOnMobile = false) {
       const reg = renderMarketRegime();
       document.getElementById('journal-badge-count').textContent = String(state.journal.length);
@@ -3357,29 +3486,37 @@
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
-      // 검색타점(최근 3개월·60거래일 시가지지 누적) 대분류 섹터별 순위 + 세부분류 최소 1개 일치 검증용
-      const _srByMaj = {};
-      matchedList.forEach((st) => {
-        const maj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-        if (!maj || maj === '기타') return;
-        if (!_srByMaj[maj]) _srByMaj[maj] = { names: [], subs: new Set() };
-        _srByMaj[maj].names.push(st.name);
-        const sub = String(st.sector || '').trim();
-        if (sub) _srByMaj[maj].subs.add(sub);
-      });
-      const _srRankMap = {};
-      Object.entries(_srByMaj).forEach(([maj, grp]) => {
-        if (grp.names.length >= 3) {
-          _srRankMap[maj] = {
-            rank: grp.names.length >= 5 ? 1 : (grp.names.length === 4 ? 2 : 3),
-            sectorMajor: maj,
-            count: grp.names.length,
-            peers: grp.names,
-            subSectors: grp.subs,
-          };
+      computeScreenerSectorRanks(matchedList);
+
+      // Render Top 3 Hot Sector Briefing Bar above sector chips
+      const hotBar = document.getElementById('screener-hot-sector-bar');
+      if (hotBar) {
+        const top3 = state.screenerTopSectors || [];
+        if (top3.length > 0) {
+          hotBar.classList.remove('hidden');
+          hotBar.classList.add('flex');
+          hotBar.innerHTML = `<span class="shrink-0 font-extrabold text-amber-300">🔥 주도섹터 TOP3:</span>` + top3.map((g) => {
+            const medal = g.rank === 1 ? '🥇' : (g.rank === 2 ? '🥈' : '🥉');
+            const active = state.sectorFilter === g.sectorMajor;
+            const cls = active
+              ? 'border-amber-300 bg-amber-500/30 text-white font-extrabold ring-1 ring-amber-400'
+              : 'border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:text-white font-bold';
+            const tip = `${g.sectorMajor} (${g.count}종목 · 단기20일RS+ ${g.activeShortCount}개 · 기준봉 합계 ${fmtNum(Math.round(g.totalRefTv))}억): ${g.peers.join(', ')}`;
+            return `<button type="button" data-hotsec="${escapeHtml(g.sectorMajor)}" class="hotsec-btn shrink-0 rounded-md border px-2 py-0.5 transition ${cls}" title="${escapeHtml(tip)}">${medal} ${escapeHtml(g.sectorMajor)} <span class="tabular-nums text-amber-300">${g.count}</span><span class="tabular-nums text-[10px] text-emerald-300/90 ml-0.5">(RS+${g.activeShortCount})</span></button>`;
+          }).join('');
+          hotBar.querySelectorAll('.hotsec-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const sec = btn.getAttribute('data-hotsec') || 'ALL';
+              state.sectorFilter = state.sectorFilter === sec ? 'ALL' : sec;
+              renderApp();
+            });
+          });
+        } else {
+          hotBar.classList.add('hidden');
+          hotBar.classList.remove('flex');
+          hotBar.innerHTML = '';
         }
-      });
-      state.screenerSectorRankMap = _srRankMap;
+      }
       const qRaw = state.searchQuery.trim();
       const hasQuery = qRaw.length > 0;
       // 검색어가 있으면 '미달 포함' 여부와 무관하게 후보 전체에서 찾는다 (조건 미달 종목도 사유와 함께 표시)
@@ -3547,22 +3684,7 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
-          const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-          const _sSub = String(st.sector || '').trim();
-          const _srCand = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
-          const _sr = (_srCand && (!_sSub || !_srCand.subSectors || _srCand.subSectors.size === 0 || _srCand.subSectors.has(_sSub))) ? _srCand : null;
-          const sectorRankChip = _sr
-            ? (() => {
-                const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
-                const cls = _sr.rank === 1
-                  ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
-                  : (_sr.rank === 2
-                    ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
-                    : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white');
-                const tip = `검색타점 [${_sr.sectorMajor}] ${_sr.count}종목 동반강세 (${_sr.rank}순위): ${_sr.peers.slice(0, 8).join(', ')}`;
-                return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${medal}${_sr.rank}순위(${_sr.count})</span>`;
-              })()
-            : '';
+          const sectorRankChip = buildSectorRankChipHtml(st);
 
           const boNote = `기준봉 ${fmtNum(Math.round(st.refTradingValue))}억`;
 
@@ -3574,7 +3696,7 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}
+                    ${sectorChip}${sectorRankChip}
                   </div>
                   <div class="mt-1 flex flex-wrap items-center gap-1.5">
                     ${searchDateTag}${rsNewHighTag}${shortRsWeakTag}${downWarnTag}${revBadge}${journalTag}${statusTag}
@@ -6355,22 +6477,7 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
-          const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-          const _sSub = String(st.sector || '').trim();
-          const _srCand = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
-          const _sr = (_srCand && (!_sSub || !_srCand.subSectors || _srCand.subSectors.size === 0 || _srCand.subSectors.has(_sSub))) ? _srCand : null;
-          const sectorRankChip = _sr
-            ? (() => {
-                const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
-                const cls = _sr.rank === 1
-                  ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
-                  : (_sr.rank === 2
-                    ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
-                    : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white');
-                const tip = `검색타점 [${_sr.sectorMajor}] ${_sr.count}종목 동반강세 (${_sr.rank}순위): ${_sr.peers.slice(0, 8).join(', ')}`;
-                return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${medal}${_sr.rank}순위(${_sr.count})</span>`;
-              })()
-            : '';
+          const sectorRankChip = '';
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
             : '';
@@ -7529,20 +7636,23 @@
         const chips = isBase60
           ? [
               { code: 'ALL', label: '전체 기준봉' },
+              { code: 'HOT_SECTOR', label: '🔥 주도섹터(1~3위)' },
               { code: 'B60_FUND', label: '🟢 공시·수주·실적' },
-              { code: 'B60_15X', label: '🔥 15배+ 초대형 폭발' },
+              { code: 'B60_15X', label: '⚡ 15배+ 초대형 폭발' },
               { code: 'B60_HOLD60', label: '✅ 60선 위 지지중' },
               { code: 'B60_PB', label: '🎯 기준봉 후 음봉 눌림중' }
             ]
           : isPb
           ? [
               { code: 'ALL', label: '전체 눌림' },
-              { code: 'PB_1M', label: '🔥 직전달 돌파 첫 눌림' },
+              { code: 'HOT_SECTOR', label: '🔥 주도섹터(1~3위)' },
+              { code: 'PB_1M', label: '⚡ 직전달 돌파 첫 눌림' },
               { code: 'PB_3M', label: '1~3개월 내 초기눌림' },
               { code: 'PB_NEAR20', label: '20이평선 근접 지지' }
             ]
           : [
               { code: 'ALL', label: '전체 돌파' },
+              { code: 'HOT_SECTOR', label: '🔥 주도섹터(1~3위)' },
               { code: 'BO_PIERCE', label: '🎯 몸통 관통 돌파' },
               { code: 'BO_FIRST', label: '▲ 당월 첫 돌파 (CrossUp)' },
               { code: 'BO_SECOND', label: '🚀 2개월 연속 급등돌파' }
@@ -7638,6 +7748,7 @@
       const tf = state.monthlyTypeFilter;
       return list.filter((x) => {
         if (x.isCustomLookup || tf === 'ALL') return true;
+        if (tf === 'HOT_SECTOR') return Boolean(matchScreenerSectorRank(x));
         if (tf === 'B60_FUND') return x.catalystSignal === 'FUNDAMENTAL';
         if (tf === 'B60_15X') return (x.tvMult12 || 0) >= 15;
         if (tf === 'B60_HOLD60') return Boolean(x.holdsMa60Now);
@@ -7758,6 +7869,7 @@
     }
 
     function renderMonthlyTab(scrollToDetailOnMobile = false) {
+      ensureScreenerSectorRanks();
       renderMonthlyYmControls();
       syncMonthlyModeUI();
       updateMonthlyBadgeCount();
@@ -7845,6 +7957,14 @@
 
       visible.sort((a, b) => {
         if (Boolean(a.isCustomLookup) !== Boolean(b.isCustomLookup)) return a.isCustomLookup ? -1 : 1;
+        if (state.monthlySortBy === 'HOT_SECTOR') {
+          const sa = matchScreenerSectorRank(a);
+          const sb = matchScreenerSectorRank(b);
+          const ra = sa ? (sa.rank * 2 + (sa.matchLevel === 'DIRECT' ? 0 : 1)) : 99;
+          const rb = sb ? (sb.rank * 2 + (sb.matchLevel === 'DIRECT' ? 0 : 1)) : 99;
+          if (ra !== rb) return ra - rb;
+          return b.priority - a.priority;
+        }
         if (state.monthlySortBy === 'TV_DESC') return (b.boTvEok || b.tvEok) - (a.boTvEok || a.tvEok);
         if (state.monthlySortBy === 'BODY_GAIN') {
           return isPb ? ((a.tvRatioVsBoPct || 100) - (b.tvRatioVsBoPct || 100)) : (b.bodyGainPct - a.bodyGainPct);
@@ -7874,22 +7994,7 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
-          const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-          const _sSub = String(st.sector || '').trim();
-          const _srCand = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
-          const _sr = (_srCand && (!_sSub || !_srCand.subSectors || _srCand.subSectors.size === 0 || _srCand.subSectors.has(_sSub))) ? _srCand : null;
-          const sectorRankChip = _sr
-            ? (() => {
-                const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
-                const cls = _sr.rank === 1
-                  ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
-                  : (_sr.rank === 2
-                    ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
-                    : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white');
-                const tip = `검색타점 [${_sr.sectorMajor}] ${_sr.count}종목 동반강세 (${_sr.rank}순위): ${_sr.peers.slice(0, 8).join(', ')}`;
-                return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${medal}${_sr.rank}순위(${_sr.count})</span>`;
-              })()
-            : '';
+          const sectorRankChip = buildSectorRankChipHtml(st);
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
             : '';
@@ -8755,6 +8860,299 @@
 
       document.querySelectorAll('.period-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          state.period = Number(btn.getAttribute('data-period'));
+          document.querySelectorAll('.period-btn').forEach((b) => {
+            const active = Number(b.getAttribute('data-period')) === state.period;
+            b.className = active
+              ? 'period-btn rounded-md border border-rose-500 bg-rose-600/20 py-1.5 text-xs font-semibold text-rose-200 transition'
+              : 'period-btn rounded-md border border-slate-700 bg-slate-900 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800';
+          });
+          renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+        });
+      });
+
+      const minValInput = document.getElementById('input-min-value');
+      const updateMinValLabel = () => {
+        document.getElementById('label-min-value').textContent = `${fmtNum(state.minValue)}억 이상`;
+      };
+
+      minValInput.addEventListener('input', (e) => {
+        state.minValue = Number(e.target.value);
+        state.useRevenueTier = false;
+        updateMinValLabel();
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      const minBodyInput = document.getElementById('input-min-body');
+      minBodyInput.addEventListener('input', (e) => {
+        state.minBody = Number(e.target.value);
+        document.getElementById('label-min-body').textContent = `+${state.minBody.toFixed(1)}% 이상`;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('select-market').addEventListener('change', (e) => {
+        state.market = e.target.value;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('select-wick').addEventListener('change', (e) => {
+        state.maxUpperWick = Number(e.target.value);
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('select-box-window').addEventListener('change', (e) => {
+        state.boxWindow = Number(e.target.value);
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-exclude-special').addEventListener('change', (e) => {
+        state.excludeSpecial = e.target.checked;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('select-candle-mode')?.addEventListener('change', (e) => {
+        state.candleMode = e.target.value;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-require-alpha').addEventListener('change', (e) => {
+        state.requireAlpha = e.target.checked;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-require-short-rs')?.addEventListener('change', (e) => {
+        state.requireShortRs = e.target.checked;
+        saveUserPrefs();
+        renderApp();
+      });
+
+      document.getElementById('check-require-aligned')?.addEventListener('change', (e) => {
+        state.requireAligned = e.target.checked;
+        saveUserPrefs();
+        renderApp();
+      });
+
+      document.getElementById('check-exclude-downtrend')?.addEventListener('change', (e) => {
+        state.excludeDowntrend = e.target.checked;
+        saveUserPrefs();
+        renderApp();
+      });
+
+      document.getElementById('check-require-support')?.addEventListener('change', (e) => {
+        state.requireSupport = e.target.checked;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-show-unmatched').addEventListener('change', (e) => {
+        state.showUnmatched = e.target.checked;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('select-sort').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-shade-down').addEventListener('change', (e) => {
+        state.shadeDownDays = e.target.checked;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      document.getElementById('check-show-buy-signals').addEventListener('change', (e) => {
+        state.showBuySignals = e.target.checked;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+      });
+
+      const applyPreset = (val, body, wick, useRevTier, msg) => {
+        state.minValue = val;
+        state.useRevenueTier = useRevTier;
+        state.minBody = body;
+        state.maxUpperWick = wick;
+        state.market = 'ALL';
+        state.excludeSpecial = true;
+        minValInput.value = String(val);
+        minBodyInput.value = String(body);
+        updateMinValLabel();
+        document.getElementById('label-min-body').textContent = `+${body.toFixed(1)}% 이상`;
+        document.getElementById('select-market').value = 'ALL';
+        document.getElementById('select-wick').value = String(wick);
+        document.getElementById('check-exclude-special').checked = true;
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+        showToast(msg);
+      };
+
+      document.getElementById('btn-preset-default').addEventListener('click', () => applyPreset(2000, 7.0, 30, false, '기본 조건(거래대금 2,000억 이상 · 양봉 +7% 이상 · 윗꼬리 ≤30%)을 적용했습니다.'));
+      document.getElementById('btn-preset-strict').addEventListener('click', () => applyPreset(3000, 12.0, 20, false, '초강력 주도주 조건(3,000억 · +12% · 윗꼬리 ≤20%)을 적용했습니다.'));
+      document.getElementById('btn-preset-relaxed').addEventListener('click', () => applyPreset(1000, 7.0, 30, false, '완화 조건(1,000억 · 몸통 +7%)을 적용했습니다.'));
+
+      // Journal controls
+      document.getElementById('input-total-capital').addEventListener('input', (e) => {
+        state.totalCapitalManwon = Math.max(100, Number(e.target.value) || 100);
+        renderJournalTab();
+      });
+      document.getElementById('select-alloc-pct').addEventListener('change', (e) => {
+        state.allocPct = Number(e.target.value);
+        renderJournalTab();
+      });
+      document.getElementById('btn-export-journal').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.journal, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kospi_rs_journal_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('매매일지 JSON 백업 파일을 저장했습니다.');
+      });
+
+      // Import controls
+      const fileInput = document.getElementById('file-upload-input');
+      document.getElementById('btn-choose-file').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        handleFilesUpload(e.target.files);
+        fileInput.value = '';
+      });
+
+      const dropzone = document.getElementById('dropzone');
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-rose-500');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-rose-500'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-rose-500');
+        handleFilesUpload(e.dataTransfer.files);
+      });
+
+      document.getElementById('btn-parse-paste').addEventListener('click', () => {
+        const raw = document.getElementById('textarea-paste-csv').value.trim();
+        if (!raw) {
+          showToast('붙여넣은 텍스트가 없습니다. 키움 영웅문이나 엑셀 데이터를 붙여넣어 주세요.', true);
+          return;
+        }
+        try {
+          const unitMode = document.getElementById('select-import-unit').value;
+          const snapshotDate = document.getElementById('input-snapshot-date').value || '2026-11-27';
+          const mergeMode = document.getElementById('select-merge-mode').value;
+          const { records, detectedUnitLabel } = parseSingleTabularSource(raw, `clipboard_${snapshotDate}.tsv`, { unitMode, snapshotDate });
+          const baseForMerge = mergeMode === 'MERGE' ? state.dataset : null;
+          const ds = buildDatasetFromRecords(records, baseForMerge);
+          applyImportedDataset(ds, '클립보드 붙여넣기', `구분자 자동인식 · 거래대금: ${detectedUnitLabel}`);
+          switchTab('screener');
+        } catch (err) {
+          showToast(err.message || '붙여넣기 데이터 파싱 중 오류가 발생했습니다.', true);
+        }
+      });
+
+      document.getElementById('btn-download-template').addEventListener('click', downloadSampleTemplate);
+      document.getElementById('btn-download-krx-sample').addEventListener('click', downloadKrxSample);
+      document.getElementById('btn-download-kiwoom-sample').addEventListener('click', downloadKiwoomSample);
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        const fresh = buildDemoDataset();
+        state.dataset = fresh;
+        state.refDateIdx = fresh.dates.length - 1;
+        state.regimePeriod = '1';
+        state.regimeAnchorOffset = 0;
+        state.manualRegime = null;
+        state.selectedCode = null;
+        syncRegimePeriodButtons();
+        populateRefDateDropdown();
+        const badge = document.getElementById('data-source-badge');
+        badge.textContent = '시뮬레이션 샘플';
+        badge.className = 'shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300';
+        document.getElementById('import-status-box').classList.add('hidden');
+        renderApp();
+        if (state.activeTab === 'monthly') renderMonthlyTab();
+        if (state.activeTab === 'yearly') renderYearlyTab();
+        showToast('기본 시뮬레이션 샘플 데이터로 복원했습니다.');
+      });
+
+      document.getElementById('btn-copy-condition').addEventListener('click', () => {
+        const summary = [
+          '[KOSPI RS · 2,000억 기준봉 실전 발굴 조건]',
+          '1. 시황 적합: 코스피 하락 + 삼성전자 상승(최상) / 코스피 하락 + 삼성 추가하락 시 매매 부적합(관망)',
+          '2. 키움 [0150]/[0177]: 코스피+코스닥 (우선주·ETF·ETN·스팩·관리 제외)',
+          '3. 기준봉: 일 거래대금 2,000억(200,000백만) 이상 + 빨간 양봉(몸통 또는 전일대비 +7% 이상) + 윗꼬리 30% 이하',
+          '4. 매수타점: 기준봉 직전 20~60일 박스권 상단(1차 매수존) 눌림 지지 확인 후 분할매수, 기준봉 시가 이탈 시 손절'
+        ].join('\n');
+        copyTextFallback(summary, '영웅문4 · KRX 검색 조건 요약을 복사했습니다.');
+      });
+
+      // Yearly Scanner Tab Event Bindings
+      document.getElementById('btn-export-yearly-csv')?.addEventListener('click', exportYearlyCsv);
+      document.getElementById('btn-export-yearly-kiwoom')?.addEventListener('click', exportYearlyKiwoomCsv);
+      document.getElementById('btn-ymode-breakout').addEventListener('click', () => {
+        if (state.yearlyMode === 'BREAKOUT') return;
+        state.yearlyMode = 'BREAKOUT';
+        state.selectedYearlyCode = null;
+        state.yearlySectorFilter = 'ALL';
+        renderYearlyTab();
+      });
+      document.getElementById('btn-ymode-pullback').addEventListener('click', () => {
+        if (state.yearlyMode === 'PULLBACK') return;
+        state.yearlyMode = 'PULLBACK';
+        state.selectedYearlyCode = null;
+        state.yearlySectorFilter = 'ALL';
+        renderYearlyTab();
+      });
+      document.getElementById('select-yearly-market').addEventListener('change', (e) => {
+        state.yearlyMarket = e.target.value;
+        saveUserPrefs();
+        renderYearlyTab();
+      });
+      document.getElementById('select-yearly-wick').addEventListener('change', (e) => {
+        state.yearlyWickLimit = Number(e.target.value);
+        saveUserPrefs();
+        renderYearlyTab();
+      });
+      document.getElementById('check-yearly-hide-parking')?.addEventListener('change', (e) => {
+        state.yearlyHideParkingEtf = e.target.checked;
+        saveUserPrefs();
+        renderYearlyTab();
+      });
+      document.getElementById('select-yearly-sort').addEventListener('change', (e) => {
+        state.yearlySortBy = e.target.value;
+        renderYearlyTab();
+      });
+      document.querySelectorAll('.yfilter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.yearlyTypeFilter = btn.getAttribute('data-yfilter') || 'ALL';
+          document.querySelectorAll('.yfilter-btn').forEach((b) => {
+            const active = b.getAttribute('data-yfilter') === state.yearlyTypeFilter;
             b.className = active
               ? 'yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200'
               : 'yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';

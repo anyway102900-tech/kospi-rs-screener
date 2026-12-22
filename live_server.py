@@ -389,9 +389,31 @@ def classify_2tier_sector(code, name, industry="", themes=None):
             return clean_sub_theme_name(themes[0])
         return fallback
 
-    # 0. Major IDM Semiconductor & Pure Auto OEM overrides
+    # 0. Major Core-Business Overrides (prevent side-themes like SpaceX / 자율주행 / AI from hijacking mega-caps!)
     if code in ("005930", "000660"):
         return "반도체", "HBM·메모리", "반도체 · HBM·메모리"
+    if code == "402340":
+        return "금융·지주·운송", "반도체·ICT지주", "금융·지주·운송 · 반도체·ICT지주"
+    if code == "034730":
+        return "금융·지주·운송", "지주사", "금융·지주·운송 · 지주사"
+    if code in ("373220", "006400", "003670", "086520", "247540", "066970", "361610"):
+        sub = _pick_sub(["전고체", "나트륨", "LFP", "리튬", "소재/부품", "장비", "ESS", "폐배터리"], "배터리·소재")
+        return "2차전지", sub, f"2차전지 · {sub}"
+    if code in ("035420", "035720"):
+        sub = _pick_sub(["인공지능", "웹툰", "플랫폼", "클라우드"], "AI·플랫폼")
+        return "웹툰·콘텐츠·엔터", sub, f"웹툰·콘텐츠·엔터 · {sub}"
+    if code in ("017670", "030200", "032640"):
+        sub = _pick_sub(["인공지능", "양자암호", "5G", "통신"], "통신·AI")
+        return "AI·보안·통신", sub, f"AI·보안·통신 · {sub}"
+    if code == "066570":
+        sub = _pick_sub(["스마트홈", "가전", "냉각시스템", "자율주행"], "가전·전장")
+        return "소비재", sub, f"소비재 · {sub}"
+    if code == "047050":
+        sub = _pick_sub(["자원개발", "LNG", "종합상사"], "종합상사·자원")
+        return "건설·플랜트·소재", sub, f"건설·플랜트·소재 · {sub}"
+    if code in ("064400", "018260"):
+        sub = _pick_sub(["클라우드", "인공지능", "SI"], "AI·클라우드")
+        return "AI·보안·통신", sub, f"AI·보안·통신 · {sub}"
     if ind in ("자동차", "자동차부품") or code in ("005380", "000270", "012330"):
         sub = _pick_sub(["자율주행", "휴머노이드", "로봇", "전기차", "수소차", "하이브리드"], "완성차·전장부품")
         return "자동차·부품", sub, f"자동차·부품 · {sub}"
@@ -404,32 +426,47 @@ def classify_2tier_sector(code, name, industry="", themes=None):
             return "반도체", sub, f"반도체 · {sub}"
         sub = _pick_sub(["HBM", "유리 기판", "CXL", "반도체 기판", "반도체 장비", "반도체 재료/부품", "액침냉각", "MLCC"], "전·후공정 소부장")
         return "반도체 장비", sub, f"반도체 장비 · {sub}"
-    if code == "402340":
-        return "금융·지주·운송", "반도체·ICT지주", "금융·지주·운송 · 반도체·ICT지주"
 
-    # 1. 로봇 관련주 (Check early so robot companies classified under '기계' industry get '로봇'!)
-    if any(k in nm for k in ("로보", "로봇", "휴림", "뉴로메카", "티로보틱스", "유일로보틱스", "두산로보틱스", "레인보우")) or any(
-        "로봇" in th or "휴머노이드" in th for th in themes
+    # 1. 정보보안 · 양자암호 핵심주 (Check before 로봇/가상자산 so cybersecurity & PQC leaders stay unified!)
+    _cyber_names = (
+        "안랩", "지니언스", "엑스게이트", "라온시큐어", "한국정보인증", "한국전자인증", "아톤",
+        "아이씨티케이", "한컴위드", "드림시큐리티", "휴네시온", "엔키화이트햇", "샌즈랩",
+        "모니터랩", "윈스테크넷", "이글루", "파수", "소프트캠프", "케이사인", "시큐브", "시큐레터", "코위버", "우리넷", "우리로", "케이씨에스"
+    )
+    if any(k in nm for k in _cyber_names) or (
+        any(th in ("보안주(정보)", "양자암호/양자컴퓨팅") for th in themes)
+        and ind not in ("반도체와반도체장비", "무선통신서비스", "다각화된통신서비스", "은행", "증권", "자동차부품")
     ):
-        # Avoid false-positive if it's a huge conglomerate like LG전자/현대차/삼성전자
-        if ind not in ("자동차", "전자제품", "반도체와반도체장비", "조선", "우주항공과국방") or "로보" in nm or "로봇" in nm:
-            sub = _pick_sub(["휴머노이드", "피지컬", "로봇", "스마트팩토리"], "협동·산업로봇")
-            return "로봇", sub, f"로봇 · {sub}"
+        sub = _pick_sub(["양자암호", "보안주", "딥페이크", "클라우드"], "정보보안")
+        return "AI·보안·통신", sub, f"AI·보안·통신 · {sub}"
 
-    # 2. 화장품 관련주 (Separated from 소비재!)
+    # 2. 로봇 관련주 (Pure physical/industrial robotics ONLY — never hijack pure AI/IT/security via '지능형로봇/인공지능(AI)'!)
+    _robot_names = (
+        "로보", "로봇", "휴림", "뉴로메카", "티로보틱스", "유일로보틱스", "두산로보틱스", "레인보우",
+        "에스피지", "에스비비테크", "고영", "클로봇", "에이엘로봇", "코스모로보틱스", "빅웨이브로보틱스", "앤로보틱스"
+    )
+    _has_real_robot_theme = any(th in ("로봇(산업용/협동로봇 등)", "피지컬 AI/휴머노이드 로봇") for th in themes)
+    if any(k in nm for k in _robot_names) or (
+        _has_real_robot_theme
+        and ind not in ("자동차", "전자제품", "반도체와반도체장비", "조선", "우주항공과국방", "통신장비", "소프트웨어", "IT서비스", "방송과엔터테인먼트", "광고")
+    ):
+        sub = _pick_sub(["휴머노이드", "피지컬", "로봇(산업용", "스마트팩토리"], "협동·산업로봇")
+        return "로봇", sub, f"로봇 · {sub}"
+
+    # 3. 화장품 관련주 (Separated from 소비재!)
     if ind == "화장품" or any(k in nm for k in ("코스맥스", "한국콜마", "에이피알", "실리콘투", "아모레", "토니모리", "마녀공장", "브이티", "클리오", "코스메카", "파마리서치", "클래시스")):
         sub = _pick_sub(["미용기기", "화장품", "면세점"], "K-뷰티·ODM")
         return "화장품", sub, f"화장품 · {sub}"
 
-    # 3. 가상자산 · 핀테크 관련주
-    if any(k in joined_themes for k in ("가상화폐", "두나무", "스테이블코인", "STO(토큰증권", "블록체인")) or any(
-        k in nm for k in ("우리기술투자", "한화투자증권", "다날", "갤럭시아머니트리", "핑거", "헥토파이낸셜", "카카오페이")
+    # 4. 가상자산 · 핀테크 관련주
+    if any(k in joined_themes for k in ("가상화폐", "두나무", "스테이블코인", "STO(토큰증권", "블록체인", "전자결제")) or any(
+        k in nm for k in ("우리기술투자", "한화투자증권", "다날", "갤럭시아머니트리", "핑거", "헥토파이낸셜", "카카오페이", "한국정보통신", "NHN KCP", "KG이니시스")
     ):
-        if ind in ("창업투자", "증권", "IT서비스", "소프트웨어", "기타금융") or any(k in nm for k in ("다날", "핑거", "헥토", "페이")):
-            sub = _pick_sub(["스테이블코인", "두나무", "가상화폐", "STO", "전자결제", "지역화폐"], "가상자산·결제")
+        if ind in ("창업투자", "증권", "IT서비스", "소프트웨어", "기타금융", "상업서비스와공급품") or any(k in nm for k in ("다날", "핑거", "헥토", "페이", "한국정보통신", "이니시스")):
+            sub = _pick_sub(["전자결제", "스테이블코인", "두나무", "가상화폐", "STO", "지역화폐"], "가상자산·결제")
             return "가상자산·핀테크", sub, f"가상자산·핀테크 · {sub}"
 
-    # 4. 원전 관련주 (Separated from 전력설비!)
+    # 5. 원전 관련주 (Separated from 전력설비!)
     if any(k in nm for k in ("두산에너빌리티", "한전기술", "한전KPS", "보성파워텍", "우진", "비에이치아이", "오르비텍", "우리기술")) or (
         any("원자력" in th or "원전" in th or "핵융합" in th for th in themes)
         and ind in ("기계", "전기장비", "건설", "에너지장비및서비스", "전기유틸리티")
@@ -440,7 +477,7 @@ def classify_2tier_sector(code, name, industry="", themes=None):
             sub = "SMR·대형원전"
         return "원전", sub, f"원전 · {sub}"
 
-    # 5. 전력설비 관련주 (변압기·전선·배전·액침냉각)
+    # 6. 전력설비 관련주 (변압기·전선·배전·액침냉각)
     if any(k in nm for k in ("일렉트릭", "대한전선", "효성중공업", "제룡전기", "산일전기", "일진전기", "가온전선", "LS에코에너지", "대원전선", "피앤씨테크")) or (
         ind == "전기장비" or any(th in ("전력설비", "전선") for th in themes)
     ):
@@ -448,19 +485,22 @@ def classify_2tier_sector(code, name, industry="", themes=None):
             sub = _pick_sub(["전선", "전력설비", "액침냉각", "ESS", "초전도체"], "변압기·전력망")
             return "전력설비", sub, f"전력설비 · {sub}"
 
-    # 6. 조선 관련주
+    # 7. 조선 관련주
     if ind == "조선" or any("조선" in th for th in themes) or any(k in nm for k in ("조선", "한화오션", "삼성중공업", "HD현대중공업", "HD현대미포", "한화엔진", "성광벤드", "태광")):
         sub = _pick_sub(["조선기자재", "LNG", "해운"], "대형조선·선박" if ind == "조선" else "조선기자재")
         return "조선", sub, f"조선 · {sub}"
 
-    # 7. 방산 · 우주항공 관련주
-    if ind == "우주항공과국방" or any(k in joined_themes for k in ("방위산업", "우주항공산업", "스페이스X")) or any(
-        k in nm for k in ("한화에어로", "현대로템", "LIG넥스원", "한국항공우주", "한화시스템", "풍산", "쎄트렉아이", "컨텍", "이노스페이스", "루미르")
+    # 8. 방산 · 우주항공 관련주 (Do not let SpaceX equity investment hijack 증권/창업투자/전기제품!)
+    if ind == "우주항공과국방" or any(
+        k in nm for k in ("한화에어로", "현대로템", "LIG넥스원", "한국항공우주", "한화시스템", "풍산", "쎄트렉아이", "컨텍", "이노스페이스", "루미르", "AP위성", "스피어")
+    ) or (
+        any(k in joined_themes for k in ("방위산업", "우주항공산업", "스페이스X"))
+        and ind not in ("증권", "창업투자", "은행", "기타금융", "전기제품", "항공사", "통신장비")
     ):
         sub = _pick_sub(["스페이스X", "우주항공", "방위산업", "드론"], "K-방산·우주")
         return "방산·우주항공", sub, f"방산·우주항공 · {sub}"
 
-    # 8. 반도체 vs 반도체 장비·소부장 (Strict separation!)
+    # 9. 반도체 vs 반도체 장비·소부장 (Strict separation!)
     if ind in ("반도체와반도체장비", "디스플레이장비및부품", "전자장비와기기") or any("반도체" in th or "HBM" in th or "CXL" in th or "유리 기판" in th for th in themes):
         is_fabless_or_chip = any(th in ("시스템반도체", "뉴로모픽 반도체", "전력반도체") for th in themes) and not any(
             th in ("반도체 장비", "반도체 재료/부품", "반도체 기판(FC-BGA/PCB/MLB 등)") for th in themes
@@ -472,38 +512,41 @@ def classify_2tier_sector(code, name, industry="", themes=None):
             sub = _pick_sub(["HBM", "유리 기판", "CXL", "반도체 기판", "반도체 장비", "반도체 재료/부품", "액침냉각", "MLCC"], "전·후공정 소부장")
             return "반도체 장비", sub, f"반도체 장비 · {sub}"
 
-    # 9. 2차전지 관련주
+    # 10. 2차전지 관련주
     if any("2차전지" in th or th in ("리튬", "폐배터리", "전기차 화재 방지(배터리 열폭주 등)") for th in themes) or any(
         k in nm for k in ("에코프로", "엘앤에프", "포스코퓨처엠", "삼성SDI", "LG에너지솔루션", "엔켐", "코스모신소재", "레이크머티리얼즈", "피엔티", "씨아이에스")
     ):
         sub = _pick_sub(["전고체", "나트륨", "LFP", "리튬", "소재/부품", "장비", "ESS", "폐배터리"], "배터리·소재")
         return "2차전지", sub, f"2차전지 · {sub}"
 
-    # 10. 바이오 · 제약 관련주
+    # 11. 바이오 · 제약 관련주
     if ind in ("제약", "생물공학", "생명과학도구및서비스", "건강관리장비와용품", "건강관리기술", "건강관리업체및서비스") or any(
         k in joined_themes for k in ("면역항암제", "비만치료제", "유전자", "줄기세포", "mRNA", "오가노이드", "의료AI", "치매", "바이오시밀러")
     ) or any(k in nm for k in ("바이오", "제약", "약품", "테라퓨틱스", "파마", "셀트리온", "알테오젠", "리가켐", "펩트론", "삼천당", "에이비엘", "보로노이")):
         sub = _pick_sub(["비만치료제", "면역항암제", "유전자", "오가노이드", "의료AI", "mRNA", "줄기세포", "치매"], ind if ind else "신약·바이오")
         return "바이오·제약", sub, f"바이오·제약 · {sub}"
 
-    # 11. 자동차 · 부품 관련주
-    if ind in ("자동차", "자동차부품") or any(th in ("자율주행차", "리비안(RIVIAN)") for th in themes):
+    # 12. 자동차 · 부품 관련주 (Avoid hijacking IT/SW/telecom/trading companies via 자율주행차 theme!)
+    if ind in ("자동차", "자동차부품") or (
+        any(th in ("자율주행차", "리비안(RIVIAN)") for th in themes)
+        and ind not in ("양방향미디어와서비스", "무선통신서비스", "다각화된통신서비스", "전자제품", "무역회사와판매업체", "소프트웨어", "IT서비스", "복합기업", "통신장비")
+    ):
         sub = _pick_sub(["자율주행", "전기차", "수소차", "하이브리드"], "완성차·부품")
         return "자동차·부품", sub, f"자동차·부품 · {sub}"
 
-    # 12. 웹툰 · 콘텐츠 · 엔터 관련주
+    # 13. AI · 보안 · 통신 관련주 (Check before 웹툰·엔터 for pure IT/SW/AI/telecom!)
+    if ind in ("소프트웨어", "IT서비스", "통신장비", "무선통신서비스", "다각화된통신서비스", "핸드셋", "컴퓨터와주변기기") or any(
+        k in joined_themes for k in ("보안주", "양자암호", "광통신", "5G", "인공지능", "클라우드", "딥페이크")
+    ) or any(k in nm for k in ("엘리스", "래블업", "대한광통신", "이스트소프트", "폴라리스", "마음AI", "솔트룩스", "오픈베이스", "유비쿼스")):
+        sub = _pick_sub(["양자암호", "보안주", "광통신", "5G", "온디바이스", "인공지능", "클라우드"], ind if ind else "AI·SW·통신")
+        return "AI·보안·통신", sub, f"AI·보안·통신 · {sub}"
+
+    # 14. 웹툰 · 콘텐츠 · 엔터 관련주
     if ind in ("방송과엔터테인먼트", "게임엔터테인먼트", "양방향미디어와서비스", "광고", "출판") or any(
         k in joined_themes for k in ("웹툰", "음원/음반", "엔터테인먼트", "영상콘텐츠", "게임", "캐릭터")
     ) or any(k in nm for k in ("하이브", "에스엠", "JYP", "와이지", "스튜디오드래곤", "미스터블루", "와이랩", "엔씨소프트", "크래프톤", "펄어비스", "넷마블", "시프트업", "카카오", "NAVER")):
         sub = _pick_sub(["웹툰", "음원/음반", "엔터테인먼트", "게임", "영상콘텐츠", "플랫폼"], ind if ind else "콘텐츠·미디어")
         return "웹툰·콘텐츠·엔터", sub, f"웹툰·콘텐츠·엔터 · {sub}"
-
-    # 13. AI · 보안 · 통신 관련주
-    if ind in ("소프트웨어", "IT서비스", "통신장비", "무선통신서비스", "다각화된통신서비스", "핸드셋", "컴퓨터와주변기기") or any(
-        k in joined_themes for k in ("보안주", "양자암호", "광통신", "5G", "인공지능", "클라우드", "딥페이크")
-    ) or any(k in nm for k in ("안랩", "지니언스", "엑스게이트", "라온시큐어", "엘리스", "래블업", "대한광통신", "이스트소프트", "폴라리스", "마음AI", "솔트룩스")):
-        sub = _pick_sub(["양자암호", "보안주", "광통신", "5G", "온디바이스", "인공지능", "클라우드"], ind if ind else "AI·SW·통신")
-        return "AI·보안·통신", sub, f"AI·보안·통신 · {sub}"
 
     # 14. 소비재 관련주 (음식료, 유통, 의류, 레저/여행, 가전)
     if ind in ("식품", "음료", "담배", "식품과기본식료품소매", "백화점과일반상점", "전문소매", "인터넷과카탈로그소매", "섬유,의류,신발,호화품", "호텔,레스토랑,레저", "가정용품", "가정용기기와용품", "레저용장비와제품", "전자제품", "교육서비스"):
@@ -2196,7 +2239,7 @@ def enrich_cached_revenues():
 
 
 def enrich_cached_sectors():
-    """Fast-enrich existing live_market_data.json with 2-tier [sectorMajor · sectorSub] labels."""
+    """Fast-enrich existing live_market_data.json with 2-tier [sectorMajor · sectorSub] labels across stocks, monthlyArchive & yearlyArchive."""
     if not os.path.exists(CACHE_FILE):
         return collect_live_dataset()
     catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
@@ -2212,6 +2255,18 @@ def enrich_cached_sectors():
         st["sectorSub"] = s_sub
         st["themes"] = (cat_info.get("themes") or [])[:5]
         st["group"] = s_major
+    for key in ("monthlyArchive", "yearlyArchive"):
+        for item in ds.get(key, []):
+            if item.get("type") == "ETF":
+                continue
+            cat_info = catalog.get(item["code"], {})
+            s_major, s_sub, s_label = classify_2tier_sector(
+                item["code"], item["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
+            )
+            item["sector"] = s_label
+            item["sectorMajor"] = s_major
+            item["sectorSub"] = s_sub
+            item["themes"] = (cat_info.get("themes") or [])[:5]
     _atomic_write_json(CACHE_FILE, ds)
     return ds
 
