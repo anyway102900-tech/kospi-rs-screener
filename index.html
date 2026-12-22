@@ -308,7 +308,8 @@
             <div class="flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-950 px-2 py-1">
               <label for="select-breakout-mode" class="text-[11px] font-medium text-slate-400">탐색 범위</label>
               <select id="select-breakout-mode" class="bg-transparent text-xs font-semibold text-emerald-300 focus:outline-none">
-                <option value="RECENT80" selected>최근 4개월(80일) 기준봉 · 금일포함 (전수)</option>
+                <option value="RECENT60" selected>최근 3개월(60일) 기준봉 · 시가지지 누적</option>
+                <option value="RECENT80">최근 4개월(80일) 기준봉 · 금일포함 (전수)</option>
                 <option value="RECENT20">최근 1개월(20일) 기준봉 · 눌림타점</option>
                 <option value="DAY">기준일 당일(0봉전) 장대양봉만</option>
               </select>
@@ -387,7 +388,7 @@
                 <span>RS+ 강세만</span>
               </label>
               <label class="flex cursor-pointer items-center gap-1" title="장기(120일)만 플러스고 최근 20일간 코스피보다 약세로 꺾인 가짜 주도주를 제외합니다">
-                <input id="check-require-short-rs" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-0" />
+                <input id="check-require-short-rs" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-500 focus:ring-0" />
                 <span class="text-amber-300 font-semibold">단기20일 RS+</span>
               </label>
               <label class="flex cursor-pointer items-center gap-1" title="체크 해제 시 기준봉 시가를 이탈한 조정 종목도 모두 포착 리스트에 표시">
@@ -395,7 +396,7 @@
                 <span>시가지지 유지</span>
               </label>
               <label class="flex cursor-pointer items-center gap-1" title="백테스트 검증: 종가≥20일선≥60일선 완전 정배열 종목만 표시 (역배열·혼조 적자구간 차단)">
-                <input id="check-require-aligned" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-400 focus:ring-0" />
+                <input id="check-require-aligned" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-400 focus:ring-0" />
                 <span class="text-emerald-300 font-semibold">정배열만</span>
               </label>
               <label class="flex cursor-pointer items-center gap-1" title="52주 최고가 대비 -35% 이하로 하락해 있는 역배열 반등 종목을 제외합니다">
@@ -1931,7 +1932,7 @@
 
     function loadSavedPrefs() {
       try {
-        const raw = localStorage.getItem('kiwoom_rs_prefs_v1');
+        const raw = localStorage.getItem('kiwoom_rs_prefs_v2');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') return parsed;
@@ -1942,7 +1943,7 @@
 
     function saveUserPrefs() {
       try {
-        localStorage.setItem('kiwoom_rs_prefs_v1', JSON.stringify({
+        localStorage.setItem('kiwoom_rs_prefs_v2', JSON.stringify({
           requireShortRs: state.requireShortRs,
           requireAligned: state.requireAligned,
           excludeDowntrend: state.excludeDowntrend,
@@ -2002,7 +2003,7 @@
       regimeAnchorOffset: 0,
       manualRegime: null, // { kRet, samRet } when manually overridden
       showRegimeChart: true,
-      breakoutMode: 'RECENT80',
+      breakoutMode: 'RECENT60',
       boxWindow: 40,
       minValue: 2000,
       useRevenueTier: false,
@@ -2012,8 +2013,8 @@
       market: 'ALL',
       excludeSpecial: true,
       requireAlpha: true,
-      requireShortRs: true,
-      requireAligned: true,
+      requireShortRs: false,
+      requireAligned: false,
       requireSupport: true,
       excludeDowntrend: false,
       showUnmatched: false,
@@ -2496,7 +2497,7 @@
         if (todayIsBreakout) {
           refBarIdx = endIdx;
         } else if (!isSnapshot && state.breakoutMode !== 'DAY') {
-          const scanDays = state.breakoutMode === 'RECENT80' ? 80 : 20;
+          const scanDays = state.breakoutMode === 'RECENT80' ? 80 : (state.breakoutMode === 'RECENT60' ? 60 : 20);
           const searchStart = Math.max(firstMasterIdx, endIdx - scanDays);
           let latestAnyIdx = -1;
           let latestSupportedIdx = -1;
@@ -2657,11 +2658,16 @@
               buyTimingLabel = isFirstPullbackWindow ? '✅ 1차 눌림 진행중 (매수존 근접)' : '⏳ 눌림 진행중 (15일초과)';
               buyTimingCls = 'bg-teal-500/20 text-teal-200 border-teal-400/50';
               buyPriority = isFirstPullbackWindow ? 86 : 64;
-            } else if (!aboveStop || last.close < buyZoneLow * 0.965) {
+            } else if (!aboveStop) {
               buyTimingCode = 'BROKEN_SUPPORT';
-              buyTimingLabel = '⚠️ 기준선 이탈 (관망·주의)';
+              buyTimingLabel = '⚠️ 기준봉 시가 이탈 (관망·제외)';
               buyTimingCls = 'bg-red-500/20 text-red-200 border-red-400/50';
               buyPriority = 30;
+            } else if (last.close < buyZoneLow * 0.965) {
+              buyTimingCode = 'PULLBACK_WATCH';
+              buyTimingLabel = '🛡️ 기준봉 시가 지지 중 (심층 눌림)';
+              buyTimingCls = 'bg-sky-500/20 text-sky-200 border-sky-400/50';
+              buyPriority = 60;
             } else {
               buyTimingCode = 'WAIT_PULLBACK';
               buyTimingLabel = '⏳ 이격 과다 (눌림목 대기)';
@@ -3351,22 +3357,25 @@
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
-      // 검색타점 대분류 섹터별 주도섹터 순위 (5개↑: 1순위, 4개: 2순위, 3개: 3순위)
+      // 검색타점(최근 3개월·60거래일 시가지지 누적) 대분류 섹터별 순위 + 세부분류 최소 1개 일치 검증용
       const _srByMaj = {};
       matchedList.forEach((st) => {
         const maj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
         if (!maj || maj === '기타') return;
-        if (!_srByMaj[maj]) _srByMaj[maj] = [];
-        _srByMaj[maj].push(st.name);
+        if (!_srByMaj[maj]) _srByMaj[maj] = { names: [], subs: new Set() };
+        _srByMaj[maj].names.push(st.name);
+        const sub = String(st.sector || '').trim();
+        if (sub) _srByMaj[maj].subs.add(sub);
       });
       const _srRankMap = {};
-      Object.entries(_srByMaj).forEach(([maj, names]) => {
-        if (names.length >= 3) {
+      Object.entries(_srByMaj).forEach(([maj, grp]) => {
+        if (grp.names.length >= 3) {
           _srRankMap[maj] = {
-            rank: names.length >= 5 ? 1 : (names.length === 4 ? 2 : 3),
+            rank: grp.names.length >= 5 ? 1 : (grp.names.length === 4 ? 2 : 3),
             sectorMajor: maj,
-            count: names.length,
-            peers: names,
+            count: grp.names.length,
+            peers: grp.names,
+            subSectors: grp.subs,
           };
         }
       });
@@ -3539,7 +3548,9 @@
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
           const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-          const _sr = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const _sSub = String(st.sector || '').trim();
+          const _srCand = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const _sr = (_srCand && (!_sSub || !_srCand.subSectors || _srCand.subSectors.size === 0 || _srCand.subSectors.has(_sSub))) ? _srCand : null;
           const sectorRankChip = _sr
             ? (() => {
                 const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
@@ -6345,7 +6356,9 @@
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
           const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-          const _sr = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const _sSub = String(st.sector || '').trim();
+          const _srCand = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const _sr = (_srCand && (!_sSub || !_srCand.subSectors || _srCand.subSectors.size === 0 || _srCand.subSectors.has(_sSub))) ? _srCand : null;
           const sectorRankChip = _sr
             ? (() => {
                 const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
@@ -7862,7 +7875,9 @@
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
           const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
-          const _sr = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const _sSub = String(st.sector || '').trim();
+          const _srCand = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const _sr = (_srCand && (!_sSub || !_srCand.subSectors || _srCand.subSectors.size === 0 || _srCand.subSectors.has(_sSub))) ? _srCand : null;
           const sectorRankChip = _sr
             ? (() => {
                 const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
