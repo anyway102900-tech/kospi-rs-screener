@@ -986,7 +986,7 @@
                   <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>20선</span>
                   <span class="flex items-center gap-1 font-bold text-emerald-400"><span class="h-0.5 w-3.5 bg-emerald-400"></span>60선</span>
                   <span class="flex items-center gap-1 font-bold text-rose-400"><span>▲</span>20월봉돌파</span>
-                  <span class="flex items-center gap-1 font-bold text-amber-300"><span>⚡</span>기준봉(9배·60선)</span>
+                  <span class="flex items-center gap-1 font-bold text-amber-300"><span>↓</span>기준봉(9배·60선)</span>
                   <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
                   <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
                 </div>
@@ -8237,14 +8237,30 @@
           ctx.restore();
         }
 
-        // Monthly Base Candle (9x+ & MA60 CrossUp) Golden ⚡ Marker!
+        // Monthly Base Candle (9x+ & MA60 CrossUp) Golden Arrow Marker!
         if (base60Flags[i]) {
           ctx.save();
-          const bTxt = `⚡${Math.round(base60Flags[i].tvMult12)}배`;
+          const yTip = Math.max(padT + 27, yH - 3);
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, yTip);
+          ctx.lineTo(cx - 5.5, yTip - 8);
+          ctx.lineTo(cx - 2, yTip - 8);
+          ctx.lineTo(cx - 2, yTip - 14);
+          ctx.lineTo(cx + 2, yTip - 14);
+          ctx.lineTo(cx + 2, yTip - 8);
+          ctx.lineTo(cx + 5.5, yTip - 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          const bTxt = `${Math.round(base60Flags[i].tvMult12)}배`;
           ctx.font = '700 9.5px Inter, "Malgun Gothic", sans-serif';
           const bw = ctx.measureText(bTxt).width + 8;
           const bx = Math.min(Math.max(cx - bw / 2, padL + 2), padL + plotW - bw - 2);
-          const by = Math.max(padT + 2, yH - 17);
+          const by = Math.max(padT + 2, yTip - 29);
           ctx.fillStyle = '#f59e0b';
           ctx.fillRect(bx, by, bw, 13);
           ctx.fillStyle = '#0f172a';
@@ -8662,299 +8678,6 @@
 
       document.querySelectorAll('.period-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          state.period = Number(btn.getAttribute('data-period'));
-          document.querySelectorAll('.period-btn').forEach((b) => {
-            const active = Number(b.getAttribute('data-period')) === state.period;
-            b.className = active
-              ? 'period-btn rounded-md border border-rose-500 bg-rose-600/20 py-1.5 text-xs font-semibold text-rose-200 transition'
-              : 'period-btn rounded-md border border-slate-700 bg-slate-900 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800';
-          });
-          renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-        });
-      });
-
-      const minValInput = document.getElementById('input-min-value');
-      const updateMinValLabel = () => {
-        document.getElementById('label-min-value').textContent = `${fmtNum(state.minValue)}억 이상`;
-      };
-
-      minValInput.addEventListener('input', (e) => {
-        state.minValue = Number(e.target.value);
-        state.useRevenueTier = false;
-        updateMinValLabel();
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      const minBodyInput = document.getElementById('input-min-body');
-      minBodyInput.addEventListener('input', (e) => {
-        state.minBody = Number(e.target.value);
-        document.getElementById('label-min-body').textContent = `+${state.minBody.toFixed(1)}% 이상`;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('select-market').addEventListener('change', (e) => {
-        state.market = e.target.value;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('select-wick').addEventListener('change', (e) => {
-        state.maxUpperWick = Number(e.target.value);
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('select-box-window').addEventListener('change', (e) => {
-        state.boxWindow = Number(e.target.value);
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('check-exclude-special').addEventListener('change', (e) => {
-        state.excludeSpecial = e.target.checked;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('select-candle-mode')?.addEventListener('change', (e) => {
-        state.candleMode = e.target.value;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('check-require-alpha').addEventListener('change', (e) => {
-        state.requireAlpha = e.target.checked;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('check-require-short-rs')?.addEventListener('change', (e) => {
-        state.requireShortRs = e.target.checked;
-        saveUserPrefs();
-        renderApp();
-      });
-
-      document.getElementById('check-require-aligned')?.addEventListener('change', (e) => {
-        state.requireAligned = e.target.checked;
-        saveUserPrefs();
-        renderApp();
-      });
-
-      document.getElementById('check-exclude-downtrend')?.addEventListener('change', (e) => {
-        state.excludeDowntrend = e.target.checked;
-        saveUserPrefs();
-        renderApp();
-      });
-
-      document.getElementById('check-require-support')?.addEventListener('change', (e) => {
-        state.requireSupport = e.target.checked;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('check-show-unmatched').addEventListener('change', (e) => {
-        state.showUnmatched = e.target.checked;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('select-sort').addEventListener('change', (e) => {
-        state.sortBy = e.target.value;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('check-shade-down').addEventListener('change', (e) => {
-        state.shadeDownDays = e.target.checked;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      document.getElementById('check-show-buy-signals').addEventListener('change', (e) => {
-        state.showBuySignals = e.target.checked;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-      });
-
-      const applyPreset = (val, body, wick, useRevTier, msg) => {
-        state.minValue = val;
-        state.useRevenueTier = useRevTier;
-        state.minBody = body;
-        state.maxUpperWick = wick;
-        state.market = 'ALL';
-        state.excludeSpecial = true;
-        minValInput.value = String(val);
-        minBodyInput.value = String(body);
-        updateMinValLabel();
-        document.getElementById('label-min-body').textContent = `+${body.toFixed(1)}% 이상`;
-        document.getElementById('select-market').value = 'ALL';
-        document.getElementById('select-wick').value = String(wick);
-        document.getElementById('check-exclude-special').checked = true;
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-        showToast(msg);
-      };
-
-      document.getElementById('btn-preset-default').addEventListener('click', () => applyPreset(2000, 7.0, 30, false, '기본 조건(거래대금 2,000억 이상 · 양봉 +7% 이상 · 윗꼬리 ≤30%)을 적용했습니다.'));
-      document.getElementById('btn-preset-strict').addEventListener('click', () => applyPreset(3000, 12.0, 20, false, '초강력 주도주 조건(3,000억 · +12% · 윗꼬리 ≤20%)을 적용했습니다.'));
-      document.getElementById('btn-preset-relaxed').addEventListener('click', () => applyPreset(1000, 7.0, 30, false, '완화 조건(1,000억 · 몸통 +7%)을 적용했습니다.'));
-
-      // Journal controls
-      document.getElementById('input-total-capital').addEventListener('input', (e) => {
-        state.totalCapitalManwon = Math.max(100, Number(e.target.value) || 100);
-        renderJournalTab();
-      });
-      document.getElementById('select-alloc-pct').addEventListener('change', (e) => {
-        state.allocPct = Number(e.target.value);
-        renderJournalTab();
-      });
-      document.getElementById('btn-export-journal').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state.journal, null, 2)], { type: 'application/json;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `kospi_rs_journal_${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('매매일지 JSON 백업 파일을 저장했습니다.');
-      });
-
-      // Import controls
-      const fileInput = document.getElementById('file-upload-input');
-      document.getElementById('btn-choose-file').addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', (e) => {
-        handleFilesUpload(e.target.files);
-        fileInput.value = '';
-      });
-
-      const dropzone = document.getElementById('dropzone');
-      dropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropzone.classList.add('border-rose-500');
-      });
-      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('border-rose-500'));
-      dropzone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropzone.classList.remove('border-rose-500');
-        handleFilesUpload(e.dataTransfer.files);
-      });
-
-      document.getElementById('btn-parse-paste').addEventListener('click', () => {
-        const raw = document.getElementById('textarea-paste-csv').value.trim();
-        if (!raw) {
-          showToast('붙여넣은 텍스트가 없습니다. 키움 영웅문이나 엑셀 데이터를 붙여넣어 주세요.', true);
-          return;
-        }
-        try {
-          const unitMode = document.getElementById('select-import-unit').value;
-          const snapshotDate = document.getElementById('input-snapshot-date').value || '2026-11-27';
-          const mergeMode = document.getElementById('select-merge-mode').value;
-          const { records, detectedUnitLabel } = parseSingleTabularSource(raw, `clipboard_${snapshotDate}.tsv`, { unitMode, snapshotDate });
-          const baseForMerge = mergeMode === 'MERGE' ? state.dataset : null;
-          const ds = buildDatasetFromRecords(records, baseForMerge);
-          applyImportedDataset(ds, '클립보드 붙여넣기', `구분자 자동인식 · 거래대금: ${detectedUnitLabel}`);
-          switchTab('screener');
-        } catch (err) {
-          showToast(err.message || '붙여넣기 데이터 파싱 중 오류가 발생했습니다.', true);
-        }
-      });
-
-      document.getElementById('btn-download-template').addEventListener('click', downloadSampleTemplate);
-      document.getElementById('btn-download-krx-sample').addEventListener('click', downloadKrxSample);
-      document.getElementById('btn-download-kiwoom-sample').addEventListener('click', downloadKiwoomSample);
-
-      document.getElementById('btn-reset-demo').addEventListener('click', () => {
-        const fresh = buildDemoDataset();
-        state.dataset = fresh;
-        state.refDateIdx = fresh.dates.length - 1;
-        state.regimePeriod = '1';
-        state.regimeAnchorOffset = 0;
-        state.manualRegime = null;
-        state.selectedCode = null;
-        syncRegimePeriodButtons();
-        populateRefDateDropdown();
-        const badge = document.getElementById('data-source-badge');
-        badge.textContent = '시뮬레이션 샘플';
-        badge.className = 'shrink-0 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-300';
-        document.getElementById('import-status-box').classList.add('hidden');
-        renderApp();
-        if (state.activeTab === 'monthly') renderMonthlyTab();
-        if (state.activeTab === 'yearly') renderYearlyTab();
-        showToast('기본 시뮬레이션 샘플 데이터로 복원했습니다.');
-      });
-
-      document.getElementById('btn-copy-condition').addEventListener('click', () => {
-        const summary = [
-          '[KOSPI RS · 2,000억 기준봉 실전 발굴 조건]',
-          '1. 시황 적합: 코스피 하락 + 삼성전자 상승(최상) / 코스피 하락 + 삼성 추가하락 시 매매 부적합(관망)',
-          '2. 키움 [0150]/[0177]: 코스피+코스닥 (우선주·ETF·ETN·스팩·관리 제외)',
-          '3. 기준봉: 일 거래대금 2,000억(200,000백만) 이상 + 빨간 양봉(몸통 또는 전일대비 +7% 이상) + 윗꼬리 30% 이하',
-          '4. 매수타점: 기준봉 직전 20~60일 박스권 상단(1차 매수존) 눌림 지지 확인 후 분할매수, 기준봉 시가 이탈 시 손절'
-        ].join('\n');
-        copyTextFallback(summary, '영웅문4 · KRX 검색 조건 요약을 복사했습니다.');
-      });
-
-      // Yearly Scanner Tab Event Bindings
-      document.getElementById('btn-export-yearly-csv')?.addEventListener('click', exportYearlyCsv);
-      document.getElementById('btn-export-yearly-kiwoom')?.addEventListener('click', exportYearlyKiwoomCsv);
-      document.getElementById('btn-ymode-breakout').addEventListener('click', () => {
-        if (state.yearlyMode === 'BREAKOUT') return;
-        state.yearlyMode = 'BREAKOUT';
-        state.selectedYearlyCode = null;
-        state.yearlySectorFilter = 'ALL';
-        renderYearlyTab();
-      });
-      document.getElementById('btn-ymode-pullback').addEventListener('click', () => {
-        if (state.yearlyMode === 'PULLBACK') return;
-        state.yearlyMode = 'PULLBACK';
-        state.selectedYearlyCode = null;
-        state.yearlySectorFilter = 'ALL';
-        renderYearlyTab();
-      });
-      document.getElementById('select-yearly-market').addEventListener('change', (e) => {
-        state.yearlyMarket = e.target.value;
-        saveUserPrefs();
-        renderYearlyTab();
-      });
-      document.getElementById('select-yearly-wick').addEventListener('change', (e) => {
-        state.yearlyWickLimit = Number(e.target.value);
-        saveUserPrefs();
-        renderYearlyTab();
-      });
-      document.getElementById('check-yearly-hide-parking')?.addEventListener('change', (e) => {
-        state.yearlyHideParkingEtf = e.target.checked;
-        saveUserPrefs();
-        renderYearlyTab();
-      });
-      document.getElementById('select-yearly-sort').addEventListener('change', (e) => {
-        state.yearlySortBy = e.target.value;
-        renderYearlyTab();
-      });
-      document.querySelectorAll('.yfilter-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.yearlyTypeFilter = btn.getAttribute('data-yfilter') || 'ALL';
-          document.querySelectorAll('.yfilter-btn').forEach((b) => {
-            const active = b.getAttribute('data-yfilter') === state.yearlyTypeFilter;
             b.className = active
               ? 'yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200'
               : 'yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';

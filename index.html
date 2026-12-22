@@ -986,7 +986,7 @@
                   <span class="flex items-center gap-1 font-bold text-rose-500"><span class="h-0.5 w-3.5 bg-rose-500"></span>20선</span>
                   <span class="flex items-center gap-1 font-bold text-emerald-400"><span class="h-0.5 w-3.5 bg-emerald-400"></span>60선</span>
                   <span class="flex items-center gap-1 font-bold text-rose-400"><span>▲</span>20월봉돌파</span>
-                  <span class="flex items-center gap-1 font-bold text-amber-300"><span>⚡</span>기준봉(9배·60선)</span>
+                  <span class="flex items-center gap-1 font-bold text-amber-300"><span>↓</span>기준봉(9배·60선)</span>
                   <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
                   <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
                 </div>
@@ -8237,14 +8237,30 @@
           ctx.restore();
         }
 
-        // Monthly Base Candle (9x+ & MA60 CrossUp) Golden ⚡ Marker!
+        // Monthly Base Candle (9x+ & MA60 CrossUp) Golden Arrow Marker!
         if (base60Flags[i]) {
           ctx.save();
-          const bTxt = `⚡${Math.round(base60Flags[i].tvMult12)}배`;
+          const yTip = Math.max(padT + 27, yH - 3);
+          ctx.fillStyle = '#f59e0b';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, yTip);
+          ctx.lineTo(cx - 5.5, yTip - 8);
+          ctx.lineTo(cx - 2, yTip - 8);
+          ctx.lineTo(cx - 2, yTip - 14);
+          ctx.lineTo(cx + 2, yTip - 14);
+          ctx.lineTo(cx + 2, yTip - 8);
+          ctx.lineTo(cx + 5.5, yTip - 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          const bTxt = `${Math.round(base60Flags[i].tvMult12)}배`;
           ctx.font = '700 9.5px Inter, "Malgun Gothic", sans-serif';
           const bw = ctx.measureText(bTxt).width + 8;
           const bx = Math.min(Math.max(cx - bw / 2, padL + 2), padL + plotW - bw - 2);
-          const by = Math.max(padT + 2, yH - 17);
+          const by = Math.max(padT + 2, yTip - 29);
           ctx.fillStyle = '#f59e0b';
           ctx.fillRect(bx, by, bw, 13);
           ctx.fillStyle = '#0f172a';
