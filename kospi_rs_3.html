@@ -3351,6 +3351,26 @@
 
       const { evaluated, excludedSpecialCount } = evaluateStocks();
       const matchedList = evaluated.filter((x) => x.matched);
+      // 검색타점 대분류 섹터별 주도섹터 순위 (5개↑: 1순위, 4개: 2순위, 3개: 3순위)
+      const _srByMaj = {};
+      matchedList.forEach((st) => {
+        const maj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
+        if (!maj || maj === '기타') return;
+        if (!_srByMaj[maj]) _srByMaj[maj] = [];
+        _srByMaj[maj].push(st.name);
+      });
+      const _srRankMap = {};
+      Object.entries(_srByMaj).forEach(([maj, names]) => {
+        if (names.length >= 3) {
+          _srRankMap[maj] = {
+            rank: names.length >= 5 ? 1 : (names.length === 4 ? 2 : 3),
+            sectorMajor: maj,
+            count: names.length,
+            peers: names,
+          };
+        }
+      });
+      state.screenerSectorRankMap = _srRankMap;
       const qRaw = state.searchQuery.trim();
       const hasQuery = qRaw.length > 0;
       // 검색어가 있으면 '미달 포함' 여부와 무관하게 후보 전체에서 찾는다 (조건 미달 종목도 사유와 함께 표시)
@@ -3517,6 +3537,20 @@
 
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
+            : '';
+          const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
+          const _sr = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const sectorRankChip = _sr
+            ? (() => {
+                const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
+                const cls = _sr.rank === 1
+                  ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
+                  : (_sr.rank === 2
+                    ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
+                    : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white');
+                const tip = `검색타점 [${_sr.sectorMajor}] ${_sr.count}종목 동반강세 (${_sr.rank}순위): ${_sr.peers.slice(0, 8).join(', ')}`;
+                return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${medal}${_sr.rank}순위(${_sr.count})</span>`;
+              })()
             : '';
 
           const boNote = `기준봉 ${fmtNum(Math.round(st.refTradingValue))}억`;
@@ -6310,6 +6344,20 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
+          const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
+          const _sr = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const sectorRankChip = _sr
+            ? (() => {
+                const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
+                const cls = _sr.rank === 1
+                  ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
+                  : (_sr.rank === 2
+                    ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
+                    : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white');
+                const tip = `검색타점 [${_sr.sectorMajor}] ${_sr.count}종목 동반강세 (${_sr.rank}순위): ${_sr.peers.slice(0, 8).join(', ')}`;
+                return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${medal}${_sr.rank}순위(${_sr.count})</span>`;
+              })()
+            : '';
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
             : '';
@@ -6343,7 +6391,7 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}${journalChip}
+                    ${sectorChip}${sectorRankChip}${journalChip}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
@@ -7813,6 +7861,20 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
+          const _sMaj = (st.sectorMajor || (st.sector ? String(st.sector).split('·')[0].trim() : '')).trim();
+          const _sr = (typeof isBase60 !== 'undefined' && isBase60) && state.screenerSectorRankMap ? state.screenerSectorRankMap[_sMaj] : null;
+          const sectorRankChip = _sr
+            ? (() => {
+                const medal = _sr.rank === 1 ? '🥇' : (_sr.rank === 2 ? '🥈' : '🥉');
+                const cls = _sr.rank === 1
+                  ? 'border-amber-300/80 bg-gradient-to-r from-rose-600 to-orange-600 text-white'
+                  : (_sr.rank === 2
+                    ? 'border-amber-200/70 bg-gradient-to-r from-amber-600 to-amber-500 text-white'
+                    : 'border-sky-300/70 bg-gradient-to-r from-blue-600 to-sky-600 text-white');
+                const tip = `검색타점 [${_sr.sectorMajor}] ${_sr.count}종목 동반강세 (${_sr.rank}순위): ${_sr.peers.slice(0, 8).join(', ')}`;
+                return `<span class="rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${cls}" title="${escapeHtml(tip)}">${medal}${_sr.rank}순위(${_sr.count})</span>`;
+              })()
+            : '';
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
             : '';
@@ -7853,7 +7915,7 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}${journalChip}
+                    ${sectorChip}${sectorRankChip}${journalChip}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
