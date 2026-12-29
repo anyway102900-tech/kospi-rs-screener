@@ -1217,6 +1217,7 @@
               </div>
               <select id="select-yearly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-amber-500 focus:outline-none">
                 <option value="PRIORITY" selected>동시충족 · 유형 우선순</option>
+                <option value="FOUR_FACTOR">🏆 4박자 점수순 (연봉·월봉·일봉·우량)</option>
                 <option value="BODY_GAIN">기준 연봉 양봉 상승률순</option>
                 <option value="VOL_LOW">거래량 감소순 (눌림 양호순)</option>
                 <option value="BELOW_YEARS">10선 아래 장기체류 연수순</option>
@@ -1237,7 +1238,9 @@
             <!-- Pattern & Blue-Chip / Yearly Pullback Manual Filter Chips -->
             <div class="flex flex-wrap items-center gap-1 text-[11px]" id="yearly-type-filter-group">
               <button type="button" data-yfilter="ALL" class="yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200">전체 포착</button>
-              <button type="button" data-yfilter="BLUECHIP" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-amber-200 hover:text-white" title="공시·유동성·비금융 부채≤200% 통과 3단계 우량주 (👑초우량·★우량주·🚀실적급증)">★ 우량주</button>
+              <button type="button" data-yfilter="FOUR_FACTOR" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-amber-200 hover:text-white" title="연봉·월봉9배·일봉500억+·흑자우량 4박자 중 3~4개 동시 충족 (일반주 전용)">🏆 4박자(3~4✔)</button>
+              <button type="button" data-yfilter="QUALITY_ONLY" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-teal-200 hover:text-white" title="확정 연간 영업이익 흑자 · 위험공시(유증/CB/관리) 없음 · 초고부채 제외 (일반주 전용)">💎 흑자우량만</button>
+              <button type="button" data-yfilter="BLUECHIP" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-amber-200 hover:text-white" title="영업이익률 10%↑ · 공시·유동성·비금융 부채≤200% 통과 3단계 고마진 우량주 (👑초우량·★우량주·🚀실적급증)">★ 고마진 우량(10%↑)</button>
               <button type="button" data-yfilter="YP_S_BC" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-rose-200 hover:text-white" title="연봉 -20%↑ 눌림 적격(S급) + 우량주 3단계 최정예 종목">👑 S급+우량주</button>
               <button type="button" data-yfilter="YP_S" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-orange-200 hover:text-white" title="적자·유증/CB·관리종목 제외 + 연봉 -20%↑ 충분한 눌림 S급">🔥 S급(-20%↑)</button>
               <button type="button" data-yfilter="YP_QUAL" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-emerald-200 hover:text-white" title="적자·유상증자·CB/BW·관리종목·저유동성 위험주 제외">✅ 위험제외 적격</button>
@@ -1277,6 +1280,8 @@
                   <span id="ydetail-nav-pos" class="tabular-nums px-1.5 text-[10px] font-bold text-slate-400">-/-</span>
                   <button id="btn-yearly-next-stock" type="button" class="rounded px-2 py-1 font-semibold text-slate-300 hover:bg-slate-800 hover:text-white active:scale-95 transition">▼ 다음</button>
                 </div>
+                <button id="btn-yearly-jump-daily" type="button" class="hidden rounded-lg border border-sky-500/50 bg-sky-500/15 px-2.5 py-1.5 text-xs font-bold text-sky-200 hover:bg-sky-500/25 active:scale-95 transition" title="검색·타점 탭으로 이동해 이 종목의 일봉 매수존·손절선 차트를 바로 봅니다">📈 일봉 타점 ↗</button>
+                <button id="btn-yearly-jump-monthly" type="button" class="hidden rounded-lg border border-amber-500/50 bg-amber-500/15 px-2.5 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 active:scale-95 transition" title="월봉 포착 탭으로 이동해 이 종목의 월봉 60선·기준봉 차트를 바로 봅니다">📊 월봉 보기 ↗</button>
                 <button id="btn-yearly-back-list" type="button" class="lg:hidden rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs font-medium text-slate-300 active:scale-95">↑ 목록</button>
                 <button id="btn-toggle-yearly-details" type="button" class="rounded-lg border border-slate-700 bg-slate-800/90 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 active:scale-95 transition">상세 보기</button>
                 <button id="btn-yearly-add-journal" type="button" class="flex flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500">
@@ -6432,6 +6437,8 @@
 
     function matchesYearlyTypeFilter(x, filterKey) {
       if (x.isCustomLookup) return true;
+      if (filterKey === 'FOUR_FACTOR') return x.type === 'COMMON' && compute4FactorStatus(x.code, x).score >= 3;
+      if (filterKey === 'QUALITY_ONLY') return x.type === 'COMMON' && isProfitableQuality(x.code, x);
       if (filterKey === 'BOTH') return x.isBoth;
       if (filterKey === 'CONDA') return x.passA;
       if (filterKey === 'CONDB') return x.passB;
@@ -6663,6 +6670,18 @@
 
       visible.sort((a, b) => {
         if (Boolean(a.isCustomLookup) !== Boolean(b.isCustomLookup)) return a.isCustomLookup ? -1 : 1;
+        if (state.yearlySortBy === 'FOUR_FACTOR') {
+          const aIsCommon = a.type === 'COMMON' ? 1 : 0;
+          const bIsCommon = b.type === 'COMMON' ? 1 : 0;
+          if (aIsCommon !== bIsCommon) return bIsCommon - aIsCommon;
+          const fa = compute4FactorStatus(a.code, a);
+          const fb = compute4FactorStatus(b.code, b);
+          if (fb.score !== fa.score) return fb.score - fa.score;
+          const qa = fa.f4Quality ? 1 : 0;
+          const qb = fb.f4Quality ? 1 : 0;
+          if (qb !== qa) return qb - qa;
+          return b.priority - a.priority;
+        }
         if (state.yearlySortBy === 'BODY_GAIN') return b.bodyGainPct - a.bodyGainPct;
         if (state.yearlySortBy === 'VOL_LOW') return a.volRatioPct - b.volRatioPct;
         if (state.yearlySortBy === 'BELOW_YEARS') return (b.belowMa10Years - a.belowMa10Years) || (b.bodyGainPct - a.bodyGainPct);
@@ -6675,6 +6694,8 @@
         state.selectedYearlyCode = visible[0]?.code || null;
       }
 
+      const { maxYear } = getYearlyBounds();
+      const show4FactorInYearly = targetYear >= maxYear - 1;
       const listEl = document.getElementById('yearly-list-container');
       if (visible.length === 0) {
         renderYearlyEmptyState(listEl, state.yearlySearchQuery.trim());
@@ -6695,6 +6716,9 @@
             : '';
           const qualityChip = buildQualityBadgeHtml(st.code);
           const ypManualChip = buildYpManualBadgeHtml(st.code, isPb);
+          const fourFactorBarY = (show4FactorInYearly && st.type === 'COMMON')
+            ? build4FactorBadgesHtml(st.code, st, state.yearlyTypeFilter === 'FOUR_FACTOR' || state.yearlySortBy === 'FOUR_FACTOR')
+            : '';
           const sectorRankChip = '';
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
@@ -6731,6 +6755,7 @@
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
                     ${qualityChip}${ypManualChip}${sectorChip}${sectorRankChip}${journalChip}
                   </div>
+                  ${fourFactorBarY}
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
                     <span class="tabular-nums text-[10px] text-slate-400">${isPb ? `${String(st.prevYear).slice(2)}년윗꼬리` : '윗꼬리'} ${st.upperWickPct.toFixed(0)}%</span>
@@ -6784,6 +6809,20 @@
       subEl.textContent = (st.themes && st.themes.length > 0)
         ? `연관 테마: ${st.themes.join(' · ')} · 상장 ${st.listedYears}개 연봉`
         : `키움 영웅문 스타일 연봉 차트 · 상장 ${st.listedYears}개 연봉`;
+
+      // 일봉 타점 / 월봉 보기 원클릭 점프 버튼 토글
+      const jumpDailyBtn = document.getElementById('btn-yearly-jump-daily');
+      if (jumpDailyBtn) {
+        const hasDaily = (state.dataset.stocks || []).some((s) => s.code === st.code);
+        jumpDailyBtn.classList.toggle('hidden', !hasDaily);
+        jumpDailyBtn.dataset.code = st.code;
+      }
+      const jumpMonthlyBtn = document.getElementById('btn-yearly-jump-monthly');
+      if (jumpMonthlyBtn) {
+        const hasMonthly = (state.dataset.monthlyArchive || []).some((m) => m.code === st.code);
+        jumpMonthlyBtn.classList.toggle('hidden', !hasMonthly);
+        jumpMonthlyBtn.dataset.code = st.code;
+      }
 
       // 우량주 3단계 재무 + 연봉눌림 실전 타점(2분할 매수 · +20% 익절 · -15% 월종가 손절) 스트립
       const qBar = document.getElementById('ydetail-quality-bar');
@@ -9498,6 +9537,39 @@
         renderYearlyTab();
       });
       document.getElementById('btn-fetch-yearly-code').addEventListener('click', fetchYearlySingleCode);
+      document.getElementById('btn-yearly-jump-daily').addEventListener('click', (e) => {
+        const code = e.currentTarget.dataset.code || state.selectedYearlyCode;
+        if (!code) return;
+        state.showUnmatched = true;
+        const chkUn = document.getElementById('check-show-unmatched');
+        if (chkUn) chkUn.checked = true;
+        state.searchQuery = '';
+        const sIn = document.getElementById('input-stock-search');
+        if (sIn) sIn.value = '';
+        const sClr = document.getElementById('btn-clear-search');
+        if (sClr) sClr.classList.add('hidden');
+        state.sectorFilter = 'ALL';
+        state.timingFilter = 'ALL';
+        state.selectedCode = code;
+        switchTab('screener');
+      });
+      document.getElementById('btn-yearly-jump-monthly').addEventListener('click', (e) => {
+        const code = e.currentTarget.dataset.code || state.selectedYearlyCode;
+        if (!code) return;
+        const ff = compute4FactorStatus(code);
+        if (ff.f2Monthly) state.monthlyMode = 'BASE60';
+        const archItem = (state.dataset.monthlyArchive || []).find((m) => m.code === code);
+        if (archItem) archItem.isCustomLookup = true;
+        state.monthlyTypeFilter = 'ALL';
+        state.monthlySectorFilter = 'ALL';
+        state.monthlySearchQuery = '';
+        const mIn = document.getElementById('input-monthly-search');
+        if (mIn) mIn.value = '';
+        const mClr = document.getElementById('btn-clear-monthly-search');
+        if (mClr) mClr.classList.add('hidden');
+        state.selectedMonthlyCode = code;
+        switchTab('monthly');
+      });
       document.getElementById('btn-yearly-back-list').addEventListener('click', () => {
         document.getElementById('yearly-list-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
