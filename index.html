@@ -319,6 +319,7 @@
             <button id="btn-preset-default" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-rose-500/50 hover:text-white">기본 (2,000억 · +7%)</button>
             <button id="btn-preset-strict" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-rose-500/50 hover:text-white">초강력 (3,000억 · +12%)</button>
             <button id="btn-preset-relaxed" type="button" class="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-sky-500/50 hover:text-white">완화 (1,000억 · +7%)</button>
+            <button id="btn-preset-tracka" type="button" class="rounded-md border border-amber-400/70 bg-amber-500/20 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/30 hover:text-white" title="트랙 A: 월봉 기준봉(9배·60선) 돌파·눌림 종목 중 일봉 500억+ 장대양봉·눌림 타점이 나온 흑자 우량주만 정밀 선별합니다">🏆 트랙A (월봉9배·500억·흑자)</button>
           </div>
         </div>
 
@@ -342,7 +343,7 @@
               <label for="input-min-value" class="text-xs font-medium text-slate-400">기준봉 최소 거래대금</label>
               <span id="label-min-value" class="tabular-nums text-xs font-bold text-rose-400">2,000억 이상</span>
             </div>
-            <input id="input-min-value" type="range" min="1000" max="5000" step="100" value="2000" class="w-full cursor-pointer" />
+            <input id="input-min-value" type="range" min="500" max="5000" step="100" value="2000" class="w-full cursor-pointer" />
             <p class="mt-2 text-[11px] text-slate-500">매출액 무관 · 당일 거래대금 기준 일괄 적용</p>
           </div>
 
@@ -402,6 +403,14 @@
               <label class="flex cursor-pointer items-center gap-1" title="52주 최고가 대비 -35% 이하로 하락해 있는 역배열 반등 종목을 제외합니다">
                 <input id="check-exclude-downtrend" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-0" />
                 <span>역배열 제외</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-1" title="확정 영업이익 흑자이면서 유상증자·CB·관리종목 위험공시 및 초고부채(300%↑)가 없는 흑자 우량주만 표시합니다">
+                <input id="check-require-quality" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-emerald-400 focus:ring-0" />
+                <span class="text-emerald-300 font-semibold">💎 흑자우량만</span>
+              </label>
+              <label class="flex cursor-pointer items-center gap-1" title="최근 월봉 기준봉(1년평균 9배↑ · 300억+ · 60선 돌파)이 발생한 종목만 교집합으로 필터링합니다 (트랙A: 500~1,000억 완화 권장)">
+                <input id="check-require-base60" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-400 focus:ring-0" />
+                <span class="text-amber-300 font-semibold">⚡ 월봉9배(60선)만</span>
               </label>
             </div>
           </div>
@@ -920,6 +929,7 @@
               </div>
               <select id="select-monthly-sort" class="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none">
                 <option value="PRIORITY" selected>타점 · 거래대금 우선순</option>
+                <option value="FOUR_FACTOR">🏆 4박자 점수순 (연봉·월봉·일봉·우량)</option>
                 <option value="HOT_SECTOR">🔥 주도섹터(1~3위) 우선순</option>
                 <option value="TV_DESC">돌파 월 거래대금 높은순</option>
                 <option value="BODY_GAIN">양봉 상승률 / 눌림 양호순</option>
@@ -1224,12 +1234,16 @@
               <button id="btn-fetch-yearly-code" type="button" class="shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/25 active:scale-95 transition" title="6자리 종목코드를 입력해 해당 종목의 실제 연봉 차트를 바로 조회합니다">+ 연봉조회</button>
             </div>
 
-            <!-- Pattern Filter Chips (ALL / BOTH / A / B) -->
-            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]" id="yearly-type-filter-group">
+            <!-- Pattern & Blue-Chip / Yearly Pullback Manual Filter Chips -->
+            <div class="flex flex-wrap items-center gap-1 text-[11px]" id="yearly-type-filter-group">
               <button type="button" data-yfilter="ALL" class="yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200">전체 포착</button>
-              <button type="button" data-yfilter="BOTH" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">⭐ A+B 동시충족</button>
-              <button type="button" data-yfilter="CONDA" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🅰 5년 전고점 돌파</button>
-              <button type="button" data-yfilter="CONDB" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🅱 10선 돌파 (3년+)</button>
+              <button type="button" data-yfilter="BLUECHIP" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-amber-200 hover:text-white" title="공시·유동성·비금융 부채≤200% 통과 3단계 우량주 (👑초우량·★우량주·🚀실적급증)">★ 우량주</button>
+              <button type="button" data-yfilter="YP_S_BC" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-rose-200 hover:text-white" title="연봉 -20%↑ 눌림 적격(S급) + 우량주 3단계 최정예 종목">👑 S급+우량주</button>
+              <button type="button" data-yfilter="YP_S" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-orange-200 hover:text-white" title="적자·유증/CB·관리종목 제외 + 연봉 -20%↑ 충분한 눌림 S급">🔥 S급(-20%↑)</button>
+              <button type="button" data-yfilter="YP_QUAL" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-emerald-200 hover:text-white" title="적자·유상증자·CB/BW·관리종목·저유동성 위험주 제외">✅ 위험제외 적격</button>
+              <button type="button" data-yfilter="BOTH" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">⭐ A+B 동시</button>
+              <button type="button" data-yfilter="CONDA" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🅰 5년고점</button>
+              <button type="button" data-yfilter="CONDB" class="yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white">🅱 10선돌파</button>
             </div>
 
             <!-- Yearly Sector Filter Chips -->
@@ -1290,6 +1304,9 @@
                 <canvas id="yearlyCandleCanvas" class="h-full w-full cursor-crosshair"></canvas>
               </div>
             </div>
+
+            <!-- Compact Blue-Chip & Yearly Pullback Manual Strip (below chart, zero chart overlap) -->
+            <div id="ydetail-quality-bar" class="hidden mb-3 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-2 text-[11px] leading-relaxed text-slate-200"></div>
 
             <!-- 4 Key Yearly Metrics Box -->
             <div id="yearly-extra-metrics" class="yearly-extra-block hidden grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
@@ -1951,6 +1968,8 @@
           requireShortRs: state.requireShortRs,
           requireAligned: state.requireAligned,
           excludeDowntrend: state.excludeDowntrend,
+          requireQuality: state.requireQuality,
+          requireBase60: state.requireBase60,
           autoScrollSync: state.autoScrollSync,
           monthlyMinTv: state.monthlyMinTv,
           monthlyPbWindow: state.monthlyPbWindow,
@@ -1970,6 +1989,8 @@
       if (typeof p.requireShortRs === 'boolean') state.requireShortRs = p.requireShortRs;
       if (typeof p.requireAligned === 'boolean') state.requireAligned = p.requireAligned;
       if (typeof p.excludeDowntrend === 'boolean') state.excludeDowntrend = p.excludeDowntrend;
+      if (typeof p.requireQuality === 'boolean') state.requireQuality = p.requireQuality;
+      if (typeof p.requireBase60 === 'boolean') state.requireBase60 = p.requireBase60;
       if (typeof p.autoScrollSync === 'boolean') state.autoScrollSync = p.autoScrollSync;
       if ([500, 1000, 2000, 2500, 3000].includes(Number(p.monthlyMinTv))) state.monthlyMinTv = Number(p.monthlyMinTv);
       if ([3, 6, 12].includes(Number(p.monthlyPbWindow))) state.monthlyPbWindow = Number(p.monthlyPbWindow);
@@ -1985,6 +2006,8 @@
       setChk('check-require-short-rs', state.requireShortRs);
       setChk('check-require-aligned', state.requireAligned);
       setChk('check-exclude-downtrend', state.excludeDowntrend);
+      setChk('check-require-quality', state.requireQuality);
+      setChk('check-require-base60', state.requireBase60);
       setChk('check-auto-scroll-sync', state.autoScrollSync);
       setChk('check-yearly-auto-scroll-sync', state.autoScrollSync);
       setChk('check-monthly-auto-scroll-sync', state.autoScrollSync);
@@ -2021,6 +2044,8 @@
       requireAligned: false,
       requireSupport: true,
       excludeDowntrend: false,
+      requireQuality: false,
+      requireBase60: false,
       showUnmatched: false,
       searchQuery: '',
       timingFilter: 'ALL',
@@ -2698,6 +2723,13 @@
         if (state.excludeDowntrend && isDowntrendWarn) {
           reasons.push(`역배열(${fromHigh52wPct.toFixed(0)}%) 제외`);
         }
+        const fourFactor = compute4FactorStatus(stock.code, stock);
+        if (state.requireQuality && !fourFactor.f4Quality) {
+          reasons.push('적자·위험공시 제외');
+        }
+        if (state.requireBase60 && !fourFactor.f2Monthly) {
+          reasons.push('월봉9배(60선) 미포착');
+        }
 
         // Backtest-verified Win-Rate Tier: S (RS New High + Uptrend), A (Full Aligned + 60d RS+), B (Mixed/Reverse)
         let winTier = 'B';
@@ -2810,6 +2842,7 @@
           effectiveMinValue,
           revenueEok: revEok,
           revenueYear: stock.revenueYear || null,
+          fourFactor,
           matched,
           reasons
         };
@@ -3684,7 +3717,9 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
+          const qualityChipM = buildQualityBadgeHtml(st.code);
           const sectorRankChip = buildSectorRankChipHtml(st);
+          const fourFactorBarS = build4FactorBadgesHtml(st.code, st, Boolean(state.requireBase60 || state.requireQuality));
 
           const boNote = `기준봉 ${fmtNum(Math.round(st.refTradingValue))}억`;
 
@@ -3696,8 +3731,9 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}${sectorRankChip}
+                    ${qualityChipM}${sectorChip}${sectorRankChip}
                   </div>
+                  ${fourFactorBarS}
                   <div class="mt-1 flex flex-wrap items-center gap-1.5">
                     ${searchDateTag}${rsNewHighTag}${shortRsWeakTag}${downWarnTag}${revBadge}${journalTag}${statusTag}
                   </div>
@@ -6260,17 +6296,203 @@
       }
     }
 
+    function getQualityInfo(code) {
+      return state.dataset?.qualityMap?.[code] || null;
+    }
+
+    function isQualityBlueChip(code) {
+      const q = getQualityInfo(code);
+      if (!q || !q.tier || q.safeEx) return false;
+      if (!q.isFin && q.debt !== null && q.debt !== undefined && q.debt > 200) return false;
+      return true;
+    }
+
+    // Track-A Profitable Quality Check (흑자우량✔):
+    // Passes if 3-tier BlueChip OR (no dilution/safety warning + confirmed operating profit > 0 + safe debt)
+    function isProfitableQuality(code, stObj = null) {
+      if (isQualityBlueChip(code)) return true;
+      const q = getQualityInfo(code);
+      if (q) {
+        if (q.safeEx || q.dil) return false;
+        if (!q.isFin && q.debt !== null && q.debt !== undefined && q.debt > 300) return false;
+        const hasOpPos = (q.opEok !== null && q.opEok !== undefined) ? q.opEok > 0 : (q.opm !== null && q.opm !== undefined && q.opm > 0);
+        if (hasOpPos) return true;
+        if (q.opEok !== null && q.opEok !== undefined && q.opEok <= 0) return false;
+        if (q.opm !== null && q.opm !== undefined && q.opm <= 0) return false;
+      }
+      if (stObj && typeof stObj.opProfitEok === 'number') {
+        return stObj.opProfitEok > 0;
+      }
+      return false;
+    }
+
+    let _fourFactorCacheDs = null;
+    let _fourFactorCache = { yearlySet: new Set(), base60Map: new Map(), daily500Map: new Map() };
+
+    function ensure4FactorMaps() {
+      const ds = state.dataset;
+      if (_fourFactorCacheDs === ds) return _fourFactorCache;
+      const yearlySet = new Set();
+      const base60Map = new Map();
+      const daily500Map = new Map();
+
+      const { maxYear } = getYearlyBounds();
+      const yTargets = [maxYear, maxYear - 1];
+      (ds?.yearlyArchive || []).forEach((item) => {
+        if (item.type && item.type !== 'COMMON') return;
+        const bars = Array.isArray(item.bars) ? item.bars : [];
+        for (let i = 1; i < bars.length; i++) {
+          if (!yTargets.includes(bars[i][0])) continue;
+          const ev = evalSingleBarBreakoutAtIdx(bars, i);
+          if (ev && ((ev.condABase && ev.upperWickPct <= 30) || ev.condB)) {
+            yearlySet.add(item.code);
+            break;
+          }
+        }
+      });
+
+      (ds?.monthlyArchive || []).forEach((item) => {
+        if (item.type && item.type !== 'COMMON') return;
+        const bars = Array.isArray(item.bars) ? item.bars : [];
+        if (bars.length < 13) return;
+        const allCloses = Array.isArray(item.allClosesForMa) && item.allClosesForMa.length >= bars.length
+          ? item.allClosesForMa
+          : bars.map((b) => b[4]);
+        for (let i = bars.length - 1; i >= 12; i--) {
+          if (bars[i][0] < 202501) break;
+          const ev = evalMonthly60MaBaseAtIdx(bars, allCloses, i, 9, 300);
+          if (ev) {
+            base60Map.set(item.code, ev);
+            break;
+          }
+        }
+      });
+
+      (ds?.stocks || []).forEach((st) => {
+        if (st.type && st.type !== 'COMMON') return;
+        const ser = Array.isArray(st.series) ? st.series : [];
+        if (ser.length < 2) return;
+        const last = ser[ser.length - 1];
+        const startIdx = Math.max(0, ser.length - 80);
+        for (let j = ser.length - 1; j >= startIdx; j--) {
+          const b = ser[j];
+          if (!b || b.synthetic || b.close <= b.open || b.open <= 0) continue;
+          const tv = Number(b.tradingValue || 0);
+          if (tv < 500) continue;
+          const bodyGain = ((b.close - b.open) / b.open) * 100;
+          const chg = Number(b.dayChangePct || 0);
+          const rng = Math.max(1, b.high - b.low);
+          const wickPct = ((b.high - b.close) / rng) * 100;
+          if ((bodyGain >= 7.0 || chg >= 7.0) && wickPct <= 30.0 && last.close >= b.open * 0.985) {
+            daily500Map.set(st.code, { date: b.date, tvEok: tv, gain: Math.max(bodyGain, chg) });
+            break;
+          }
+        }
+      });
+
+      _fourFactorCacheDs = ds;
+      _fourFactorCache = { yearlySet, base60Map, daily500Map };
+      return _fourFactorCache;
+    }
+
+    function compute4FactorStatus(code, stObj = null) {
+      const { yearlySet, base60Map, daily500Map } = ensure4FactorMaps();
+      const f1Yearly = yearlySet.has(code);
+      const b60 = base60Map.get(code) || null;
+      const f2Monthly = Boolean(b60);
+      const d500 = daily500Map.get(code) || null;
+      const f3Daily = Boolean(d500);
+      const f4Quality = isProfitableQuality(code, stObj);
+      const score = (f1Yearly ? 1 : 0) + (f2Monthly ? 1 : 0) + (f3Daily ? 1 : 0) + (f4Quality ? 1 : 0);
+      return { f1Yearly, f2Monthly, f3Daily, f4Quality, score, b60, d500 };
+    }
+
+    function build4FactorBadgesHtml(code, stObj = null, alwaysShow = false) {
+      const ff = compute4FactorStatus(code, stObj);
+      if (!alwaysShow && ff.score < 3) return '';
+      const headerCls = ff.score === 4
+        ? 'border-amber-300/80 bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-extrabold'
+        : (ff.score === 3
+          ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200 font-extrabold'
+          : 'border-slate-700 bg-slate-900 text-slate-300 font-bold');
+      const headerTxt = ff.score === 4 ? '🏆 4박자 완전체' : `✨ ${ff.score}박자`;
+      const pill = (ok, lbl, tip) => `<span title="${escapeHtml(tip)}" class="rounded px-1.5 py-0.2 text-[9.5px] font-bold border ${
+        ok ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-200' : 'border-slate-800 bg-slate-950/60 text-slate-500 line-through'
+      }">${lbl}${ok ? '✔' : ''}</span>`;
+      const b60Tip = ff.b60 ? `월봉 기준봉 ${fmtYmDot(ff.b60.ym)} (${ff.b60.tvMult12}배 · ${Math.round(ff.b60.tvEok)}억)` : '월봉 9배·60선 기준봉 미포착';
+      const dTip = ff.d500 ? `일봉 기준봉 ${ff.d500.date} (${Math.round(ff.d500.tvEok)}억 · +${ff.d500.gain.toFixed(1)}%, 시가지지)` : '최근 80일 일봉 500억+(+7%) 시가지지 미포착';
+      return `<div class="mt-1 flex flex-wrap items-center gap-1">
+        <span class="rounded border px-1.5 py-0.2 text-[9.5px] ${headerCls}">${headerTxt}</span>
+        ${pill(ff.f1Yearly, '연봉', '2025~2026 연봉 5년전고점 또는 10선 돌파 큰 흐름')}
+        ${pill(ff.f2Monthly, '월봉9배', b60Tip)}
+        ${pill(ff.f3Daily, '일봉타점', dTip)}
+        ${pill(ff.f4Quality, '흑자우량', '확정 영업이익 흑자 · 위험공시/초고부채 없음')}
+      </div>`;
+    }
+
+    function matchesYearlyTypeFilter(x, filterKey) {
+      if (x.isCustomLookup) return true;
+      if (filterKey === 'BOTH') return x.isBoth;
+      if (filterKey === 'CONDA') return x.passA;
+      if (filterKey === 'CONDB') return x.passB;
+      if (filterKey === 'BLUECHIP') return isQualityBlueChip(x.code);
+      if (filterKey === 'YP_S_BC') {
+        const q = getQualityInfo(x.code);
+        return Boolean(q && q.ypTier === 'S' && isQualityBlueChip(x.code));
+      }
+      if (filterKey === 'YP_S') {
+        const q = getQualityInfo(x.code);
+        return Boolean(q && q.ypTier === 'S');
+      }
+      if (filterKey === 'YP_QUAL') {
+        const q = getQualityInfo(x.code);
+        if (!q) return true;
+        if (q.ypTier) return q.ypTier !== 'EXCLUDE';
+        return !q.safeEx;
+      }
+      return true;
+    }
+
+    function buildQualityBadgeHtml(code) {
+      const q = getQualityInfo(code);
+      if (!q) return '';
+      if (isQualityBlueChip(code)) {
+        const opm3Txt = Array.isArray(q.opm3) && q.opm3.length === 3 ? `3개년 이익률 ${q.opm3.join('→')}%` : `이익률 ${q.opm ?? '-'}%`;
+        const debtTxt = q.debt !== null && q.debt !== undefined ? `부채 ${q.debt}%` : '';
+        const tip = escapeHtml(`${opm3Txt}${debtTxt ? ' · ' + debtTxt : ''}`);
+        if (q.tier === 'super') {
+          return `<span title="👑초우량: ${tip}" class="rounded border border-amber-300/70 bg-gradient-to-r from-rose-600 to-amber-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">👑초우량</span>`;
+        }
+        if (q.tier === 'bluechip') {
+          return `<span title="★우량주: ${tip}" class="rounded border border-amber-400/60 bg-amber-600/90 px-1.5 py-0.5 text-[10px] font-extrabold text-white">★우량주</span>`;
+        }
+        if (q.tier === 'growth_turnaround') {
+          return `<span title="🚀실적급증: ${tip}" class="rounded border border-emerald-300/60 bg-gradient-to-r from-emerald-600 to-sky-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">🚀실적급증</span>`;
+        }
+      }
+      return '';
+    }
+
+    function buildYpManualBadgeHtml(code, isPb) {
+      if (!isPb) return '';
+      const q = getQualityInfo(code);
+      if (!q || !q.ypTier) return '';
+      if (q.ypTier === 'S') {
+        return `<span title="${escapeHtml(q.ypLbl || '')} | 1차 ${fmtNum(q.ypBuy1)} / 2차 ${fmtNum(q.ypBuy2)} / 익절 ${fmtNum(q.ypTp)} / 손절 ${fmtNum(q.ypSl)}" class="rounded border border-amber-300/60 bg-gradient-to-r from-red-600 to-orange-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">🔥S급</span>`;
+      }
+      if (q.ypTier === 'A') {
+        return `<span title="${escapeHtml(q.ypLbl || '')} | 1차 ${fmtNum(q.ypBuy1)} / 2차 ${fmtNum(q.ypBuy2)} / 익절 ${fmtNum(q.ypTp)} / 손절 ${fmtNum(q.ypSl)}" class="rounded bg-sky-600/80 px-1.5 py-0.5 text-[10px] font-bold text-white">⭐A급</span>`;
+      }
+      const exTxt = Array.isArray(q.ypEx) ? q.ypEx.join(', ') : '위험제외';
+      return `<span title="매뉴얼 제외: ${escapeHtml(exTxt)}" class="rounded border border-rose-500/40 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">🚫제외</span>`;
+    }
+
     function exportYearlyCsv() {
       const targetYear = getActiveYearlyTargetYear();
       const isPb = state.yearlyMode === 'PULLBACK';
       const allEvaluated = evaluateYearlyList(state.yearlyMode, targetYear);
       const marketFiltered = filterByYearlyMarket(allEvaluated).filter((x) => x.matched);
-      const typePool = marketFiltered.filter((x) => {
-        if (state.yearlyTypeFilter === 'BOTH') return x.isBoth;
-        if (state.yearlyTypeFilter === 'CONDA') return x.passA;
-        if (state.yearlyTypeFilter === 'CONDB') return x.passB;
-        return true;
-      });
+      const typePool = marketFiltered.filter((x) => matchesYearlyTypeFilter(x, state.yearlyTypeFilter));
       const q = state.yearlySearchQuery.trim().toLowerCase();
       const rowsToExport = typePool.filter((st) => {
         if (state.yearlySectorFilter !== 'ALL' && st.sectorMajor !== state.yearlySectorFilter) return false;
@@ -6394,13 +6616,7 @@
       document.getElementById('ykpi-condb-count').textContent = `${condBCount}종목`;
 
       // Type Filter before Sector Counts so sector chips match selected pattern
-      const typePool = marketFiltered.filter((x) => {
-        if (x.isCustomLookup) return true;
-        if (state.yearlyTypeFilter === 'BOTH') return x.isBoth;
-        if (state.yearlyTypeFilter === 'CONDA') return x.passA;
-        if (state.yearlyTypeFilter === 'CONDB') return x.passB;
-        return true;
-      });
+      const typePool = marketFiltered.filter((x) => matchesYearlyTypeFilter(x, state.yearlyTypeFilter));
 
       const secCounts = {};
       typePool.forEach((st) => {
@@ -6477,6 +6693,8 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
+          const qualityChip = buildQualityBadgeHtml(st.code);
+          const ypManualChip = buildYpManualBadgeHtml(st.code, isPb);
           const sectorRankChip = '';
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
@@ -6511,7 +6729,7 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}${sectorRankChip}${journalChip}
+                    ${qualityChip}${ypManualChip}${sectorChip}${sectorRankChip}${journalChip}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
@@ -6566,6 +6784,50 @@
       subEl.textContent = (st.themes && st.themes.length > 0)
         ? `연관 테마: ${st.themes.join(' · ')} · 상장 ${st.listedYears}개 연봉`
         : `키움 영웅문 스타일 연봉 차트 · 상장 ${st.listedYears}개 연봉`;
+
+      // 우량주 3단계 재무 + 연봉눌림 실전 타점(2분할 매수 · +20% 익절 · -15% 월종가 손절) 스트립
+      const qBar = document.getElementById('ydetail-quality-bar');
+      if (qBar) {
+        const qi = getQualityInfo(st.code);
+        if (!qi) {
+          qBar.classList.add('hidden');
+        } else {
+          const parts = [];
+          const bcHtml = buildQualityBadgeHtml(st.code);
+          const ypHtml = buildYpManualBadgeHtml(st.code, Boolean(st.isPullbackItem));
+          if (bcHtml) parts.push(bcHtml);
+          if (ypHtml) parts.push(ypHtml);
+          if (Array.isArray(qi.opm3) && qi.opm3.length === 3) {
+            parts.push(`<span class="text-slate-300">3년이익률 <strong class="tabular-nums text-amber-300">${qi.opm3.join('→')}%</strong></span>`);
+          } else if (qi.opm !== null && qi.opm !== undefined) {
+            parts.push(`<span class="text-slate-300">이익률 <strong class="tabular-nums text-amber-300">${qi.opm}%</strong></span>`);
+          }
+          if (qi.debt !== null && qi.debt !== undefined) {
+            parts.push(`<span class="text-slate-300">부채 <strong class="tabular-nums ${qi.debt <= 100 ? 'text-emerald-300' : qi.debt > 200 && !qi.isFin ? 'text-rose-300' : 'text-slate-200'}">${qi.debt}%</strong></span>`);
+          }
+          if (qi.tvM !== null && qi.tvM !== undefined) {
+            parts.push(`<span class="text-slate-300">월대금 <strong class="tabular-nums text-slate-200">${fmtNum(Math.round(qi.tvM))}억</strong></span>`);
+          }
+          let line2 = '';
+          if (st.isPullbackItem && qi.ypTier) {
+            if (qi.ypTier === 'EXCLUDE') {
+              line2 = `<div class="mt-1 text-rose-300 font-semibold">🚫 매뉴얼 제외 사유: ${escapeHtml((qi.ypEx || []).join(' · '))}</div>`;
+            } else {
+              line2 = `<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 tabular-nums">
+                <span class="text-sky-300 font-bold">1차(50%) ${fmtNum(qi.ypBuy1)}원</span>
+                <span class="text-teal-300 font-semibold">2차(-10%) ${fmtNum(qi.ypBuy2)}원 (평단 ${fmtNum(qi.ypAvg)}원)</span>
+                <span class="text-emerald-400 font-bold">🎯 익절(+20%) ${fmtNum(qi.ypTp)}원</span>
+                <span class="text-rose-400 font-bold">🛑 손절(-15% 월종가) ${fmtNum(qi.ypSl)}원</span>
+                <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">${escapeHtml(qi.ypLbl || '')}</span>
+              </div>`;
+            }
+          } else if (qi.safeEx && Array.isArray(qi.safeReas) && qi.safeReas.length > 0) {
+            line2 = `<div class="mt-1 text-rose-300 font-semibold">⚠️ 우량주 안전장치 제외: ${escapeHtml(qi.safeReas.join(' · '))}</div>`;
+          }
+          qBar.innerHTML = `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">${parts.join('')}</div>${line2}`;
+          qBar.classList.remove('hidden');
+        }
+      }
 
       const addBtn = document.getElementById('btn-yearly-add-journal');
       const isAlready = state.journal.some((j) => j.code === st.code);
@@ -7636,6 +7898,8 @@
         const chips = isBase60
           ? [
               { code: 'ALL', label: '전체 기준봉' },
+              { code: 'FOUR_FACTOR', label: '🏆 4박자(3~4✔)' },
+              { code: 'QUALITY_ONLY', label: '💎 흑자우량만' },
               { code: 'HOT_SECTOR', label: '🔥 주도섹터(1~3위)' },
               { code: 'B60_FUND', label: '🟢 공시·수주·실적' },
               { code: 'B60_15X', label: '⚡ 15배+ 초대형 폭발' },
@@ -7645,6 +7909,8 @@
           : isPb
           ? [
               { code: 'ALL', label: '전체 눌림' },
+              { code: 'FOUR_FACTOR', label: '🏆 4박자(3~4✔)' },
+              { code: 'QUALITY_ONLY', label: '💎 흑자우량만' },
               { code: 'HOT_SECTOR', label: '🔥 주도섹터(1~3위)' },
               { code: 'PB_1M', label: '⚡ 직전달 돌파 첫 눌림' },
               { code: 'PB_3M', label: '1~3개월 내 초기눌림' },
@@ -7652,6 +7918,8 @@
             ]
           : [
               { code: 'ALL', label: '전체 돌파' },
+              { code: 'FOUR_FACTOR', label: '🏆 4박자(3~4✔)' },
+              { code: 'QUALITY_ONLY', label: '💎 흑자우량만' },
               { code: 'HOT_SECTOR', label: '🔥 주도섹터(1~3위)' },
               { code: 'BO_PIERCE', label: '🎯 몸통 관통 돌파' },
               { code: 'BO_FIRST', label: '▲ 당월 첫 돌파 (CrossUp)' },
@@ -7748,6 +8016,8 @@
       const tf = state.monthlyTypeFilter;
       return list.filter((x) => {
         if (x.isCustomLookup || tf === 'ALL') return true;
+        if (tf === 'FOUR_FACTOR') return compute4FactorStatus(x.code, x).score >= 3;
+        if (tf === 'QUALITY_ONLY') return isProfitableQuality(x.code, x);
         if (tf === 'HOT_SECTOR') return Boolean(matchScreenerSectorRank(x));
         if (tf === 'B60_FUND') return x.catalystSignal === 'FUNDAMENTAL';
         if (tf === 'B60_15X') return (x.tvMult12 || 0) >= 15;
@@ -7957,6 +8227,13 @@
 
       visible.sort((a, b) => {
         if (Boolean(a.isCustomLookup) !== Boolean(b.isCustomLookup)) return a.isCustomLookup ? -1 : 1;
+        if (state.monthlySortBy === 'FOUR_FACTOR') {
+          const fa = compute4FactorStatus(a.code, a);
+          const fb = compute4FactorStatus(b.code, b);
+          if (fb.score !== fa.score) return fb.score - fa.score;
+          if (Number(fb.f4Quality) !== Number(fa.f4Quality)) return Number(fb.f4Quality) - Number(fa.f4Quality);
+          return b.priority - a.priority;
+        }
         if (state.monthlySortBy === 'HOT_SECTOR') {
           const sa = matchScreenerSectorRank(a);
           const sb = matchScreenerSectorRank(b);
@@ -7994,7 +8271,9 @@
           const sectorChip = st.sector
             ? `<span class="rounded border px-1.5 py-0.5 text-[10px] font-bold ${getSectorBadgeCls(st.sectorMajor)}">[${st.sector}]</span>`
             : '';
+          const qualityChipM = buildQualityBadgeHtml(st.code);
           const sectorRankChip = buildSectorRankChipHtml(st);
+          const fourFactorBarM = build4FactorBadgesHtml(st.code, st, state.monthlyTypeFilter === 'FOUR_FACTOR' || state.monthlySortBy === 'FOUR_FACTOR');
           const journalChip = isJournaled
             ? `<span class="rounded bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-200">일지등록</span>`
             : '';
@@ -8035,8 +8314,9 @@
                     <span class="text-sm font-bold text-white">${st.name}</span>
                     <span class="tabular-nums text-[11px] text-slate-500">${st.code}</span>
                     <span class="rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeMarket}">${st.market}</span>
-                    ${sectorChip}${sectorRankChip}${journalChip}
+                    ${qualityChipM}${sectorChip}${sectorRankChip}${journalChip}
                   </div>
+                  ${fourFactorBarM}
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <span class="rounded border px-2 py-0.5 text-[10px] font-extrabold ${st.badgeCls}">${st.badgeText}</span>
                     ${catChip}
@@ -8956,6 +9236,18 @@
         renderApp();
       });
 
+      document.getElementById('check-require-quality')?.addEventListener('change', (e) => {
+        state.requireQuality = e.target.checked;
+        saveUserPrefs();
+        renderApp();
+      });
+
+      document.getElementById('check-require-base60')?.addEventListener('change', (e) => {
+        state.requireBase60 = e.target.checked;
+        saveUserPrefs();
+        renderApp();
+      });
+
       document.getElementById('check-require-support')?.addEventListener('change', (e) => {
         state.requireSupport = e.target.checked;
         renderApp();
@@ -8991,13 +9283,20 @@
         if (state.activeTab === 'yearly') renderYearlyTab();
       });
 
-      const applyPreset = (val, body, wick, useRevTier, msg) => {
+      const applyPreset = (val, body, wick, useRevTier, msg, opts = {}) => {
         state.minValue = val;
         state.useRevenueTier = useRevTier;
         state.minBody = body;
         state.maxUpperWick = wick;
         state.market = 'ALL';
         state.excludeSpecial = true;
+        state.requireBase60 = Boolean(opts.requireBase60);
+        if (typeof opts.requireQuality === 'boolean') state.requireQuality = opts.requireQuality;
+        if (opts.breakoutMode) {
+          state.breakoutMode = opts.breakoutMode;
+          const boSel = document.getElementById('select-breakout-mode');
+          if (boSel) boSel.value = opts.breakoutMode;
+        }
         minValInput.value = String(val);
         minBodyInput.value = String(body);
         updateMinValLabel();
@@ -9005,15 +9304,21 @@
         document.getElementById('select-market').value = 'ALL';
         document.getElementById('select-wick').value = String(wick);
         document.getElementById('check-exclude-special').checked = true;
+        const qChk = document.getElementById('check-require-quality');
+        if (qChk) qChk.checked = state.requireQuality;
+        const b60Chk = document.getElementById('check-require-base60');
+        if (b60Chk) b60Chk.checked = state.requireBase60;
+        saveUserPrefs();
         renderApp();
         if (state.activeTab === 'monthly') renderMonthlyTab();
         if (state.activeTab === 'yearly') renderYearlyTab();
         showToast(msg);
       };
 
-      document.getElementById('btn-preset-default').addEventListener('click', () => applyPreset(2000, 7.0, 30, false, '기본 조건(거래대금 2,000억 이상 · 양봉 +7% 이상 · 윗꼬리 ≤30%)을 적용했습니다.'));
-      document.getElementById('btn-preset-strict').addEventListener('click', () => applyPreset(3000, 12.0, 20, false, '초강력 주도주 조건(3,000억 · +12% · 윗꼬리 ≤20%)을 적용했습니다.'));
-      document.getElementById('btn-preset-relaxed').addEventListener('click', () => applyPreset(1000, 7.0, 30, false, '완화 조건(1,000억 · 몸통 +7%)을 적용했습니다.'));
+      document.getElementById('btn-preset-default').addEventListener('click', () => applyPreset(2000, 7.0, 30, false, '기본 조건(거래대금 2,000억 이상 · 양봉 +7% 이상 · 윗꼬리 ≤30%)을 적용했습니다.', { breakoutMode: 'RECENT60', requireBase60: false, requireQuality: false }));
+      document.getElementById('btn-preset-strict').addEventListener('click', () => applyPreset(3000, 12.0, 20, false, '초강력 주도주 조건(3,000억 · +12% · 윗꼬리 ≤20%)을 적용했습니다.', { requireBase60: false }));
+      document.getElementById('btn-preset-relaxed').addEventListener('click', () => applyPreset(1000, 7.0, 30, false, '완화 조건(1,000억 · 몸통 +7%)을 적용했습니다.', { requireBase60: false }));
+      document.getElementById('btn-preset-tracka')?.addEventListener('click', () => applyPreset(500, 7.0, 30, false, '🏆 트랙 A (월봉9배·60선 + 일봉 500억+ 돌파·눌림 + 흑자우량주) 조건을 적용했습니다!', { breakoutMode: 'RECENT80', requireBase60: true, requireQuality: true }));
 
       // Journal controls
       document.getElementById('input-total-capital').addEventListener('input', (e) => {

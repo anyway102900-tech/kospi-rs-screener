@@ -28,6 +28,7 @@ SECTOR_CACHE_FILE = os.path.join(BASE_DIR, "sector_theme_cache.json")
 YEARLY_CACHE_FILE = os.path.join(BASE_DIR, "yearly_candles_cache.json")
 MONTHLY_CACHE_FILE = os.path.join(BASE_DIR, "monthly_candles_cache.json")
 MONTHLY_CATALYST_CACHE_FILE = os.path.join(BASE_DIR, "monthly_catalyst_cache.json")
+QUALITY_CACHE_FILE = os.path.join(BASE_DIR, "quality_finance_cache.json")
 DEFAULT_PORT = 8090
 
 NAVER_BASE = "https://m.stock.naver.com"
@@ -1958,6 +1959,14 @@ def collect_live_dataset():
                 "monthlyMaxYm": m_cur_ym,
                 "monthlyScannedTotal": total_universe,
             }
+            try:
+                enrich_tracka_daily_stocks(dataset, sector_catalog)
+            except Exception:
+                pass
+            try:
+                dataset["qualityMap"] = build_quality_map_for_dataset(dataset, force_rebuild=False)
+            except Exception:
+                dataset["qualityMap"] = {}
 
             _validate_dataset(dataset)          # 비정상 데이터면 여기서 예외 -> 기존 정상 파일 유지
             _atomic_write_json(CACHE_FILE, dataset)  # 쓰기 도중 중단돼도 파일이 깨지지 않도록 원자적 교체
@@ -2339,8 +2348,555 @@ def enrich_cached_monthly(force_rebuild=False):
     return ds
 
 
+# =============================================================================
+# 3-TIER BLUE-CHIP + DISCLOSURE SAFETY + YEARLY PULLBACK MANUAL ENGINE
+# (키움종합차트 14_kk charty와 100% 동일한 우량주 3단계·안전장치·연봉눌림 타점 기준)
+# =============================================================================
+DILUTION_PATTERNS = [
+    (re.compile(r"유상증자결정|주주배정후실권주|제3자배정유상증자"), "유상증자"),
+    (re.compile(r"전환사채권발행결정|신주인수권부사채권발행결정|교환사채권발행결정"), "CB/BW발행"),
+    (re.compile(r"전환청구권행사|추가상장\(국내CB|추가상장\(국내BW"), "CB/BW물량출회"),
+    (re.compile(r"감자결정|자본감소"), "감자"),
+    (re.compile(r"관리종목|상장폐지|거래정지|불성실공시법인"), "관리·거래유의"),
+]
+
+FINANCE_SECTOR_RE = re.compile(r"금융|은행|증권|보험|캐피탈|저축")
+
+
+def _extract_finance_series(fi, row_titles):
+    if not isinstance(fi, dict):
+        return []
+    tr_list = fi.get("trTitleList") or []
+    row_list = fi.get("rowList") or []
+    target = None
+    for row in row_list:
+        t = str(row.get("title") or "").replace(" ", "")
+        if any(t == k or k in t for k in row_titles):
+            target = row
+            break
+    if not target:
+        return []
+    cols = target.get("columns") or {}
+    out = []
+    for c in tr_list:
+        k = c.get("key")
+        raw = (cols.get(k) or {}).get("value")
+        if raw is None or str(raw).strip() in ("", "-", "N/A"):
+            continue
+        val = parse_num(raw)
+        is_est = str(c.get("isConsensus", "N")).upper() == "Y"
+        out.append({"key": str(k or ""), "title": str(c.get("title") or k).rstrip("."), "isEst": is_est, "val": val})
+    out.sort(key=lambda x: x["key"])
+    return out
+
+
+def fetch_quality_finance_and_disclosure(code):
+    """Fetch annual/quarter financials + recent 6-month dilution/risk disclosure from Naver mobile API."""
+    ann_fi = None
+    qtr_fi = None
+    dilution = None
+    try:
+        d_ann = naver_get_json(f"/api/stock/{code}/finance/annual", retries=1)
+        ann_fi = d_ann.get("financeInfo") if isinstance(d_ann, dict) else None
+    except Exception:
+        pass
+    try:
+        d_qtr = naver_get_json(f"/api/stock/{code}/finance/quarter", retries=1)
+        qtr_fi = d_qtr.get("financeInfo") if isinstance(d_qtr, dict) else None
+    except Exception:
+        pass
+    try:
+        disc_list = naver_get_json(f"/api/stock/{code}/disclosure?pageSize=12&page=1", retries=1)
+        if isinstance(disc_list, list):
+            cutoff_ts = time.time() - 180 * 86400
+            for it in disc_list:
+                title = str(it.get("title") or "")
+                if not title or "철회" in title:
+                    continue
+                dt_str = str(it.get("datetime") or "")
+                if len(dt_str) >= 10:
+                    try:
+                        dt_ts = datetime.strptime(dt_str[:10], "%Y-%m-%d").timestamp()
+                        if dt_ts < cutoff_ts:
+                            continue
+                    except Exception:
+                        pass
+                for pat, label in DILUTION_PATTERNS:
+                    if pat.search(title):
+                        d_short = dt_str[:10] if len(dt_str) >= 10 else ""
+                        dilution = f"{label}({d_short})" if d_short else label
+                        break
+                if dilution:
+                    break
+    except Exception:
+        pass
+
+    ann_opm = _extract_finance_series(ann_fi, ["영업이익률"])
+    ann_debt = _extract_finance_series(ann_fi, ["부채비율"])
+    qtr_debt = _extract_finance_series(qtr_fi, ["부채비율"])
+    ann_rev = _extract_finance_series(ann_fi, ["매출액", "영업수익", "이자수익"])
+    ann_op = _extract_finance_series(ann_fi, ["영업이익"])
+    qtr_op = _extract_finance_series(qtr_fi, ["영업이익"])
+
+    return {
+        "annOpm": ann_opm,
+        "annDebt": ann_debt,
+        "qtrDebt": qtr_debt,
+        "annRev": ann_rev,
+        "annOp": ann_op,
+        "qtrOp": qtr_op,
+        "dilution": dilution,
+        "fetchedAt": int(time.time()),
+    }
+
+
+def _calc_growth(prev_v, cur_v):
+    if prev_v is None or cur_v is None or prev_v <= 0:
+        return None
+    return round(((cur_v - prev_v) / prev_v) * 100.0, 1)
+
+
+def build_quality_map_for_dataset(ds, force_rebuild=False):
+    """Build qualityMap (3-tier blue-chip + disclosure/liquidity safety + yearly pullback manual) for live_market_data.json."""
+    y_max = int(ds.get("yearlyMaxYear") or datetime.now().year)
+    candidates = {}
+
+    # 1) 연봉 돌파 + 연봉 눌림 (최신 연도 활성 보통주)
+    for item in ds.get("yearlyArchive") or []:
+        if item.get("type") != "COMMON":
+            continue
+        bars = item.get("bars") or []
+        if len(bars) < 2 or bars[-1][0] != y_max:
+            continue
+        ev_bo = evaluate_yearly_bars(bars)
+        ev_pb = evaluate_yearly_pullback_bars(bars)
+        if ev_bo is None and ev_pb is None:
+            continue
+        candidates[item["code"]] = {
+            "code": item["code"],
+            "name": item.get("name") or item["code"],
+            "sector": item.get("sector") or "",
+            "sectorMajor": item.get("sectorMajor") or "",
+            "isYearlyPb": ev_pb is not None,
+            "yearlyOpen": bars[-1][1],
+            "yearlyClose": bars[-1][4],
+            "yearlyDropPct": round(((bars[-1][4] - bars[-1][1]) / bars[-1][1]) * 100.0, 1) if bars[-1][1] > 0 else 0.0,
+        }
+
+    # 2) 월봉 포착 / 검색타점 보통주 추가
+    for item in ds.get("monthlyArchive") or []:
+        if item.get("type") != "COMMON":
+            continue
+        c = item["code"]
+        if c not in candidates:
+            candidates[c] = {
+                "code": c,
+                "name": item.get("name") or c,
+                "sector": item.get("sector") or "",
+                "sectorMajor": item.get("sectorMajor") or "",
+                "isYearlyPb": False,
+            }
+    for item in ds.get("stocks") or []:
+        if item.get("type") and item.get("type") != "COMMON":
+            continue
+        c = item["code"]
+        if c not in candidates:
+            candidates[c] = {
+                "code": c,
+                "name": item.get("name") or c,
+                "sector": item.get("sector") or "",
+                "sectorMajor": item.get("sectorMajor") or "",
+                "isYearlyPb": False,
+            }
+
+    # 월봉 캐시 로드 (거래대금 유동성 및 당해 첫 월봉 양봉 타점 산출용)
+    monthly_by_code = {}
+    if os.path.exists(MONTHLY_CACHE_FILE):
+        try:
+            with open(MONTHLY_CACHE_FILE, "r", encoding="utf-8") as fp:
+                mc = json.load(fp)
+            if isinstance(mc, dict) and isinstance(mc.get("items"), dict):
+                monthly_by_code = mc["items"]
+        except Exception:
+            pass
+    for item in ds.get("monthlyArchive") or []:
+        if item.get("bars"):
+            monthly_by_code[item["code"]] = item["bars"]
+
+    # 일봉 평균 거래대금 맵 (ds["stocks"] 기준)
+    daily_tv_by_code = {}
+    for s in ds.get("stocks") or []:
+        ser = [b for b in (s.get("series") or []) if not b.get("synthetic")]
+        if ser:
+            rec20 = ser[-20:]
+            avg_tv = sum(float(b.get("tradingValue") or 0) for b in rec20) / len(rec20)
+            daily_tv_by_code[s["code"]] = round(avg_tv, 1)
+
+    # 24시간 재무·공시 캐시 로드
+    fin_cache = {}
+    if not force_rebuild and os.path.exists(QUALITY_CACHE_FILE):
+        try:
+            with open(QUALITY_CACHE_FILE, "r", encoding="utf-8") as fp:
+                raw_c = json.load(fp)
+            if isinstance(raw_c, dict) and isinstance(raw_c.get("items"), dict):
+                fin_cache = raw_c["items"]
+        except Exception:
+            pass
+
+    now_ts = int(time.time())
+    to_fetch = [
+        c for c in candidates.keys()
+        if c not in fin_cache or (now_ts - int(fin_cache[c].get("fetchedAt") or 0)) > 86400
+    ]
+
+    if to_fetch:
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            fut_map = {ex.submit(fetch_quality_finance_and_disclosure, c): c for c in to_fetch}
+            for f in as_completed(fut_map):
+                c = fut_map[f]
+                try:
+                    fin_cache[c] = f.result()
+                except Exception:
+                    continue
+        try:
+            _atomic_write_json(
+                QUALITY_CACHE_FILE,
+                {"updatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "items": fin_cache},
+            )
+        except Exception:
+            pass
+
+    quality_map = {}
+    for code, meta in candidates.items():
+        fd = fin_cache.get(code)
+        if not fd:
+            continue
+        ann_opm = fd.get("annOpm") or []
+        ann_debt = fd.get("annDebt") or []
+        qtr_debt = fd.get("qtrDebt") or []
+        ann_rev = fd.get("annRev") or []
+        ann_op = fd.get("annOp") or []
+        qtr_op = fd.get("qtrOp") or []
+        dilution = fd.get("dilution")
+
+        conf_opm = [x for x in ann_opm if not x["isEst"]]
+        est_opm = [x for x in ann_opm if x["isEst"]]
+        latest_conf_opm = conf_opm[-1] if conf_opm else None
+        latest_est_opm = est_opm[-1] if est_opm else None
+        chosen_opm = latest_conf_opm or latest_est_opm
+        op_margin = round(chosen_opm["val"], 1) if chosen_opm else None
+
+        conf_qtr_debt = [x for x in qtr_debt if not x["isEst"]]
+        conf_ann_debt = [x for x in ann_debt if not x["isEst"]]
+        debt_item = conf_qtr_debt[-1] if conf_qtr_debt else (conf_ann_debt[-1] if conf_ann_debt else None)
+        debt_ratio = round(debt_item["val"], 1) if debt_item else None
+
+        conf_rev = [x for x in ann_rev if not x["isEst"]]
+        est_rev = [x for x in ann_rev if x["isEst"]]
+        rev_growth = _calc_growth(conf_rev[-2]["val"], conf_rev[-1]["val"]) if len(conf_rev) >= 2 else None
+        est_rev_growth = _calc_growth(conf_rev[-1]["val"], est_rev[-1]["val"]) if (conf_rev and est_rev) else None
+
+        conf_op = [x for x in ann_op if not x["isEst"]]
+        est_op = [x for x in ann_op if x["isEst"]]
+        op_growth = None
+        if len(conf_op) >= 2 and conf_op[-2]["val"] > 0:
+            op_growth = _calc_growth(conf_op[-2]["val"], conf_op[-1]["val"])
+        elif conf_op and est_op and conf_op[-1]["val"] > 0:
+            op_growth = _calc_growth(conf_op[-1]["val"], est_op[-1]["val"])
+
+        latest_op_eok = (
+            conf_op[-1]["val"] if conf_op else (est_op[-1]["val"] if est_op else None)
+        )
+        conf_qtr_op = [x for x in qtr_op if not x["isEst"]]
+        latest_qtr_op = conf_qtr_op[-1]["val"] if conf_qtr_op else None
+
+        # 유동성 계산 (최근 6개월 월평균 거래대금 / 일평균 거래대금)
+        m_bars = monthly_by_code.get(code) or []
+        monthly_tv_eok = None
+        if m_bars:
+            rec6 = m_bars[-6:]
+            tvs = [float(b[6]) if len(b) > 6 else (b[4] * b[5] / 1e8) for b in rec6]
+            monthly_tv_eok = round(sum(tvs) / len(tvs), 1)
+        avg_daily_tv = daily_tv_by_code.get(code)
+        if avg_daily_tv is None and monthly_tv_eok is not None:
+            avg_daily_tv = round(monthly_tv_eok / 20.0, 1)
+
+        is_fin = bool(FINANCE_SECTOR_RE.search(f"{meta['sectorMajor']} {meta['sector']} {meta['name']}"))
+
+        # 우량주 안전장치 (위험 공시 · 저유동성 일평균 5억 미만 · 비금융 초고부채 300%↑ 차단)
+        safety_reasons = []
+        if dilution:
+            safety_reasons.append(f"공시주의({dilution})")
+        if avg_daily_tv is not None and avg_daily_tv < 5.0:
+            safety_reasons.append(f"저유동성(일평균 {avg_daily_tv:.1f}억)")
+        if not is_fin and debt_ratio is not None and debt_ratio > 300:
+            safety_reasons.append(f"초고부채({debt_ratio}%)")
+        safety_excluded = len(safety_reasons) > 0
+
+        # 3개년 영업이익률 시계열
+        m3_raw = conf_opm[-3:] if len(conf_opm) >= 3 else (conf_opm + est_opm)[-3:]
+        opm3 = [round(x["val"], 1) for x in m3_raw]
+        has3 = len(opm3) == 3
+        all3_ge10 = has3 and all(v >= 10.0 for v in opm3)
+        consec_up = has3 and opm3[0] < opm3[1] < opm3[2]
+        overall_up = has3 and opm3[2] > opm3[0]
+        not_shrinking = rev_growth is None or rev_growth >= 0 or (est_rev_growth is not None and est_rev_growth >= 0)
+
+        recent_hi_margin = (
+            (latest_conf_opm is not None and latest_conf_opm["val"] >= 10.0)
+            or (latest_est_opm is not None and latest_est_opm["val"] >= 10.0)
+        )
+        is_growth_turn = (
+            recent_hi_margin
+            and (latest_op_eok is None or latest_op_eok > 0)
+            and (
+                (rev_growth is not None and rev_growth >= 20.0)
+                or (est_rev_growth is not None and est_rev_growth >= 20.0)
+                or (op_growth is not None and op_growth >= 20.0)
+            )
+        )
+
+        if safety_excluded:
+            bc_tier = None
+        elif all3_ge10 and consec_up and not_shrinking:
+            bc_tier = "super"
+        elif all3_ge10 and overall_up:
+            bc_tier = "bluechip"
+        elif is_growth_turn:
+            bc_tier = "growth_turnaround"
+        else:
+            bc_tier = None
+
+        entry = {
+            "tier": bc_tier,
+            "opm": op_margin,
+            "opEok": round(latest_op_eok, 1) if latest_op_eok is not None else None,
+            "opm3": opm3,
+            "debt": debt_ratio,
+            "revG": rev_growth,
+            "estRevG": est_rev_growth,
+            "isFin": is_fin,
+            "tvD": avg_daily_tv,
+            "tvM": monthly_tv_eok,
+            "dil": dilution,
+            "safeEx": safety_excluded,
+            "safeReas": safety_reasons,
+        }
+
+        # 연봉눌림 실전 매뉴얼 (S급/A급/제외 + 2분할 매수 · +20% 익절 · -15% 월봉종가 손절)
+        if meta.get("isYearlyPb"):
+            yp_ex = []
+            is_ann_def = (latest_op_eok is not None and latest_op_eok <= 0) or (op_margin is not None and op_margin <= 0)
+            is_both_def = is_ann_def and (latest_qtr_op is None or latest_qtr_op <= 0)
+            if is_ann_def or (latest_op_eok is None and latest_qtr_op is not None and latest_qtr_op <= 0):
+                if is_both_def or (op_margin is not None and op_margin < 0):
+                    yp_ex.append(f"영업적자({round(latest_op_eok)}억)" if latest_op_eok is not None else f"적자({op_margin}%)")
+            if dilution:
+                yp_ex.append(f"공시주의({dilution})")
+            if (monthly_tv_eok is not None and monthly_tv_eok < 25) and (avg_daily_tv is None or avg_daily_tv < 1.2):
+                yp_ex.append(f"유동성부족(월 {monthly_tv_eok}억)")
+            if not is_fin and debt_ratio is not None and debt_ratio > 400:
+                yp_ex.append(f"과다부채({round(debt_ratio)}%)")
+
+            drop_pct = float(meta.get("yearlyDropPct") or 0.0)
+            cur_price = int(meta.get("yearlyClose") or 0)
+            yp_tier = "EXCLUDE" if yp_ex else ("S" if drop_pct <= -20.0 else "A")
+
+            # 당해 최저 월봉 이후 첫 월봉 양봉 종가 탐색
+            cur_ym_prefix = y_max * 100
+            cur_year_m = [b for b in m_bars if cur_ym_prefix <= int(b[0]) < (y_max + 1) * 100]
+            first_green = None
+            if cur_year_m:
+                low_idx = 0
+                for idx_m in range(1, len(cur_year_m)):
+                    if cur_year_m[idx_m][4] <= cur_year_m[low_idx][4]:
+                        low_idx = idx_m
+                for idx_m in range(low_idx, len(cur_year_m)):
+                    if cur_year_m[idx_m][4] > cur_year_m[idx_m][1]:
+                        first_green = cur_year_m[idx_m]
+                        break
+                if cur_price <= 0:
+                    cur_price = int(cur_year_m[-1][4])
+
+            buy1 = max(1, round(first_green[4] if first_green else cur_price))
+            buy2 = max(1, round(buy1 * 0.9))
+            avg_buy = max(1, round(2.0 / (1.0 / buy1 + 1.0 / buy2)))
+            target20 = round(avg_buy * 1.2)
+            single_tp = round(buy1 * 1.2)
+            stop15 = round(avg_buy * 0.85)
+            g_lbl = f"{str(first_green[0])[:4]}.{str(first_green[0])[4:6]} 양봉" if first_green else None
+
+            if cur_price <= stop15:
+                act_st, act_lbl = "STOP_BROKEN", "🛑 -15% 손절선 하회"
+            elif first_green and cur_price >= single_tp:
+                act_st, act_lbl = "TARGET_HIT", "🎯 +20% 익절권 도달"
+            elif first_green and cur_price <= buy2 * 1.03:
+                act_st, act_lbl = "BUY2_ZONE", "🔥 2차 분할매수 구간"
+            elif first_green:
+                act_st, act_lbl = "BUY1_READY", f"🟢 1차 적기 ({g_lbl})"
+            else:
+                act_st, act_lbl = "WAIT_GREEN", "⏳ 첫 월봉양봉 대기"
+
+            entry.update({
+                "ypTier": yp_tier,
+                "ypEx": yp_ex,
+                "ypBuy1": buy1,
+                "ypBuy2": buy2,
+                "ypAvg": avg_buy,
+                "ypTp": target20,
+                "ypSl": stop15,
+                "ypAct": act_st,
+                "ypLbl": act_lbl,
+            })
+
+        quality_map[code] = entry
+
+    return quality_map
+
+
+def enrich_tracka_daily_stocks(ds, sector_catalog=None):
+    """
+    Track-A Daily Extension (500억+):
+    For stocks in monthlyArchive that triggered a >=9x / >=300억 / 60-MA monthly base candle (2025.01~latest)
+    and are NOT yet in ds['stocks'], fetch 240-day daily candles and add any stock that had a
+    >=500억 bullish breakout (+7% body or +7% dayChangePct) in the last 80 trading days.
+    """
+    existing_codes = {s["code"] for s in (ds.get("stocks") or [])}
+    monthly_archive = ds.get("monthlyArchive") or []
+    base60_missing = []
+    for item in monthly_archive:
+        if item.get("type") and item["type"] != "COMMON":
+            continue
+        code = item.get("code")
+        if not code or code in existing_codes:
+            continue
+        bars = item.get("bars") or []
+        all_closes = item.get("allClosesForMa") or [b[4] for b in bars]
+        if len(all_closes) < len(bars):
+            all_closes = [b[4] for b in bars]
+        offset = len(all_closes) - len(bars)
+        has_base60 = False
+        for idx in range(12, len(bars)):
+            if bars[idx][0] < 202501:
+                continue
+            g = offset + idx
+            if g < 60 or g >= len(all_closes):
+                continue
+            ym, o, h, l, c, vol, tv = bars[idx]
+            if c <= o or o <= 0 or tv < 300.0:
+                continue
+            avg12 = sum(bars[k][6] for k in range(idx - 12, idx)) / 12.0
+            if avg12 <= 0 or (tv / avg12) < 9.0:
+                continue
+            ma60_0 = sum(all_closes[g - 59 : g + 1]) / 60.0
+            ma60_1 = sum(all_closes[g - 60 : g]) / 60.0
+            if all_closes[g - 1] <= ma60_1 and c > ma60_0:
+                has_base60 = True
+                break
+        if has_base60:
+            base60_missing.append(item)
+
+    if not base60_missing:
+        return 0
+
+    if sector_catalog is None:
+        sector_catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
+
+    def _fetch_one(item):
+        code = item["code"]
+        rows = fetch_stock_pages(code, page_list=[1, 2, 3, 4], page_size=60)
+        if len(rows) < 20:
+            return None
+        series = [rows[d] for d in sorted(rows.keys())]
+        recent80 = series[-80:]
+        has_500_bo = any(
+            b["tradingValue"] >= 500.0
+            and b["close"] > b["open"]
+            and b["open"] > 0
+            and ((((b["close"] - b["open"]) / b["open"]) * 100.0 >= 7.0) or b.get("dayChangePct", 0.0) >= 7.0)
+            for b in recent80
+        )
+        if not has_500_bo:
+            return None
+        fin = fetch_annual_revenue_info(code) or {}
+        op_p = fin.get("opProfitEok")
+        cat_info = sector_catalog.get(code, {})
+        s_major, s_sub, s_label = classify_2tier_sector(
+            code, item["name"], cat_info.get("industry", ""), cat_info.get("themes", [])
+        )
+        return {
+            "code": code,
+            "name": item["name"],
+            "market": item.get("market", "KOSDAQ"),
+            "type": "COMMON",
+            "sector": s_label,
+            "sectorMajor": s_major,
+            "sectorSub": s_sub,
+            "themes": (cat_info.get("themes") or [])[:5],
+            "group": s_major,
+            "revenueEok": fin.get("revenueEok"),
+            "revenueYear": fin.get("revenueYear"),
+            "opProfitEok": op_p,
+            "profit": True if op_p is None else (op_p >= 0),
+            "fromTrackA": True,
+            "series": series,
+        }
+
+    added = 0
+    with ThreadPoolExecutor(max_workers=20) as ex:
+        futs = [ex.submit(_fetch_one, it) for it in base60_missing]
+        for f in as_completed(futs):
+            try:
+                obj = f.result()
+                if obj:
+                    ds["stocks"].append(obj)
+                    added += 1
+            except Exception:
+                continue
+    return added
+
+
+def enrich_cached_tracka():
+    """Enrich live_market_data.json with Track-A (500억+ daily) BASE60 stocks + refreshed qualityMap (with opEok)."""
+    if not os.path.exists(CACHE_FILE):
+        return collect_live_dataset()
+    with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+        ds = json.load(fp)
+    catalog = build_or_load_sector_theme_catalog(force_rebuild=False)
+    added = enrich_tracka_daily_stocks(ds, catalog)
+    ds["qualityMap"] = build_quality_map_for_dataset(ds, force_rebuild=False)
+    _atomic_write_json(CACHE_FILE, ds)
+    return ds, added
+
+
+def enrich_cached_quality(force_rebuild=False):
+    """Build/update qualityMap inside existing live_market_data.json."""
+    if not os.path.exists(CACHE_FILE):
+        return collect_live_dataset()
+    with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+        ds = json.load(fp)
+    ds["qualityMap"] = build_quality_map_for_dataset(ds, force_rebuild=force_rebuild)
+    _atomic_write_json(CACHE_FILE, ds)
+    return ds
+
+
 def main():
     import sys
+    if "--enrich-tracka" in sys.argv:
+        t0 = time.time()
+        ds, added = enrich_cached_tracka()
+        print(f"[OK] Track-A daily enrichment: added {added} BASE60 (500억+) stocks -> total {len(ds.get('stocks', []))} stocks, qualityMap={len(ds.get('qualityMap', {}))} in {time.time()-t0:.1f}s")
+        return
+    if "--enrich-quality" in sys.argv:
+        t0 = time.time()
+        ds = enrich_cached_quality(force_rebuild=("--force" in sys.argv))
+        qm = ds.get("qualityMap") or {}
+        bc = sum(1 for v in qm.values() if v.get("tier"))
+        sup = sum(1 for v in qm.values() if v.get("tier") == "super")
+        grw = sum(1 for v in qm.values() if v.get("tier") == "growth_turnaround")
+        yps = sum(1 for v in qm.values() if v.get("ypTier") == "S")
+        print(f"[OK] Enriched qualityMap ({len(qm)} stocks: super={sup}, growth={grw}, totalBlueChip={bc}, ypTierS={yps}) in {time.time()-t0:.1f}s")
+        return
     if "--enrich-monthly" in sys.argv:
         t0 = time.time()
         ds = enrich_cached_monthly(force_rebuild=("--force" in sys.argv))
