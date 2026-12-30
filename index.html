@@ -1317,6 +1317,10 @@
                   <span class="flex items-center gap-1 text-blue-300"><span class="h-0.5 w-3.5 border-t border-dashed border-blue-400"></span>5년 전고점 기준선</span>
                   <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-red-500"></span>양봉</span>
                   <span class="flex items-center gap-1 text-slate-300"><span class="inline-block h-2.5 w-2.5 bg-blue-600"></span>음봉</span>
+                  <span id="ychart-legend-signal" class="hidden items-center gap-2">
+                    <span class="flex items-center gap-1 text-amber-300"><span class="h-0.5 w-3.5 border-t border-dashed border-amber-400"></span>매수존</span>
+                    <span class="flex items-center gap-1 text-rose-300"><span class="h-0.5 w-3.5 border-t border-dashed border-rose-400"></span>손절선</span>
+                  </span>
                 </div>
                 <span id="ychart-hover-readout" class="tabular-nums text-[11px] text-amber-300">차트 봉 위에 마우스를 올리면 연도별 시·고·저·종가가 표시됩니다</span>
               </div>
@@ -6067,17 +6071,24 @@
 
       // 1차 매수가(차트 지지선 기준), 2차 매수가(-10%), 익절가(+20%), 하이브리드 손절선(작년시가 vs -15% 중 높은 가격)
       let buy1Price = c;
+      let isDeepPullback = false;
       if (hitList.length > 0) {
         buy1Price = Math.round(hitList.reduce((acc, x) => acc + x.price, 0) / hitList.length);
       } else {
         const belowSupports = supports.filter((sp) => sp.price <= c).sort((a, b) => b.price - a.price);
-        if (belowSupports.length > 0) buy1Price = belowSupports[0].price;
-        else if (supports.length > 0) buy1Price = supports.slice().sort((a, b) => Math.abs(a.price - c) - Math.abs(b.price - c))[0].price;
+        if (belowSupports.length > 0) {
+          buy1Price = belowSupports[0].price;
+        } else {
+          // 모든 3대 지지선 아래로 내려온 심층 눌림(작년 시가 지지 테스트 구간): 현재가 기준 산정하여 손절가 역전 방지
+          buy1Price = c;
+          isDeepPullback = true;
+        }
       }
       const buy2Price = Math.round(buy1Price * 0.90);
       const avgBuyPrice = Math.round((buy1Price + buy2Price) / 2);
       const targetPrice = Math.round(buy1Price * 1.20);
-      const stop15 = Math.round(buy1Price * 0.85);
+      const stopBase = Math.min(buy1Price, c);
+      const stop15 = Math.round(stopBase * 0.85);
       const stopPrice = Math.max(po || 0, stop15);
       const stopSource = (po || 0) >= stop15 ? '작년시가' : '1차 -15%';
 
@@ -6089,11 +6100,11 @@
       if (yr === maxYear) {
         const { dailyMap, monthlyMap } = getYpCrossMaps();
         const dStock = dailyMap.get(item.code);
-        if (dStock && Array.isArray(dStock.closes) && dStock.closes.length >= 20) {
-          const cs = dStock.closes;
-          const lastC = cs[cs.length - 1];
-          const ma20 = cs.slice(-20).reduce((a, b) => a + b, 0) / 20;
-          if (lastC >= ma20) reboundTags.push('일봉20선↑');
+        if (dStock && Array.isArray(dStock.series) && dStock.series.length >= 20) {
+          const tail20 = dStock.series.slice(-20);
+          const lastC = Number(tail20[tail20.length - 1]?.close || 0);
+          const ma20 = tail20.reduce((acc, row) => acc + Number(row?.close || 0), 0) / 20;
+          if (lastC > 0 && ma20 > 0 && lastC >= ma20) reboundTags.push('일봉20선↑');
         }
         const mStock = monthlyMap.get(item.code);
         if (mStock && Array.isArray(mStock.bars) && mStock.bars.length > 0) {
@@ -6164,7 +6175,7 @@
         targetPrice,
         stopPrice,
         stopSource,
-        supportText: hitZones.length > 0 ? hitZones.join(' + ') : (buy1Price < c ? `1차지지 ${fmtNum(buy1Price)}원 대기` : '지지선 하단'),
+        supportText: hitZones.length > 0 ? hitZones.join(' + ') : (isDeepPullback ? '심층눌림(작년시가 지지 테스트)' : (buy1Price < c ? `1차지지 ${fmtNum(buy1Price)}원 대기` : '지지선 하단')),
       };
     }
 
@@ -6290,6 +6301,10 @@
           const po = bars[prevIdx]?.[1] || o;
           const pc = bars[prevIdx]?.[4] || c;
           const pv = bars[prevIdx]?.[5] || v;
+
+          // 작년 양봉 시가를 깨고 내려간 종목은 추세 이탈(실패)로 제외 (직접조회 제외)
+          if (po > 0 && c < po && !item.isCustomLookup) continue;
+
           const prevMidPrice = Math.round((po + pc) / 2);
           const pullbackPct = o > 0 ? Number((((c - o) / o) * 100).toFixed(1)) : 0;
           const volVsPrevPct = pv > 0 ? Number(((v / pv) * 100).toFixed(1)) : 100;
@@ -6303,11 +6318,12 @@
             curMa5,
           });
 
-          // PULLBACK_SIGNAL 모드: 일반주 + 흑자우량 + 작년시가 지지(CAUTION 중 적자/이탈 제외) 정예 리스트
+          // PULLBACK_SIGNAL 모드: 일반주 + 흑자우량 + 작년시가 지지 + 투매 급증(CAUTION) 제외 정예 리스트
           if (isSignalMode && !item.isCustomLookup) {
             if (item.type !== 'COMMON') continue;
             if (!ypSignal.isCleanQuality) continue;
             if (po > 0 && c < po) continue;
+            if (ypSignal.signalCode === 'CAUTION') continue;
           }
 
           let badgeText = '조건 미충족 (직접조회)';
@@ -6470,6 +6486,33 @@
           ? 'flex items-center justify-between gap-2 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 px-3.5 py-3 text-left shadow-md transition'
           : 'flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-3 text-left transition hover:border-emerald-400/60 hover:bg-slate-800/80';
       }
+
+      const legendSigEl = document.getElementById('ychart-legend-signal');
+      if (legendSigEl) {
+        legendSigEl.classList.toggle('hidden', !isPb && !isSig);
+        legendSigEl.classList.toggle('flex', isPb || isSig);
+      }
+
+      // 모드별 맞춤 필터 칩만 깔끔하게 표시 (무관한 필터 0종목 혼란 방지)
+      const allowedFiltersByMode = isSig
+        ? new Set(['ALL', 'SIG_REBOUND', 'SIG_BUY_NOW', 'SIG_OVERLAP', 'SIG_WAIT', 'FOUR_FACTOR', 'BLUECHIP', 'YP_S_BC'])
+        : (isPb
+          ? new Set(['ALL', 'SIG_REBOUND', 'SIG_BUY_NOW', 'SIG_OVERLAP', 'FOUR_FACTOR', 'QUALITY_ONLY', 'BLUECHIP', 'YP_S_BC', 'YP_S', 'YP_QUAL', 'BOTH', 'CONDA', 'CONDB'])
+          : new Set(['ALL', 'FOUR_FACTOR', 'QUALITY_ONLY', 'BLUECHIP', 'BOTH', 'CONDA', 'CONDB']));
+      if (!allowedFiltersByMode.has(state.yearlyTypeFilter)) {
+        state.yearlyTypeFilter = 'ALL';
+      }
+      document.querySelectorAll('.yfilter-btn').forEach((b) => {
+        const fk = b.getAttribute('data-yfilter') || 'ALL';
+        const visible = allowedFiltersByMode.has(fk);
+        b.classList.toggle('hidden', !visible);
+        if (visible) {
+          const active = fk === state.yearlyTypeFilter;
+          b.className = active
+            ? 'yfilter-btn shrink-0 rounded-full border border-amber-500/60 bg-amber-500/20 px-2.5 py-0.5 font-semibold text-amber-200'
+            : 'yfilter-btn shrink-0 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';
+        }
+      });
 
       const tagEl = document.getElementById('yearly-mode-tag');
       const titleEl = document.getElementById('yearly-mode-title');
@@ -7295,6 +7338,9 @@
         maxV = Math.max(maxV, b[5] || 0);
       });
       if (st.prev5High > 0) maxP = Math.max(maxP, st.prev5High);
+      if (st.isPullbackItem && st.ypSignal && st.ypSignal.stopPrice > 0 && st.ypSignal.stopPrice >= minP * 0.7) {
+        minP = Math.min(minP, st.ypSignal.stopPrice);
+      }
       const padP = Math.max(10, (maxP - minP) * 0.08);
       minP = Math.max(0, minP - padP * 0.6);
       maxP = maxP + padP;
@@ -7445,6 +7491,7 @@
         const b1 = st.ypSignal.buy1Price;
         const bHi = Math.min(maxP, b1 * 1.03);
         const bLo = Math.max(minP, b1 * 0.97);
+        let buyLblY = -999;
         if (b1 >= minP && b1 <= maxP) {
           const yHi = yPrice(bHi);
           const yLo = yPrice(bLo);
@@ -7463,10 +7510,11 @@
           ctx.fillStyle = 'rgba(180, 83, 9, 0.92)';
           const mlbl = `매수존 ${fmtNum(b1)}`;
           const mlw = ctx.measureText(mlbl).width + 8;
-          ctx.fillRect(padL + plotW - mlw - 4, Math.max(padT + 2, yb - 15), mlw, 14);
+          buyLblY = Math.max(padT + 2, yb - 15);
+          ctx.fillRect(padL + plotW - mlw - 4, buyLblY, mlw, 14);
           ctx.fillStyle = '#fef3c7';
           ctx.font = '700 10px Inter, "Malgun Gothic", sans-serif';
-          ctx.fillText(mlbl, padL + plotW - mlw, Math.max(padT + 9, yb - 8));
+          ctx.fillText(mlbl, padL + plotW - mlw, buyLblY + 7);
           ctx.restore();
         }
         const sp = st.ypSignal.stopPrice;
@@ -7484,10 +7532,14 @@
           ctx.fillStyle = 'rgba(159, 18, 57, 0.92)';
           const slbl = `손절(${st.ypSignal.stopSource}) ${fmtNum(sp)}`;
           const slw = ctx.measureText(slbl).width + 8;
-          ctx.fillRect(padL + plotW - slw - 4, Math.min(padT + priceH - 16, ys + 2), slw, 14);
+          let stopLblY = Math.min(padT + priceH - 16, ys + 2);
+          if (Math.abs(stopLblY - buyLblY) < 16) {
+            stopLblY = Math.min(padT + priceH - 16, buyLblY + 16);
+          }
+          ctx.fillRect(padL + plotW - slw - 4, stopLblY, slw, 14);
           ctx.fillStyle = '#ffe4e6';
           ctx.font = '700 10px Inter, "Malgun Gothic", sans-serif';
-          ctx.fillText(slbl, padL + plotW - slw, Math.min(padT + priceH - 9, ys + 9));
+          ctx.fillText(slbl, padL + plotW - slw, stopLblY + 7);
           ctx.restore();
         }
       } else if (st.isPullbackItem && st.prevMidPrice > 0 && st.prevMidPrice >= minP && st.prevMidPrice <= maxP) {
