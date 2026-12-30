@@ -1967,6 +1967,10 @@ def collect_live_dataset():
                 dataset["qualityMap"] = build_quality_map_for_dataset(dataset, force_rebuild=False)
             except Exception:
                 dataset["qualityMap"] = {}
+            try:
+                dataset["tradePlanIntel"] = build_tradeplan_intel_for_dataset(dataset)
+            except Exception:
+                dataset["tradePlanIntel"] = {}
 
             _validate_dataset(dataset)          # 비정상 데이터면 여기서 예외 -> 기존 정상 파일 유지
             _atomic_write_json(CACHE_FILE, dataset)  # 쓰기 도중 중단돼도 파일이 깨지지 않도록 원자적 교체
@@ -2869,6 +2873,153 @@ def enrich_cached_tracka():
     return ds, added
 
 
+def _parse_naver_signed_int(val):
+    if val is None:
+        return 0
+    s = str(val).replace(",", "").replace("+", "").strip()
+    if not s or s == "-":
+        return 0
+    try:
+        return int(float(s))
+    except Exception:
+        return 0
+
+
+def fetch_tradeplan_supply_and_disclosure(code):
+    """Fetch 5-day Foreign/Institution net buy (억원) + fresh 6-month risk disclosure check from Naver mobile API."""
+    frgn_eok = 0.0
+    org_eok = 0.0
+    frgn_days = 0
+    org_days = 0
+    as_of = ""
+    has_trend = False
+
+    try:
+        integ = naver_get_json(f"/api/stock/{code}/integration", retries=1)
+        trends = integ.get("dealTrendInfos") if isinstance(integ, dict) else None
+        if isinstance(trends, list) and len(trends) > 0:
+            has_trend = True
+            raw_dt = str(trends[0].get("bizdate") or "")
+            if len(raw_dt) == 8:
+                as_of = f"{raw_dt[:4]}-{raw_dt[4:6]}-{raw_dt[6:8]}"
+            for row in trends[:5]:
+                px = _parse_naver_signed_int(row.get("closePrice"))
+                fq = _parse_naver_signed_int(row.get("foreignerPureBuyQuant"))
+                oq = _parse_naver_signed_int(row.get("organPureBuyQuant"))
+                if px > 0:
+                    frgn_eok += (fq * px) / 1e8
+                    org_eok += (oq * px) / 1e8
+                if fq > 0:
+                    frgn_days += 1
+                if oq > 0:
+                    org_days += 1
+    except Exception:
+        pass
+
+    disc_risk = None
+    latest_disc = ""
+    disc_checked = datetime.now().strftime("%Y-%m-%d")
+    try:
+        disc_list = naver_get_json(f"/api/stock/{code}/disclosure?pageSize=12&page=1", retries=1)
+        if isinstance(disc_list, list):
+            if len(disc_list) > 0:
+                t0 = str(disc_list[0].get("title") or "").strip()
+                d0 = str(disc_list[0].get("datetime") or "")[:10]
+                if t0:
+                    latest_disc = f"{t0[:36]} ({d0})" if d0 else t0[:36]
+            cutoff_ts = time.time() - 180 * 86400
+            for it in disc_list:
+                title = str(it.get("title") or "")
+                if not title or "철회" in title:
+                    continue
+                dt_str = str(it.get("datetime") or "")
+                if len(dt_str) >= 10:
+                    try:
+                        dt_ts = datetime.strptime(dt_str[:10], "%Y-%m-%d").timestamp()
+                        if dt_ts < cutoff_ts:
+                            continue
+                    except Exception:
+                        pass
+                for pat, label in DILUTION_PATTERNS:
+                    if pat.search(title):
+                        d_short = dt_str[:10] if len(dt_str) >= 10 else ""
+                        disc_risk = f"{label}({d_short})" if d_short else label
+                        break
+                if disc_risk:
+                    break
+    except Exception:
+        pass
+
+    frgn_eok = round(frgn_eok, 1)
+    org_eok = round(org_eok, 1)
+    return {
+        "hasTrend": has_trend,
+        "asOf": as_of or disc_checked,
+        "frgn5Eok": frgn_eok,
+        "org5Eok": org_eok,
+        "net5Eok": round(frgn_eok + org_eok, 1),
+        "dualBuy": bool(has_trend and frgn_eok > 0 and org_eok > 0),
+        "dualSell": bool(has_trend and frgn_eok < 0 and org_eok < 0),
+        "frgnDays": frgn_days,
+        "orgDays": org_days,
+        "discClean": disc_risk is None,
+        "discRisk": disc_risk,
+        "latestDisc": latest_disc,
+        "discChecked": disc_checked,
+    }
+
+
+def build_tradeplan_intel_for_dataset(ds):
+    """Build fresh 5-day Foreign/Institution supply + 6-month disclosure check for Trade Plan candidates."""
+    y_max = int(ds.get("yearlyMaxYear") or datetime.now().year)
+    target_codes = set()
+
+    # 1) 최신 연도 연봉 눌림 보통주 (작년 시가 지지)
+    for item in ds.get("yearlyArchive") or []:
+        if item.get("type") != "COMMON":
+            continue
+        bars = item.get("bars") or []
+        if len(bars) < 2 or bars[-1][0] != y_max:
+            continue
+        if bars[-1][4] < bars[-1][1] and bars[-1][4] >= bars[-2][1]:
+            ev_pb = evaluate_yearly_pullback_bars(bars)
+            if ev_pb is not None:
+                target_codes.add(item["code"])
+
+    # 2) 월봉 9배·60선 + 일봉 후보 (트랙A / 4박자 대상)
+    m_codes = {m.get("code") for m in (ds.get("monthlyArchive") or []) if m.get("type") == "COMMON"}
+    for s in ds.get("stocks") or []:
+        code = s.get("code")
+        if code and (code in m_codes or s.get("type", "COMMON") == "COMMON"):
+            if code in m_codes:
+                target_codes.add(code)
+
+    result = {}
+    if not target_codes:
+        return result
+
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        fut_map = {ex.submit(fetch_tradeplan_supply_and_disclosure, c): c for c in sorted(target_codes)}
+        for fut in as_completed(fut_map):
+            c = fut_map[fut]
+            try:
+                result[c] = fut.result()
+            except Exception:
+                pass
+    return result
+
+
+def enrich_cached_tradeplan():
+    """Refresh tradePlanIntel (5-day investor supply + fresh disclosure check) inside live_market_data.json."""
+    if not os.path.exists(CACHE_FILE):
+        return collect_live_dataset()
+    with open(CACHE_FILE, "r", encoding="utf-8") as fp:
+        ds = json.load(fp)
+    ds["tradePlanIntel"] = build_tradeplan_intel_for_dataset(ds)
+    _atomic_write_json(CACHE_FILE, ds)
+    return ds
+
+
 def enrich_cached_quality(force_rebuild=False):
     """Build/update qualityMap inside existing live_market_data.json."""
     if not os.path.exists(CACHE_FILE):
@@ -2882,6 +3033,14 @@ def enrich_cached_quality(force_rebuild=False):
 
 def main():
     import sys
+    if "--enrich-tradeplan" in sys.argv:
+        t0 = time.time()
+        ds = enrich_cached_tradeplan()
+        tpi = ds.get("tradePlanIntel") or {}
+        dual = sum(1 for v in tpi.values() if v.get("dualBuy"))
+        risk = sum(1 for v in tpi.values() if not v.get("discClean"))
+        print(f"[OK] Enriched tradePlanIntel ({len(tpi)} stocks: dualBuy={dual}, discRisk={risk}) in {time.time()-t0:.1f}s")
+        return
     if "--enrich-tracka" in sys.argv:
         t0 = time.time()
         ds, added = enrich_cached_tracka()
