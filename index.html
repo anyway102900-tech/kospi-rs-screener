@@ -79,7 +79,7 @@
           </div>
         </div>
 
-        <nav class="grid grid-cols-3 sm:grid-cols-6 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 md:flex md:items-center" role="tablist">
+        <nav class="grid grid-cols-3 sm:grid-cols-7 gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 md:flex md:items-center" role="tablist">
           <button id="tab-btn-screener" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md bg-rose-600 px-1.5 py-1.5 text-[11px] font-semibold text-white transition sm:px-3 sm:text-xs" data-tab="screener">
             <span>검색·타점</span>
           </button>
@@ -90,6 +90,10 @@
           <button id="tab-btn-yearly" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="yearly">
             <span>연봉 포착</span>
             <span id="yearly-badge-count" class="tabular-nums rounded-full bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-bold text-amber-300">0</span>
+          </button>
+          <button id="tab-btn-tradeplan" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="tradeplan">
+            <span>종합 매매표</span>
+            <span id="tradeplan-badge-count" class="tabular-nums rounded-full bg-teal-500/20 px-1.5 py-0.2 text-[10px] font-bold text-teal-300">0</span>
           </button>
           <button id="tab-btn-journal" type="button" class="tab-btn flex items-center justify-center gap-1 rounded-md px-1.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800 hover:text-white sm:px-3 sm:text-xs" data-tab="journal">
             <span>매매일지</span>
@@ -1367,6 +1371,136 @@
     </section>
 
     <!-- =================================================================== -->
+    <!-- TAB 1C: COMPREHENSIVE TRADE PLAN TABLE (YEARLY PULLBACK + TRACK A)  -->
+    <!-- =================================================================== -->
+    <section id="view-tradeplan" class="hidden space-y-5">
+      <!-- Top Header & Actions -->
+      <div class="rounded-xl border border-teal-500/35 bg-gradient-to-b from-slate-900/95 to-slate-950/95 p-4 shadow-md">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-md bg-teal-400 px-2 py-0.5 text-xs font-extrabold text-slate-950">실전 종합 매매표</span>
+              <h2 class="text-base sm:text-lg font-extrabold text-white">연봉 눌림 우량주 · 단기 트랙A 종합 매매표</h2>
+              <span id="tp-asof-date" class="tabular-nums rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-teal-300">-</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-300">
+              매일 자동 갱신되는 최신 시세 기준으로 <strong>1) 연봉 눌림 우량주(스윙·중기)</strong>의 1차·2차 분할매수가, 익절(+20%), 하이브리드 손절선과 <strong>2) 단기 트랙A·4박자 돌파 우량주</strong>를 한눈에 표로 확인하고 차트·매매일지로 바로 연결합니다.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-export-tp-kiwoom" type="button" class="flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-200 transition hover:bg-sky-500/25 active:scale-95" title="종합 매매표 종목을 키움 영웅문4 [0130] 관심종목에 일괄 등록할 수 있는 6자리 코드 CSV로 저장합니다">
+              <i data-lucide="file-spreadsheet" class="h-3.5 w-3.5"></i>
+              <span>키움 관심종목 CSV</span>
+            </button>
+            <button id="btn-export-tp-csv" type="button" class="flex items-center gap-1.5 rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95" title="현재 종합 매매표 전체를 엑셀(CSV) 파일로 내려받습니다">
+              <i data-lucide="download" class="h-3.5 w-3.5"></i>
+              <span>매매표 CSV 저장</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Summary KPI Cards -->
+      <div class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        <div class="rounded-xl border border-emerald-500/35 bg-emerald-500/5 p-3.5">
+          <div class="text-xs font-semibold text-emerald-300">🟢 지금 즉시 진입</div>
+          <div id="tp-kpi-now" class="tabular-nums mt-1 text-2xl font-extrabold text-emerald-300">0종목</div>
+          <div class="mt-0.5 text-[11px] text-slate-400">지지선 도달 + 반등확인 또는 거래량 감소</div>
+        </div>
+        <div class="rounded-xl border border-amber-500/35 bg-amber-500/5 p-3.5">
+          <div class="text-xs font-semibold text-amber-300">🟡 눌림 대기 (조정 시)</div>
+          <div id="tp-kpi-wait" class="tabular-nums mt-1 text-2xl font-extrabold text-amber-300">0종목</div>
+          <div class="mt-0.5 text-[11px] text-slate-400">추격 금지 · 1차 지지선 근접 시 분할 진입</div>
+        </div>
+        <div class="rounded-xl border border-orange-500/35 bg-orange-500/5 p-3.5">
+          <div class="text-xs font-semibold text-orange-300">🟠 반등 확인 후</div>
+          <div id="tp-kpi-caution" class="tabular-nums mt-1 text-2xl font-extrabold text-orange-300">0종목</div>
+          <div class="mt-0.5 text-[11px] text-slate-400">우량 지지 도달 · 거래량 진정/20선 회복 대기</div>
+        </div>
+        <div class="rounded-xl border border-sky-500/35 bg-sky-500/5 p-3.5">
+          <div class="text-xs font-semibold text-sky-300">🔵 단기 · 트랙A 4박자</div>
+          <div id="tp-kpi-tracka" class="tabular-nums mt-1 text-2xl font-extrabold text-sky-300">0종목</div>
+          <div class="mt-0.5 text-[11px] text-slate-400">월봉9배·60선 + 일봉500억+ 흑자우량</div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: YEARLY PULLBACK BLUE-CHIP TRADE PLAN TABLE -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/85 shadow-md overflow-hidden">
+        <div class="flex flex-col gap-2.5 border-b border-slate-800 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">1. 연봉 눌림 우량주 종합 매매표 <span class="text-xs font-semibold text-teal-300">(스윙 · 중기 핵심)</span></h3>
+            <p class="mt-0.5 text-[11px] text-slate-400">행의 종목명을 클릭하면 연봉 차트로 바로 이동합니다 · 손절가는 <strong>작년 시가 vs 1차 매수가 -15% 중 높은 가격(하이브리드)</strong> 자동 적용</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1 text-[11px]" id="tp-filter-group">
+              <button type="button" data-tpfilter="ALL" class="tpfilter-btn rounded-full border border-teal-400/70 bg-teal-500/20 px-2.5 py-0.5 font-bold text-teal-200">전체</button>
+              <button type="button" data-tpfilter="NOW" class="tpfilter-btn rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-emerald-200 hover:text-white">🟢 지금 즉시</button>
+              <button type="button" data-tpfilter="WAIT" class="tpfilter-btn rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-amber-200 hover:text-white">🟡 눌림 대기</button>
+              <button type="button" data-tpfilter="REBOUND_WAIT" class="tpfilter-btn rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-orange-200 hover:text-white">🟠 반등 확인 후</button>
+            </div>
+            <label class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20" title="체크 시 👑초우량 · ★우량주 · 🚀실적급증(고마진) 및 바닥반등 핵심 종목만 엄선해 표시합니다. 해제하면 전체 흑자우량 눌림 종목이 모두 표시됩니다.">
+              <input id="check-tp-bluechip-only" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-800 text-amber-400 focus:ring-0" />
+              <span>우량주 엄선만</span>
+            </label>
+            <input id="input-tp-search" type="text" placeholder="종목명 · 코드 검색" class="w-36 sm:w-44 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 placeholder:text-slate-500 focus:border-teal-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full min-w-[1040px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/90 text-[11px] font-bold text-slate-300">
+                <th class="px-3 py-2.5 whitespace-nowrap">매수 시기</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">종목명 (코드)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">등급 · 강점</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right">현재가 (1차이격)</th>
+                <th class="px-3 py-2.5">매수 진입 조건 (타이밍)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right text-sky-300">1차 매수 (50%)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right text-teal-300">2차 매수 (50%)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right text-emerald-300">🎯 익절 (+20%)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right text-rose-300">🛑 손절</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-center">연동</th>
+              </tr>
+            </thead>
+            <tbody id="tp-yearly-tbody" class="divide-y divide-slate-800/80 text-slate-200">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 2: SHORT-TERM TREND BREAKOUT (TRACK A · 4-FACTOR) TABLE -->
+      <div class="rounded-xl border border-slate-800 bg-slate-900/85 shadow-md overflow-hidden">
+        <div class="flex flex-col gap-2 border-b border-slate-800 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">2. 단기 · 추세 돌파 우량주 <span class="text-xs font-semibold text-sky-300">(🏆 트랙A · 4박자 — 상승 추세 매매용)</span></h3>
+            <p class="mt-0.5 text-[11px] text-slate-400">월봉 9배·60선 돌파 + 최근 80일 일봉 500억+ 장대양봉(+7% · 시가지지) + 흑자우량 충족 종목 · 클릭 시 일봉 매수존 차트로 즉시 이동</p>
+          </div>
+          <span id="tp-tracka-count-badge" class="self-start sm:self-center tabular-nums rounded-full border border-sky-400/50 bg-sky-500/15 px-2.5 py-0.5 text-xs font-bold text-sky-200">0종목</span>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full min-w-[880px] border-collapse text-left text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/90 text-[11px] font-bold text-slate-300">
+                <th class="px-3 py-2.5 whitespace-nowrap">매수 시기</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">종목명 (코드)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap">등급 · 강점</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right">현재가</th>
+                <th class="px-3 py-2.5">매수 진입 조건 (타이밍)</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-right text-rose-300">손절 기준</th>
+                <th class="px-3 py-2.5 whitespace-nowrap text-center">연동</th>
+              </tr>
+            </thead>
+            <tbody id="tp-tracka-tbody" class="divide-y divide-slate-800/80 text-slate-200">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
     <!-- TAB 2: 3-MONTH VERIFICATION JOURNAL & R:R CALCULATOR                -->
     <!-- =================================================================== -->
     <section id="view-journal" class="hidden space-y-4 sm:space-y-5">
@@ -2089,6 +2223,9 @@
       yearlyTypeFilter: 'ALL',
       yearlySectorFilter: 'ALL',
       yearlySearchQuery: '',
+      tradePlanFilter: 'ALL',
+      tradePlanBlueChipOnly: true,
+      tradePlanSearchQuery: '',
       yearlySortBy: 'PRIORITY',
       selectedYearlyCode: null,
       monthlySelectedYm: null, // null = auto-select latest month (e.g. 202612)
@@ -6449,6 +6586,12 @@
         const actionCnt = sigMatched.filter((x) => x.ypSignal && (x.ypSignal.signalCode === 'REBOUND' || x.ypSignal.signalCode === 'BUY_NOW')).length;
         sigCntEl.textContent = actionCnt > 0 ? `타점 ${actionCnt} / ${sigMatched.length}종목` : `${sigMatched.length}종목`;
       }
+      const tpBadge = document.getElementById('tradeplan-badge-count');
+      if (tpBadge && typeof buildTradePlanData === 'function') {
+        const tp = buildTradePlanData();
+        const nowCnt = tp.yearlyRows.filter((r) => r.group === 'NOW').length;
+        tpBadge.textContent = String(nowCnt + tp.trackARows.length);
+      }
     }
 
     function syncYearlyModeUI() {
@@ -6665,7 +6808,15 @@
           const rng = Math.max(1, b.high - b.low);
           const wickPct = ((b.high - b.close) / rng) * 100;
           if ((bodyGain >= 7.0 || chg >= 7.0) && wickPct <= 30.0 && last.close >= b.open * 0.985) {
-            daily500Map.set(st.code, { date: b.date, tvEok: tv, gain: Math.max(bodyGain, chg) });
+            daily500Map.set(st.code, {
+              date: b.date,
+              tvEok: tv,
+              gain: Math.max(bodyGain, chg),
+              open: b.open,
+              close: b.close,
+              mid: Math.round((b.open + b.close) / 2),
+              lastClose: last.close,
+            });
             break;
           }
         }
@@ -9370,11 +9521,427 @@
     }
 
     // =========================================================================
+    // 8C. COMPREHENSIVE TRADE PLAN TABLE (YEARLY PULLBACK + TRACK A 4-FACTOR)
+    // =========================================================================
+    let _lastTradePlanSnapshot = { yearlyRows: [], trackARows: [] };
+
+    function buildTradePlanData() {
+      const { maxYear } = getYearlyBounds();
+      const allPb = evaluateYearlyList('PULLBACK', maxYear).filter((x) => x.matched && x.type === 'COMMON' && x.ypSignal);
+      const yearlyRows = [];
+
+      for (const st of allPb) {
+        const sig = st.ypSignal;
+        if (!sig.isCleanQuality) continue;
+        if (st.prevOpen > 0 && st.close < st.prevOpen) continue;
+        const qi = getQualityInfo(st.code);
+        const bc = isQualityBlueChip(st.code);
+        const ff = compute4FactorStatus(st.code, st);
+
+        const dist1Pct = sig.buy1Price > 0 ? Number((((st.close - sig.buy1Price) / sig.buy1Price) * 100).toFixed(1)) : 0;
+
+        let group = 'WAIT';
+        let timingBadge = '🟡 눌림 대기 (조정 시)';
+        let timingBadgeCls = 'border-amber-400/60 bg-amber-500/15 text-amber-200';
+        let timingNote = `추격 금지 → ${fmtNum(sig.buy1Price)}원대(${sig.hitZones.length ? sig.hitZones.join('+') : '1차 지지선'}) 조정 시 분할 진입`;
+        let sortRank = 200 + Math.abs(dist1Pct);
+
+        if (sig.signalCode === 'CAUTION') {
+          // 초우량/우량주이면서 지지선 도달했는데 거래량만 급증한 종목(예: 서부T&D)은 "🟠 반등 확인 후"로 별도 안내
+          if (bc && sig.hitZones.length > 0) {
+            group = 'REBOUND_WAIT';
+            timingBadge = '🟠 반등 확인 후';
+            timingBadgeCls = 'border-orange-400/60 bg-orange-500/15 text-orange-200';
+            timingNote = `거래량 ${Math.round(sig.annVolRatioPct)}% 급증 진정 + 일봉 20선 회복/월봉 양봉 확인 후 진입`;
+            sortRank = 300 + sig.annVolRatioPct;
+          } else {
+            continue;
+          }
+        } else if (sig.signalCode === 'REBOUND') {
+          group = 'NOW';
+          const isLowDebtStable = qi && qi.debt !== null && qi.debt <= 50 && qi.opm !== null && qi.opm >= 15;
+          timingBadge = isLowDebtStable ? '🟢 지금 즉시 (안정)' : '🟢 지금 즉시';
+          timingBadgeCls = 'border-emerald-400/75 bg-emerald-500/20 text-emerald-200';
+          timingNote = `즉시 1차 진입 가능 (바닥반등 + ${sig.reboundTags.join('·')} 확인 완료)`;
+          sortRank = 10 + (bc ? 0 : 15) + Math.abs(dist1Pct);
+        } else if (sig.signalCode === 'BUY_NOW') {
+          if (dist1Pct <= 3.0) {
+            group = 'NOW';
+            const isLowDebtStable = qi && qi.debt !== null && qi.debt <= 50 && qi.opm !== null && qi.opm >= 15;
+            timingBadge = isLowDebtStable ? '🟢 지금 즉시 (안정)' : '🟢 지금 즉시 (분할)';
+            timingBadgeCls = 'border-emerald-400/70 bg-emerald-500/15 text-emerald-200';
+            timingNote = `1차 50% 선제 분할 진입 (${sig.hitZones.join('+')} 도달 · 거래량 ${Math.round(sig.annVolRatioPct)}% 감소)`;
+            sortRank = 40 + (bc ? 0 : 15) + Math.abs(dist1Pct);
+          } else {
+            group = 'WAIT';
+            timingBadge = '🟡 눌림 대기 (1~2주)';
+            timingBadgeCls = 'border-amber-400/65 bg-amber-500/15 text-amber-200';
+            timingNote = `현재 추격 금지 → ${fmtNum(sig.buy1Price)}원대(${sig.hitZones.join('+')}) 눌릴 때 1차`;
+            sortRank = 110 + dist1Pct;
+          }
+        } else if (sig.signalCode === 'BUY_WATCH') {
+          group = 'REBOUND_WAIT';
+          timingBadge = '🟠 반등 확인 후';
+          timingBadgeCls = 'border-orange-400/60 bg-orange-500/15 text-orange-200';
+          timingNote = `지지선(${sig.hitZones.join('+')}) 도달 · 거래량(${Math.round(sig.annVolRatioPct)}%) 진정 및 반등 양봉 확인 후 진입`;
+          sortRank = 290 + sig.annVolRatioPct;
+        }
+
+        // 등급 · 강점 요약 문구 생성
+        const strengthParts = [];
+        if (qi && bc) {
+          if (qi.tier === 'super') strengthParts.push('👑초우량');
+          else if (qi.tier === 'growth') strengthParts.push('🚀실적급증');
+          else strengthParts.push('★우량주');
+        } else {
+          strengthParts.push('💎흑자우량');
+        }
+        if (ff.score >= 3) strengthParts.push(ff.score === 4 ? '🏆4박자' : '✨3박자');
+        if (qi && qi.opm !== null && qi.opm !== undefined) strengthParts.push(`이익률 ${qi.opm}%`);
+        if (qi && qi.debt !== null && qi.debt !== undefined) strengthParts.push(`부채 ${qi.debt}%`);
+        if (sig.isOverlapZone) strengthParts.push('⭐겹지지');
+        else if (sig.annVolRatioPct <= 75) strengthParts.push(`거래량 ${Math.round(sig.annVolRatioPct)}%`);
+
+        yearlyRows.push({
+          st,
+          code: st.code,
+          name: st.name,
+          market: st.market,
+          sector: st.sectorMajor || st.sector || '',
+          group,
+          timingBadge,
+          timingBadgeCls,
+          timingNote,
+          strengthText: strengthParts.join(' · '),
+          isBlueChipOrRebound: bc || group === 'NOW',
+          close: st.close,
+          dist1Pct,
+          buy1Price: sig.buy1Price,
+          buy2Price: sig.buy2Price,
+          targetPrice: sig.targetPrice,
+          stopPrice: sig.stopPrice,
+          stopSource: sig.stopSource,
+          sortRank,
+        });
+      }
+
+      yearlyRows.sort((a, b) => a.sortRank - b.sortRank);
+
+      // 2. 단기 · 추세 돌파 우량주 (🏆 트랙A · 4박자)
+      const trackARows = [];
+      const stocks = state.dataset?.stocks || [];
+      for (const s of stocks) {
+        if (!s || !s.code) continue;
+        if (!isProfitableQuality(s.code, s)) continue;
+        const ff = compute4FactorStatus(s.code, s);
+        if (!(ff.score === 4 || (ff.f2Monthly && ff.f3Daily))) continue;
+        const d500 = ff.d500;
+        if (!d500) continue;
+        const qi = getQualityInfo(s.code);
+        const bc = isQualityBlueChip(s.code);
+
+        const strengthParts = [];
+        if (ff.score === 4) strengthParts.push('🏆4박자 완전체');
+        else strengthParts.push(`🏆트랙A(${Math.round(d500.tvEok).toLocaleString('ko-KR')}억)`);
+        if (qi && bc) {
+          if (qi.tier === 'super') strengthParts.push('👑초우량');
+          else if (qi.tier === 'growth') strengthParts.push('🚀실적급증');
+          else strengthParts.push('★우량주');
+        } else {
+          strengthParts.push('💎흑자우량');
+        }
+        if (qi && qi.opm !== null && qi.opm !== undefined) strengthParts.push(`이익률 ${qi.opm}%`);
+        if (qi && qi.debt !== null && qi.debt !== undefined) strengthParts.push(`부채 ${qi.debt}%`);
+
+        const lastClose = d500.lastClose || 0;
+        const inPullbackZone = lastClose > 0 && lastClose <= d500.mid * 1.03 && lastClose >= d500.open;
+        const timingBadge = inPullbackZone ? '🟢 일봉 1차 눌림 타점' : '🔵 일봉 눌림 시';
+        const timingBadgeCls = inPullbackZone
+          ? 'border-emerald-400/75 bg-emerald-500/20 text-emerald-200'
+          : 'border-sky-400/70 bg-sky-500/15 text-sky-200';
+        const timingNote = `최근 ${Math.round(d500.tvEok).toLocaleString('ko-KR')}억 기준봉(${d500.date}) 중심가(${fmtNum(d500.mid)}원)~시가(${fmtNum(d500.open)}원) 부근 1차 눌림 시 진입`;
+
+        trackARows.push({
+          code: s.code,
+          name: s.name,
+          market: s.market || '',
+          sector: s.sectorMajor || s.sector || '',
+          ffScore: ff.score,
+          inPullbackZone,
+          timingBadge,
+          timingBadgeCls,
+          strengthText: strengthParts.join(' · '),
+          lastClose,
+          timingNote,
+          stopPrice: d500.open,
+          midPrice: d500.mid,
+          tvEok: d500.tvEok,
+          refDate: d500.date,
+        });
+      }
+
+      trackARows.sort((a, b) => {
+        if (b.ffScore !== a.ffScore) return b.ffScore - a.ffScore;
+        if (Number(b.inPullbackZone) !== Number(a.inPullbackZone)) return Number(b.inPullbackZone) - Number(a.inPullbackZone);
+        return b.tvEok - a.tvEok;
+      });
+
+      return { yearlyRows, trackARows };
+    }
+
+    function renderTradePlanTab() {
+      const data = buildTradePlanData();
+      _lastTradePlanSnapshot = data;
+
+      const dates = state.dataset?.dates || [];
+      const asofEl = document.getElementById('tp-asof-date');
+      if (asofEl) asofEl.textContent = dates.length ? `기준일 ${dates[dates.length - 1]}` : '최신 데이터';
+
+      const basePool = state.tradePlanBlueChipOnly
+        ? data.yearlyRows.filter((r) => r.isBlueChipOrRebound)
+        : data.yearlyRows;
+
+      const nowCnt = basePool.filter((r) => r.group === 'NOW').length;
+      const waitCnt = basePool.filter((r) => r.group === 'WAIT').length;
+      const cautionCnt = basePool.filter((r) => r.group === 'REBOUND_WAIT').length;
+
+      document.getElementById('tp-kpi-now').textContent = `${nowCnt}종목`;
+      document.getElementById('tp-kpi-wait').textContent = `${waitCnt}종목`;
+      document.getElementById('tp-kpi-caution').textContent = `${cautionCnt}종목`;
+      document.getElementById('tp-kpi-tracka').textContent = `${data.trackARows.length}종목`;
+      document.getElementById('tp-tracka-count-badge').textContent = `${data.trackARows.length}종목`;
+
+      const q = (state.tradePlanSearchQuery || '').trim().toLowerCase();
+      const filteredYearly = basePool.filter((r) => {
+        if (state.tradePlanFilter !== 'ALL' && r.group !== state.tradePlanFilter) return false;
+        if (q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.sector.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const tbodyY = document.getElementById('tp-yearly-tbody');
+      if (tbodyY) {
+        if (filteredYearly.length === 0) {
+          tbodyY.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">조건에 맞는 연봉 눌림 우량주 종목이 없습니다. [우량주 엄선만] 체크를 해제하거나 필터를 변경해 보세요.</td></tr>`;
+        } else {
+          tbodyY.innerHTML = filteredYearly.map((r) => {
+            const distCls = r.dist1Pct <= 2 ? 'text-emerald-300' : (r.dist1Pct <= 10 ? 'text-amber-300' : 'text-slate-400');
+            const distTxt = `${r.dist1Pct >= 0 ? '+' : ''}${r.dist1Pct.toFixed(1)}%`;
+            const isJ = state.journal.some((j) => j.code === r.code);
+            return `
+              <tr class="hover:bg-slate-800/50 transition">
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  <span class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${r.timingBadgeCls}">${r.timingBadge}</span>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  <button type="button" data-tp-jump-yearly="${r.code}" class="text-left group">
+                    <span class="font-bold text-white group-hover:text-teal-300 underline-offset-2 group-hover:underline">${escapeHtml(r.name)}</span>
+                    <span class="ml-1 tabular-nums text-[11px] text-slate-400">(${r.code})</span>
+                  </button>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-[11px] text-slate-200">${escapeHtml(r.strengthText)}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums">
+                  <span class="font-bold text-white">${fmtNum(r.close)}원</span>
+                  <span class="ml-1 text-[11px] font-semibold ${distCls}">(${distTxt})</span>
+                </td>
+                <td class="px-3 py-2.5 text-[11px] leading-snug text-slate-300">${escapeHtml(r.timingNote)}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums font-bold text-sky-300">${fmtNum(r.buy1Price)}원</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums font-semibold text-teal-300">${fmtNum(r.buy2Price)}원</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums font-bold text-emerald-300">${fmtNum(r.targetPrice)}원</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums">
+                  <div class="font-bold text-rose-300">${fmtNum(r.stopPrice)}원</div>
+                  <div class="text-[10px] text-slate-500">${escapeHtml(r.stopSource)}</div>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-center">
+                  <div class="flex items-center justify-center gap-1">
+                    <button type="button" data-tp-jump-yearly="${r.code}" class="rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25">연봉↗</button>
+                    <button type="button" data-tp-add-journal="${r.code}" class="rounded border ${isJ ? 'border-emerald-500/60 bg-emerald-600/30 text-emerald-200' : 'border-slate-700 bg-slate-800 text-slate-300 hover:text-white'} px-1.5 py-0.5 text-[10px] font-semibold">${isJ ? '일지✔' : '+일지'}</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      const filteredTrackA = data.trackARows.filter((r) => {
+        if (q && !(r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.sector.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const tbodyT = document.getElementById('tp-tracka-tbody');
+      if (tbodyT) {
+        if (filteredTrackA.length === 0) {
+          tbodyT.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">현재 단기 트랙A · 4박자 조건을 충족하는 종목이 없습니다.</td></tr>`;
+        } else {
+          tbodyT.innerHTML = filteredTrackA.map((r) => {
+            const isJ = state.journal.some((j) => j.code === r.code);
+            return `
+              <tr class="hover:bg-slate-800/50 transition">
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  <span class="inline-block rounded-md border px-2 py-0.5 text-[11px] font-bold ${r.timingBadgeCls}">${r.timingBadge}</span>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  <button type="button" data-tp-jump-daily="${r.code}" class="text-left group">
+                    <span class="font-bold text-white group-hover:text-sky-300 underline-offset-2 group-hover:underline">${escapeHtml(r.name)}</span>
+                    <span class="ml-1 tabular-nums text-[11px] text-slate-400">(${r.code})</span>
+                  </button>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-[11px] text-slate-200">${escapeHtml(r.strengthText)}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums font-bold text-white">${fmtNum(r.lastClose)}원</td>
+                <td class="px-3 py-2.5 text-[11px] leading-snug text-slate-300">${escapeHtml(r.timingNote)}</td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums">
+                  <div class="font-bold text-rose-300">${fmtNum(r.stopPrice)}원</div>
+                  <div class="text-[10px] text-slate-500">기준봉 시가 이탈</div>
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap text-center">
+                  <div class="flex items-center justify-center gap-1">
+                    <button type="button" data-tp-jump-daily="${r.code}" class="rounded border border-sky-500/50 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-200 hover:bg-sky-500/25">일봉↗</button>
+                    <button type="button" data-tp-add-journal-ta="${r.code}" class="rounded border ${isJ ? 'border-emerald-500/60 bg-emerald-600/30 text-emerald-200' : 'border-slate-700 bg-slate-800 text-slate-300 hover:text-white'} px-1.5 py-0.5 text-[10px] font-semibold">${isJ ? '일지✔' : '+일지'}</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      // Row button delegation
+      document.querySelectorAll('[data-tp-jump-yearly]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-tp-jump-yearly');
+          if (!code) return;
+          const { maxYear } = getYearlyBounds();
+          state.yearlySelectedYear = maxYear;
+          state.yearlyMode = 'PULLBACK';
+          state.yearlyTypeFilter = 'ALL';
+          state.yearlySectorFilter = 'ALL';
+          state.yearlySearchQuery = '';
+          const yIn = document.getElementById('input-yearly-search');
+          if (yIn) yIn.value = '';
+          state.selectedYearlyCode = code;
+          switchTab('yearly');
+        });
+      });
+
+      document.querySelectorAll('[data-tp-jump-daily]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-tp-jump-daily');
+          if (!code) return;
+          state.showUnmatched = true;
+          const chkUn = document.getElementById('check-show-unmatched');
+          if (chkUn) chkUn.checked = true;
+          state.searchQuery = '';
+          const sIn = document.getElementById('input-stock-search');
+          if (sIn) sIn.value = '';
+          state.sectorFilter = 'ALL';
+          state.timingFilter = 'ALL';
+          state.selectedCode = code;
+          switchTab('screener');
+        });
+      });
+
+      document.querySelectorAll('[data-tp-add-journal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-tp-add-journal');
+          const row = data.yearlyRows.find((r) => r.code === code);
+          if (!row) return;
+          addStockToJournal({
+            code: row.code,
+            name: row.name,
+            market: row.market,
+            sector: `연봉눌림매매표 · ${row.sector}`,
+            refDate: `${getYearlyBounds().maxYear}년봉`,
+            priorBoxHigh: row.buy1Price,
+            refStopPrice: row.stopPrice,
+            lastClose: row.close,
+            buyTimingCode: row.group === 'NOW' ? 'BUY_ZONE' : 'WAIT_PULLBACK',
+          });
+          renderTradePlanTab();
+        });
+      });
+
+      document.querySelectorAll('[data-tp-add-journal-ta]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-tp-add-journal-ta');
+          const row = data.trackARows.find((r) => r.code === code);
+          if (!row) return;
+          addStockToJournal({
+            code: row.code,
+            name: row.name,
+            market: row.market,
+            sector: `트랙A·4박자 · ${row.sector}`,
+            refDate: row.refDate,
+            priorBoxHigh: row.midPrice,
+            refStopPrice: row.stopPrice,
+            lastClose: row.lastClose,
+            buyTimingCode: row.inPullbackZone ? 'BUY_ZONE' : 'WAIT_PULLBACK',
+          });
+          renderTradePlanTab();
+        });
+      });
+    }
+
+    function exportTradePlanCsv() {
+      const data = _lastTradePlanSnapshot.yearlyRows.length ? _lastTradePlanSnapshot : buildTradePlanData();
+      const basePool = state.tradePlanBlueChipOnly
+        ? data.yearlyRows.filter((r) => r.isBlueChipOrRebound)
+        : data.yearlyRows;
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [
+        ['구분', '매수시기', '종목코드', '종목명', '등급·강점', '현재가', '1차이격(%)', '매수진입조건', '1차매수(50%)', '2차매수(50%)', '익절(+20%)', '손절가', '손절기준'].join(',')
+      ];
+      basePool.forEach((r) => {
+        lines.push([
+          esc('연봉눌림(스윙·중기)'), esc(r.timingBadge), esc(r.code), esc(r.name), esc(r.strengthText),
+          r.close, r.dist1Pct.toFixed(1), esc(r.timingNote), r.buy1Price, r.buy2Price, r.targetPrice, r.stopPrice, esc(r.stopSource)
+        ].join(','));
+      });
+      data.trackARows.forEach((r) => {
+        lines.push([
+          esc('트랙A·4박자(단기)'), esc(r.timingBadge), esc(r.code), esc(r.name), esc(r.strengthText),
+          r.lastClose, '', esc(r.timingNote), r.midPrice, r.stopPrice, '', r.stopPrice, esc('기준봉 시가 이탈')
+        ].join(','));
+      });
+      const lastDate = (state.dataset?.dates || []).slice(-1)[0] || 'latest';
+      const fname = `종합매매표_${lastDate}_${basePool.length + data.trackARows.length}종목.csv`;
+      triggerCsvDownload(fname, lines);
+      showToast(`${fname} 파일을 저장했습니다!`);
+    }
+
+    function exportTradePlanKiwoomCsv() {
+      const data = _lastTradePlanSnapshot.yearlyRows.length ? _lastTradePlanSnapshot : buildTradePlanData();
+      const basePool = state.tradePlanBlueChipOnly
+        ? data.yearlyRows.filter((r) => r.isBlueChipOrRebound)
+        : data.yearlyRows;
+      const codes = [];
+      const seen = new Set();
+      [...basePool, ...data.trackARows].forEach((r) => {
+        if (r.code && !seen.has(r.code)) { seen.add(r.code); codes.push(r.code); }
+      });
+      if (codes.length === 0) {
+        showToast('내보낼 종목이 없습니다.', true);
+        return;
+      }
+      const lastDate = (state.dataset?.dates || []).slice(-1)[0] || 'latest';
+      const fname = `키움관심종목_종합매매표_${lastDate}_${codes.length}종목.csv`;
+      const blob = new Blob([codes.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`${fname} 저장 완료! 영웅문4 [0130] 관심종목에 바로 등록하세요.`);
+    }
+
+    // =========================================================================
     // 9. EVENT BINDINGS & SCENARIO JUMPERS
     // =========================================================================
     function switchTab(tabName) {
       state.activeTab = tabName;
-      ['screener', 'monthly', 'yearly', 'journal', 'import', 'kiwoom'].forEach((t) => {
+      ['screener', 'monthly', 'yearly', 'tradeplan', 'journal', 'import', 'kiwoom'].forEach((t) => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
         const btn = document.getElementById(`tab-btn-${t}`);
         btn.className = t === tabName
@@ -9384,6 +9951,7 @@
       if (tabName === 'screener') renderApp();
       if (tabName === 'monthly') renderMonthlyTab();
       if (tabName === 'yearly') renderYearlyTab();
+      if (tabName === 'tradeplan') renderTradePlanTab();
       if (tabName === 'journal') renderJournalTab();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -9845,6 +10413,32 @@
           '4. 매수타점: 기준봉 직전 20~60일 박스권 상단(1차 매수존) 눌림 지지 확인 후 분할매수, 기준봉 시가 이탈 시 손절'
         ].join('\n');
         copyTextFallback(summary, '영웅문4 · KRX 검색 조건 요약을 복사했습니다.');
+      });
+
+      // Comprehensive Trade Plan Tab Event Bindings
+      document.getElementById('btn-export-tp-csv')?.addEventListener('click', exportTradePlanCsv);
+      document.getElementById('btn-export-tp-kiwoom')?.addEventListener('click', exportTradePlanKiwoomCsv);
+      document.getElementById('check-tp-bluechip-only')?.addEventListener('change', (e) => {
+        state.tradePlanBlueChipOnly = e.target.checked;
+        renderTradePlanTab();
+      });
+      document.querySelectorAll('.tpfilter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tradePlanFilter = btn.getAttribute('data-tpfilter') || 'ALL';
+          document.querySelectorAll('.tpfilter-btn').forEach((b) => {
+            const active = b.getAttribute('data-tpfilter') === state.tradePlanFilter;
+            b.className = active
+              ? 'tpfilter-btn rounded-full border border-teal-400/70 bg-teal-500/20 px-2.5 py-0.5 font-bold text-teal-200'
+              : 'tpfilter-btn rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 font-medium text-slate-300 hover:text-white';
+          });
+          renderTradePlanTab();
+        });
+      });
+      let tpSearchTimer = null;
+      document.getElementById('input-tp-search')?.addEventListener('input', (e) => {
+        state.tradePlanSearchQuery = e.target.value;
+        clearTimeout(tpSearchTimer);
+        tpSearchTimer = setTimeout(() => renderTradePlanTab(), 140);
       });
 
       // Yearly Scanner Tab Event Bindings
